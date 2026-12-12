@@ -27,6 +27,7 @@ import CardDisplay from "@/components/cards/CardDisplay";
 import CardError from "@/components/cards/CardError";
 import CardSkeleton from "@/components/cards/CardSkeleton";
 import CardTransactions from "@/components/cards/CardTransactions";
+import FrozenNotice from "@/components/cards/FrozenNotice";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import GrantWithoutCard from "@/components/grants/grantWithoutCard";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
@@ -505,6 +506,15 @@ export default function Page() {
             user={user}
             cardNotCanceled={card?.status !== "canceled"}
             description="HCB Grant Card"
+          />
+        )}
+
+        {card && (
+          <FrozenNotice
+            card={card}
+            currentUser={user}
+            canDefrost={!!cardPolicy?.defrost()}
+            isGrantCard={true}
           />
         )}
 
