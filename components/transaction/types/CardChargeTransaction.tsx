@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { TransactionViewProps } from "./TransactionViewProps";
 
+import { Text } from "@/components/Text";
 import ReceiptList from "@/components/transaction/ReceiptList";
 import TransactionDetails, {
   descriptionDetail,
@@ -13,6 +14,8 @@ import TransactionTitle, {
 } from "@/components/transaction/TransactionTitle";
 import UserMention from "@/components/UserMention";
 import { TransactionCardCharge } from "@/lib/types/Transaction";
+import { palette } from "@/styles/theme";
+import { describeDeclineReason } from "@/utils/declineReason";
 import { renderMoney } from "@/utils/format";
 
 function getCountryFlag(countryCode: string) {
@@ -68,6 +71,12 @@ export default function CardChargeTransaction({
   const flag = getCountryFlag(merchant.country);
 
   const badge = statusBadge(transaction);
+  const decline = transaction.declined
+    ? describeDeclineReason(card_charge.decline_reason, {
+        organizationName: transaction.organization?.name,
+        cardStatus: card_charge.card.status,
+      })
+    : null;
 
   return (
     <View>
@@ -81,6 +90,14 @@ export default function CardChargeTransaction({
       </View>
       <TransactionDetails
         details={[
+          ...(decline
+            ? [
+                {
+                  label: "Declined",
+                  value: decline.label,
+                },
+              ]
+            : []),
           {
             label: "Merchant",
             value: `${flag} ${merchant.name}`,
@@ -120,6 +137,19 @@ export default function CardChargeTransaction({
             : []),
         ]}
       />
+      {decline?.hint && (
+        <Text
+          style={{
+            color: palette.muted,
+            fontSize: 14,
+            marginTop: -8,
+            marginBottom: 20,
+            paddingHorizontal: 4,
+          }}
+        >
+          {decline.hint}
+        </Text>
+      )}
       {!transaction.declined && <ReceiptList transaction={transaction} />}
     </View>
   );
