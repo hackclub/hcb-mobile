@@ -88,7 +88,14 @@ export default function GrantWithoutCard({
           <Button
             icon="rep"
             iconSize={32}
-            onPress={() => setShowTerms(true)}
+            onPress={() =>
+              // Pre-authorized grants are activated (and their terms accepted)
+              // on the web, so skip the terms modal: opening the browser over
+              // it makes iOS close the browser and freezes the app.
+              grantCard.pre_authorization_required
+                ? handleActivateGrant()
+                : setShowTerms(true)
+            }
             loading={isActivating}
           >
             {grantCard.pre_authorization_required

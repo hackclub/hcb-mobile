@@ -35,7 +35,10 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
 
   const handleCreateCard = async () => {
     if (grant.pre_authorization_required) {
-      setShowTerms(false);
+      // Pre-authorized grants are activated (and their terms accepted) on the
+      // web. Open the browser straight from the tap, with no modal on screen:
+      // presenting it over (or while dismissing) the terms modal makes iOS
+      // close it immediately and leaves the modal blocking the app.
       await WebBrowser.openBrowserAsync(shareUrl.cardGrantPreAuth(grant.id), {
         presentationStyle: WebBrowser.WebBrowserPresentationStyle.POPOVER,
       });
@@ -111,7 +114,11 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
         ]}
         underlayColor={themeColors.background}
         activeOpacity={0.7}
-        onPress={() => setShowTerms(true)}
+        onPress={() =>
+          grant.pre_authorization_required
+            ? handleCreateCard()
+            : setShowTerms(true)
+        }
         disabled={isCreatingCard}
       >
         <View
