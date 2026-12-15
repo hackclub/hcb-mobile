@@ -25,10 +25,11 @@ export default function CopyableRow({
       <Text style={{ fontSize: 16, color: themeColors.text, flexShrink: 1 }}>
         {label}
       </Text>
-      <View style={{ flex: 1, alignItems: "flex-end" }}>
+      <View style={{ flex: 1, alignItems: "flex-end", paddingLeft: 16 }}>
         <TouchableOpacity onPress={onCopy}>
           <Text
             style={{
+              textAlign: "right",
               color: palette.muted,
               fontSize: 16,
               fontWeight: "500",
