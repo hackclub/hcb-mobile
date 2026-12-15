@@ -16,8 +16,6 @@ export function describeDeclineReason(
     cardStatus,
   }: { organizationName?: string; cardStatus?: string } = {},
 ): DeclineReasonInfo {
-  const org = organizationName || "your organization";
-
   switch (reason) {
     // Declined by HCB
     case "merchant_not_allowed_globally":
@@ -28,7 +26,9 @@ export function describeDeclineReason(
     case "merchant_not_allowed":
       return {
         label: "Merchant not allowed",
-        hint: `${org} doesn't allow this merchant on this card. If you think it should be allowed, reach out to the ${org} team.`,
+        hint: organizationName
+          ? `${organizationName} doesn't allow this merchant on this card. If you think it should be allowed, reach out to the ${organizationName} team.`
+          : "Your organization doesn't allow this merchant on this card. If you think it should be allowed, reach out to your organization's managers.",
       };
     case "cash_withdrawals_not_allowed":
       return {

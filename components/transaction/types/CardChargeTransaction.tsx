@@ -93,7 +93,7 @@ export default function CardChargeTransaction({
           ...(decline
             ? [
                 {
-                  label: "Declined",
+                  label: "Decline reason",
                   value: decline.label,
                 },
               ]
