@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Expo__simulator_list",
+      "mcp__Expo__simulator_start",
+      "mcp__Expo__simulator_get",
+      "mcp__Expo__simulator_stop",
+      "mcp__Expo__automation_tap",
+      "mcp__Expo__automation_type",
+      "mcp__Expo__automation_scroll",
+      "mcp__Expo__automation_find_view",
+      "mcp__Expo__automation_take_screenshot",
+      "mcp__Expo__build_list",
+      "mcp__Expo__build_info",
+      "mcp__Expo__build_logs",
+      "mcp__Expo__build_run",
+      "mcp__Expo__search_documentation",
+      "mcp__Expo__read_documentation"
+    ]
+  }
+}

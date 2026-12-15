@@ -30,4 +30,5 @@ android/
 src/lib/yellowpages/data.json
 src/lib/yellowpages/.last-updated
 
-.claude/
+.claude/*
+!.claude/settings.json
