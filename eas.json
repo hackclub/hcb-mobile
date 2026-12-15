@@ -17,6 +17,12 @@
         "JAVA_OPTS": "-Xmx4g"
       }
     },
+    "development-simulator": {
+      "extends": "development",
+      "ios": {
+        "simulator": true
+      }
+    },
     "preview": {
       "distribution": "internal",
       "channel": "preview",
