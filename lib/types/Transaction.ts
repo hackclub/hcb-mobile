@@ -59,6 +59,7 @@ export interface CardCharge {
     network_id: string;
   };
   charge_method?: "keyed_in" | "swipe" | "chip" | "contactless" | "online";
+  decline_reason?: string;
   spent_at: string;
   wallet?: "apple_pay" | "google_pay" | "samsung_pay";
   card: Card & { user: User };
