@@ -13,6 +13,7 @@ import CopyableRow from "./CopyableRow";
 import Divider from "@/components/Divider";
 import { Text } from "@/components/Text";
 import UserAvatar from "@/components/UserAvatar";
+import UserMention from "@/components/UserMention";
 import { toast } from "@/lib/toast";
 import Card from "@/lib/types/Card";
 import GrantCard from "@/lib/types/GrantCard";
@@ -28,6 +29,10 @@ import {
 import { formatCategoryNames, formatMerchantNames } from "@/utils/org";
 
 const CARD_NUMBER_MIN_GAP = 16;
+
+// HCB's system account freezes cards automatically (e.g. fraud checks). Like
+// the web app, don't show it as the person who froze the card.
+const SYSTEM_USER_EMAIL = "bank@hackclub.com";
 
 const cardNumberTextStyle = {
   color: palette.muted,
@@ -192,6 +197,27 @@ export default function CardDetails({
       </View>
 
       <Divider />
+
+      {card.status === "frozen" &&
+        card.last_frozen_by &&
+        card.last_frozen_by.email !== SYSTEM_USER_EMAIL && (
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 16,
+              marginBottom: 12,
+            }}
+          >
+            <Text style={{ fontSize: 16, color: themeColors.text }}>
+              Frozen by
+            </Text>
+            <View style={{ flexShrink: 1 }}>
+              <UserMention user={card.last_frozen_by} fontSize={16} />
+            </View>
+          </View>
+        )}
 
       <View
         style={{

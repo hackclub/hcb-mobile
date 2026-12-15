@@ -20,7 +20,6 @@ import CardDisplay from "@/components/cards/CardDisplay";
 import CardError from "@/components/cards/CardError";
 import CardSkeleton from "@/components/cards/CardSkeleton";
 import CardTransactions from "@/components/cards/CardTransactions";
-import FrozenNotice from "@/components/cards/FrozenNotice";
 import ActivateCardModal from "@/components/cards/modals/ActivateCardModal";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
 import useClient from "@/lib/client";
@@ -380,15 +379,6 @@ export default function CardPage() {
             {...wallet}
             user={user}
             cardNotCanceled={card?.status != "canceled"}
-          />
-        )}
-
-        {card && (
-          <FrozenNotice
-            card={card}
-            currentUser={user}
-            canDefrost={!!cardPolicy?.defrost()}
-            isGrantCard={false}
           />
         )}
 
