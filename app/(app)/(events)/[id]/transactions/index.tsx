@@ -104,11 +104,15 @@ export default function Page() {
     loadMore,
     isLoading,
     error: transactionsError,
-    mutate: mutateTransactions,
+    mutate: resetTransactions,
+    revalidate: revalidateTransactions,
   } = useTransactions(params.id, "organizations", filters);
   const { mutate } = useSWRConfig();
   const [refreshing, setRefreshing] = useState(false);
   const isRefreshingRef = useRef(false);
+  const endReachedWhileRefreshingRef = useRef(false);
+  const loadMoreRef = useRef(loadMore);
+  loadMoreRef.current = loadMore;
 
   useEffect(() => {
     if (organizationError?.toString().includes("401")) {
@@ -177,7 +181,12 @@ export default function Page() {
             typeof key === "string" &&
             key.startsWith(`organizations/${params.id}/transactions`),
         );
-        await mutateTransactions();
+        // Pulling to refresh starts over from the first page. A refresh on focus
+        // must keep the loaded pages, or going back from a transaction would
+        // lose the user's place in the list.
+        await (showRefreshIndicator
+          ? resetTransactions()
+          : revalidateTransactions());
         await mutateOrganization();
       } catch (err) {
         const e = err as Error | undefined;
@@ -186,6 +195,10 @@ export default function Page() {
         }
       } finally {
         isRefreshingRef.current = false;
+        if (endReachedWhileRefreshingRef.current) {
+          endReachedWhileRefreshingRef.current = false;
+          loadMoreRef.current();
+        }
         if (showRefreshIndicator) {
           setRefreshing(false);
         }
@@ -195,7 +208,8 @@ export default function Page() {
       isOnline,
       params.id,
       mutate,
-      mutateTransactions,
+      resetTransactions,
+      revalidateTransactions,
       mutateOrganization,
       isAccessDenied,
     ],
@@ -220,10 +234,14 @@ export default function Page() {
     }, []),
   );
 
-  // Don't paginate while a refresh is resetting the list to page 1; otherwise
-  // loadMore (setSize + 1) and the refresh (setSize(1)) fight each other.
+  // Don't paginate while a refresh is running; otherwise loadMore (setSize + 1)
+  // and a reset to page 1 (setSize(1)) fight each other. FlashList won't report
+  // the same end twice, so load the next page once the refresh is done.
   const onEndReached = useCallback(() => {
-    if (isRefreshingRef.current) return;
+    if (isRefreshingRef.current) {
+      endReachedWhileRefreshingRef.current = true;
+      return;
+    }
     loadMore();
   }, [loadMore]);
 
