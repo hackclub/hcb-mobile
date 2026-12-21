@@ -741,12 +741,6 @@ function AmountStep({
     setTimeout(() => setError(false), 200);
   };
 
-  // The first haptic after launch loads iOS's haptic engine on the main thread,
-  // which can hold up touches. Load it on arrival, not on the first key press.
-  useEffect(() => {
-    if (Platform.OS === "ios") selectionAsync();
-  }, []);
-
   // Keys can be pressed again before React re-renders, so each press builds on
   // the latest entry rather than the one from the last render.
   const latestAmount = useRef(amount);
