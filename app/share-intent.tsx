@@ -538,6 +538,15 @@ function ShareIntent() {
               return (
                 <TouchableOpacity
                   key={imageUri}
+                  accessibilityRole="button"
+                  accessibilityLabel={[
+                    `Receipt ${index + 1} of ${files.length}`,
+                    mimeType === "application/pdf" ? "PDF" : "photo",
+                    assignedTransaction
+                      ? `assigned to ${assignedTransaction.memo}`
+                      : "not assigned",
+                  ].join(", ")}
+                  accessibilityState={{ selected: isSelected }}
                   style={{
                     marginRight: 15,
                     alignItems: "center",
@@ -655,10 +664,12 @@ function ShareIntent() {
             ) : (
               <>
                 Receipt Bin Upload
-                <Text style={{ color: palette.info, fontSize: 14 }}>
-                  {" "}
-                  • Tap the receipt bin to choose it
-                </Text>
+                {!assignments.some((a) => a.isReceiptBin) && (
+                  <Text style={{ color: palette.info, fontSize: 14 }}>
+                    {" "}
+                    • Tap the bin to add
+                  </Text>
+                )}
               </>
             )}
           </Text>
