@@ -10,6 +10,10 @@ import {
   ReadOnlyField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
@@ -37,6 +41,7 @@ export default function AchTransferScreen({
   const [amount, setAmount] = useState("");
   const [paymentFor, setPaymentFor] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
 
   // A single source of truth for "is this form sendable", so the button's
   // enabled state and the blocking reason can never disagree. An ACH transfer
@@ -91,7 +96,10 @@ export default function AchTransferScreen({
             ...(recipientEmail.trim() && {
               recipient_email: recipientEmail.trim(),
             }),
-            amount_money: parseFloat(amount).toFixed(2),
+            // Same rounding as the amount shown in the review.
+            amount_money: (Math.round(parseFloat(amount) * 100) / 100).toFixed(
+              2,
+            ),
             payment_for: paymentFor.trim(),
             send_email_notification: true,
           },
@@ -116,6 +124,24 @@ export default function AchTransferScreen({
     } finally {
       setSubmitting(false);
     }
+  });
+
+  const openReview = withOfflineCheck(() => {
+    setReview({
+      title: "Review ACH transfer",
+      amount: reviewAmount(Math.round(parseFloat(amount) * 100)),
+      recipient: recipientName.trim(),
+      accountNumber,
+      rows: [
+        { label: "Routing number", value: routingNumber },
+        { label: "Bank", value: bankName.trim() },
+        { label: "From", value: organization.name },
+        { label: "For", value: paymentFor.trim() },
+      ],
+      note: "ACH transfers are irreversible and can't be canceled. If these details are wrong, the money will permanently leave your account.",
+      irreversible: true,
+      confirmLabel: "Send transfer",
+    });
   });
 
   return (
@@ -216,9 +242,10 @@ export default function AchTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          onPress={handleSubmit}
+          icon="view-forward"
+          onPress={openReview}
         >
-          Send transfer
+          Review transfer
         </TransferSubmitButton>
 
         <FooterNote>
@@ -227,6 +254,15 @@ export default function AchTransferScreen({
             : "Your transfer will be reviewed on the next business day."}
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleSubmit();
+        }}
+      />
     </>
   );
 }

@@ -12,6 +12,10 @@ import {
   ReadOnlyField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import AuthContext from "@/lib/auth/auth";
@@ -30,6 +34,7 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
   const [chosenOrg, setOrganization] = useState("");
   const [reason, setReason] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
   const { colors: themeColors } = useTheme();
   const { data: organizations } =
     useSWR<OrganizationExpanded[]>("user/organizations");
@@ -131,6 +136,21 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
     }
   });
 
+  const openReview = withOfflineCheck(() => {
+    if (!validateInputs() || !selectedOrg) return;
+    setReview({
+      title: "Review HCB transfer",
+      amount: reviewAmount(Math.round(parseFloat(amount) * 100)),
+      recipient: selectedOrg.name,
+      rows: [
+        { label: "From", value: organization.name },
+        { label: "For", value: reason.trim() },
+      ],
+      note: "Transfers between HCB organizations are instant. The money moves as soon as you send it.",
+      confirmLabel: "Send transfer",
+    });
+  });
+
   if (!organizations) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -178,14 +198,27 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
           />
         </FormSection>
 
-        <TransferSubmitButton loading={isLoading} onPress={handleTransfer}>
-          Send transfer
+        <TransferSubmitButton
+          loading={isLoading}
+          onPress={openReview}
+          icon="view-forward"
+        >
+          Review transfer
         </TransferSubmitButton>
 
         <FooterNote>
           Transfers between HCB organizations are instant.
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleTransfer();
+        }}
+      />
     </>
   );
 };

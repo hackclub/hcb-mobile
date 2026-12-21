@@ -10,6 +10,10 @@ import {
   ReadOnlyField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -38,6 +42,7 @@ export default function CheckTransferScreen({
   const [memo, setMemo] = useState("");
   const [paymentFor, setPaymentFor] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
 
   // Single source of truth for "is this sendable" — drives both the button's
   // enabled state and the reason shown under it, so they can't disagree.
@@ -124,6 +129,31 @@ export default function CheckTransferScreen({
     } finally {
       setSubmitting(false);
     }
+  });
+
+  const openReview = withOfflineCheck(() => {
+    setReview({
+      title: "Review check",
+      amount: reviewAmount(Math.round(parseFloat(amount) * 100)),
+      recipient: recipientName.trim(),
+      rows: [
+        {
+          label: "Mail to",
+          value: [
+            addressLine1.trim(),
+            addressLine2.trim(),
+            `${city.trim()}, ${state.trim().toUpperCase()} ${zip.trim()}`,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        },
+        { label: "Memo", value: memo.trim() },
+        { label: "From", value: organization.name },
+        { label: "For", value: paymentFor.trim() },
+      ],
+      note: "Once approved, the check is printed and mailed to the address below.",
+      confirmLabel: "Send check",
+    });
   });
 
   return (
@@ -246,9 +276,10 @@ export default function CheckTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          onPress={handleSubmit}
+          icon="view-forward"
+          onPress={openReview}
         >
-          Send check
+          Review check
         </TransferSubmitButton>
 
         <FooterNote>
@@ -257,6 +288,15 @@ export default function CheckTransferScreen({
             : "Your check will be reviewed on the next business day."}
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleSubmit();
+        }}
+      />
     </>
   );
 }

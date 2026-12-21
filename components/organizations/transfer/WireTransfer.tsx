@@ -16,6 +16,10 @@ import {
   SelectField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
@@ -72,6 +76,7 @@ export default function WireTransferScreen({
     Record<string, string>
   >({});
   const [submitting, setSubmitting] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
 
   const countryCode = recipientCountry.trim().toUpperCase();
   const isUS = countryCode === "US";
@@ -341,6 +346,26 @@ export default function WireTransferScreen({
     }
   });
 
+  const openReview = withOfflineCheck(() => {
+    setReview({
+      title: "Review wire transfer",
+      amount: reviewAmount(Math.round(parseFloat(amount) * 100), currency),
+      recipient: recipientName.trim(),
+      accountNumber,
+      rows: [
+        { label: "BIC / SWIFT code", value: bicCode.trim().toUpperCase() },
+        {
+          label: "Bank country",
+          value: selectedCountry?.name ?? countryCode,
+        },
+        { label: "From", value: organization.name },
+        { label: "For", value: paymentFor.trim() },
+      ],
+      note: "Your wire will be reviewed on the next business day.",
+      confirmLabel: "Send wire",
+    });
+  });
+
   return (
     <>
       <Stack.Screen
@@ -552,9 +577,10 @@ export default function WireTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          onPress={handleSubmit}
+          icon="view-forward"
+          onPress={openReview}
         >
-          Send wire
+          Review wire
         </TransferSubmitButton>
 
         <FooterNote>
@@ -563,6 +589,15 @@ export default function WireTransferScreen({
             : "Your wire will be reviewed on the next business day."}
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleSubmit();
+        }}
+      />
     </>
   );
 }

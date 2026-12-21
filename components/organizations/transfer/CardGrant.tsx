@@ -12,6 +12,10 @@ import {
   ToggleField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -40,6 +44,7 @@ export default function CardGrantScreen({
   const [instructions, setInstructions] = useState("");
   const [oneTimeUse, setOneTimeUse] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
 
   // The recipient-facing expiration date is entered as MM/DD/YYYY and sent to
   // the API as an ISO date (YYYY-MM-DD). Returns null when the input is empty
@@ -104,6 +109,26 @@ export default function CardGrantScreen({
     } finally {
       setSubmitting(false);
     }
+  });
+
+  const openReview = withOfflineCheck(() => {
+    const expiresDate = parseExpiresOn();
+    setReview({
+      title: "Review card grant",
+      amount: reviewAmount(Math.round(parseFloat(amount) * 100)),
+      recipient: email.trim(),
+      rows: [
+        {
+          label: "Expires on",
+          value: expiresDate ? format(expiresDate, "MMMM d, yyyy") : undefined,
+        },
+        { label: "One-time use", value: oneTimeUse ? "Yes" : undefined },
+        { label: "Purpose", value: purpose.trim() },
+        { label: "From", value: organization.name },
+      ],
+      note: "The recipient will be emailed as soon as the grant is sent.",
+      confirmLabel: "Send grant",
+    });
   });
 
   return (
@@ -189,9 +214,10 @@ export default function CardGrantScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          onPress={handleSubmit}
+          icon="view-forward"
+          onPress={openReview}
         >
-          Send grant
+          Review grant
         </TransferSubmitButton>
 
         <FooterNote>
@@ -200,6 +226,15 @@ export default function CardGrantScreen({
             : "The recipient will be emailed once the grant is sent."}
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleSubmit();
+        }}
+      />
     </>
   );
 }
