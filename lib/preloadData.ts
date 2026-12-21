@@ -9,7 +9,9 @@ const preloadedKeys = new Set<string>();
  */
 export function preloadData(key: string, fetcher: (key: string) => unknown) {
   preloadedKeys.add(key);
-  preload(key, fetcher);
+  // A preload can fail before any screen uses it. Drop the failed response, so
+  // the screen makes its own request and reports its own error.
+  Promise.resolve(preload(key, fetcher)).catch(() => mutate(key));
 }
 
 /** Drop preloaded responses that no screen has used yet. */

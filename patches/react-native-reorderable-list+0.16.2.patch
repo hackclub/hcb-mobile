@@ -1,0 +1,23 @@
+diff --git a/node_modules/react-native-reorderable-list/src/components/ReorderableListCore.tsx b/node_modules/react-native-reorderable-list/src/components/ReorderableListCore.tsx
+index b5f9860..fe3a018 100644
+--- a/node_modules/react-native-reorderable-list/src/components/ReorderableListCore.tsx
++++ b/node_modules/react-native-reorderable-list/src/components/ReorderableListCore.tsx
+@@ -652,9 +652,18 @@ const ReorderableListCore = <T,>(
+               easing: Easing.out(Easing.ease),
+             },
+             () => {
++              // Reanimated runs this callback a second time when resetSharedValues
++              // assigns dragY after the animation is done. Reordering again would
++              // undo markCells, so the next drag wouldn't remount its cells.
++              if (state.value !== ReorderableListState.RELEASED) {
++                return;
++              }
+               runOnJS(reorder)(draggedIndex.value, currentIndex.value);
+             },
+           );
++        } else if (draggedIndex.value !== currentIndex.value) {
++          // released exactly on the new slot, so there's nothing to animate
++          runOnJS(reorder)(draggedIndex.value, currentIndex.value);
+         } else {
+           // user might drag and release the item without moving it so,
+           // since the animation end callback is not executed in that case
