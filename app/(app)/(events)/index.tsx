@@ -10,7 +10,7 @@ import { runOnJS } from "react-native-reanimated";
 import ReorderableList, {
   useReorderableDrag,
 } from "react-native-reorderable-list";
-import { preload, useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 
 import ErrorHandoff from "@/components/ErrorHandoff";
 import Event from "@/components/organizations/Event";
@@ -21,6 +21,7 @@ import { NoOrganizationsEmptyState } from "@/components/organizations/NoOrganiza
 import { Text } from "@/components/Text";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import useReorderedOrgs from "@/lib/organization/useReorderedOrgs";
+import { preloadData } from "@/lib/preloadData";
 import GrantCard from "@/lib/types/GrantCard";
 import Invitation from "@/lib/types/Invitation";
 import Organization from "@/lib/types/Organization";
@@ -156,14 +157,14 @@ export default function App() {
   useEffect(() => {
     if (!organizations?.length) return;
 
-    preload("user", fetcher!);
-    preload("user/cards", fetcher!);
+    preloadData("user", fetcher!);
+    preloadData("user/cards", fetcher!);
 
     organizations.forEach((org) => {
-      preload(`organizations/${org.id}`, fetcher!);
-      preload(organizationPlanKey(org.id), fetcher!);
-      preload(`organizations/${org.id}/transactions?limit=35`, fetcher!);
-      preload(`organizations/${org.id}/balance_by_date`, fetcher!);
+      preloadData(`organizations/${org.id}`, fetcher!);
+      preloadData(organizationPlanKey(org.id), fetcher!);
+      preloadData(`organizations/${org.id}/transactions?limit=35`, fetcher!);
+      preloadData(`organizations/${org.id}/balance_by_date`, fetcher!);
     });
   }, [organizations, fetcher]);
 

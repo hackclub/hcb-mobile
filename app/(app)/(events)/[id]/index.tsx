@@ -10,7 +10,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { preload, useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 
 import ErrorHandoff from "@/components/ErrorHandoff";
 import AccessDenied from "@/components/organizations/AccessDenied";
@@ -28,6 +28,7 @@ import TransactionWrapper from "@/components/organizations/TransactionWrapper";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import { OrgPolicy } from "@/lib/policies";
+import { preloadData } from "@/lib/preloadData";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import ITransaction from "@/lib/types/Transaction";
@@ -163,7 +164,7 @@ export default function Page() {
 
   useEffect(() => {
     if (!params.id || !fetcher) return;
-    preload(organizationPlanKey(params.id), fetcher);
+    preloadData(organizationPlanKey(params.id), fetcher);
   }, [params.id, fetcher]);
 
   const onRefresh = useCallback(async () => {

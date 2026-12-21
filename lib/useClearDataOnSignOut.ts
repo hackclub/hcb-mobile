@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useSWRConfig } from "swr";
 
+import { forgetPreloads } from "@/lib/preloadData";
 import cacheProvider from "@/lib/providers/cacheProvider";
 
 /**
@@ -23,6 +24,7 @@ export function useClearDataOnSignOut(isAuthReady: boolean, hasToken: boolean) {
       cacheProvider.resume().forEach((key) => mutate(key));
     } else {
       cacheProvider.wipe();
+      forgetPreloads();
     }
   }, [isAuthReady, hasToken, mutate]);
 }
