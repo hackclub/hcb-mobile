@@ -6,14 +6,8 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  Dimensions,
-  Keyboard,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-} from "react-native";
+import { Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
@@ -127,22 +121,15 @@ export default function NewCheckDepositPage() {
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   // Amount is the only text field and Submit sits right below it, so bring both
-  // above the keyboard. iOS can grow the keyboard after showing it, when the
-  // Done bar is added, so follow frame changes too, except the one that hides it.
+  // above the keyboard.
   useEffect(() => {
-    const scrollToSubmit = () =>
-      scrollRef.current?.scrollToEnd({ animated: true });
-    const subscriptions = [
-      Keyboard.addListener("keyboardDidShow", scrollToSubmit),
-      Keyboard.addListener("keyboardDidChangeFrame", ({ endCoordinates }) => {
-        if (endCoordinates.screenY < Dimensions.get("screen").height) {
-          scrollToSubmit();
-        }
-      }),
-    ];
-    return () => subscriptions.forEach((s) => s.remove());
+    const subscription = Keyboard.addListener("keyboardDidShow", () =>
+      scrollRef.current?.scrollToEnd({ animated: true }),
+    );
+    return () => subscription.remove();
   }, []);
 
   const pickImage = (onSelect: (img: CheckImage) => void) => {
@@ -254,7 +241,9 @@ export default function NewCheckDepositPage() {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 8,
-          paddingBottom: 24,
+          // scrollToEnd stops short by the safe area iOS adds on its own, which
+          // would leave Submit partly behind the keyboard.
+          paddingBottom: 24 + bottomInset,
           gap: 14,
         }}
         keyboardShouldPersistTaps="handled"
