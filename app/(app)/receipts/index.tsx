@@ -27,6 +27,7 @@ import SuggestedMatch from "@/components/receipts/SuggestedMatch";
 import { Text } from "@/components/Text";
 import { ZoomAndFadeIn } from "@/components/transaction/ReceiptList";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
+import { asArray } from "@/lib/asArray";
 import useClient from "@/lib/client";
 import { sortByReceiptDeadline } from "@/lib/receiptDeadlines";
 import {
@@ -136,7 +137,10 @@ export default function Page() {
   const hcb = useClient();
   const uploadButtonRef = useRef(null);
 
-  const suggestedMatches = (receipts ?? []).filter(
+  const suggestedMatches = asArray(
+    receipts,
+    RECEIPT_BIN_WITH_SUGGESTIONS_KEY,
+  ).filter(
     (receipt): receipt is ReceiptWithSuggestion =>
       !!receipt.suggested_transaction,
   );
