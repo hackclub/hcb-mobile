@@ -25,7 +25,7 @@ import {
   useColorScheme as useSystemColorScheme,
   View,
 } from "react-native";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import FeedbackModal from "@/components/FeedbackModal";
@@ -82,6 +82,7 @@ function isTapToPaySupported() {
 
 export default function SettingsPage() {
   const { tokenResponse, setTokenResponse } = useContext(AuthContext);
+  const { mutate } = useSWRConfig();
   const { data: user } = useOfflineSWR<User>("user");
   const { data: intercomToken } = useOfflineSWR<{ token: string }>(
     "user/intercom_token",
@@ -164,7 +165,7 @@ export default function SettingsPage() {
   useFocusEffect(
     useCallback(() => {
       mutate("user");
-    }, []),
+    }, [mutate]),
   );
 
   const handleThemeChange = async (value: "light" | "dark" | "system") => {
@@ -221,7 +222,6 @@ export default function SettingsPage() {
 
   const handleSignOut = async () => {
     try {
-      mutate(() => true, undefined, { revalidate: false });
       if (user?.id) {
         await AsyncStorage.setItem("last_logged_in_user_id", String(user.id));
       }
