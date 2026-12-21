@@ -1,7 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image, ImageBackground } from "expo-image";
 import { StatusBar } from "expo-status-bar";
-import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
+import {
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useSWR from "swr";
 
@@ -14,6 +22,9 @@ import { useIsDark } from "@/lib/useColorScheme";
 import { nameParts } from "@/lib/userUtils";
 import { palette } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
+
+// Above this, the text is too tall to stay below the photo's faded area.
+const MAX_FONT_SCALE_OVER_PHOTO = 1.2;
 
 interface LockScreenProps {
   onLayout?: () => void;
@@ -43,6 +54,7 @@ export default function LockScreen({
   onSignOut,
 }: LockScreenProps) {
   const isDark = useIsDark();
+  const { fontScale } = useWindowDimensions();
   const method = useBiometricMethod();
   const { data: user } = useSWR<User>("user");
   const firstName = user?.name ? nameParts(user.name).firstName : null;
@@ -60,40 +72,56 @@ export default function LockScreen({
   return (
     <ImageBackground
       source={
-        isDark
-          ? require("../../assets/login-bg.png")
-          : require("../../assets/login-bg-light.png")
+        fontScale > MAX_FONT_SCALE_OVER_PHOTO
+          ? undefined
+          : isDark
+            ? require("../../assets/login-bg.png")
+            : require("../../assets/login-bg-light.png")
       }
-      style={styles.fill}
+      style={[
+        styles.fill,
+        { backgroundColor: isDark ? palette.background : palette.snow },
+      ]}
       onLayout={onLayout}
     >
       <StatusBar style={isDark ? "light" : "dark"} />
-      <SafeAreaView style={styles.content}>
-        {user ? (
-          <UserAvatar user={user} size={72} />
-        ) : (
-          <Image
-            source={
-              isDark
-                ? require("../../assets/icon.png")
-                : require("../../assets/icon-light.png")
-            }
-            style={styles.icon}
-          />
-        )}
+      <SafeAreaView style={styles.fill}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          alwaysBounceVertical={false}
+        >
+          {user ? (
+            <UserAvatar user={user} size={72} />
+          ) : (
+            <Image
+              source={
+                isDark
+                  ? require("../../assets/icon.png")
+                  : require("../../assets/icon-light.png")
+              }
+              style={styles.icon}
+            />
+          )}
 
-        <View>
-          <Text style={[styles.title, { color: textColor }]} bold>
-            Welcome back{firstName ? ",\n" : " to "}
-            <Text style={styles.titleAccent} bold>
-              {firstName ?? "HCB"}.
+          <View>
+            <Text
+              style={[styles.title, { color: textColor }]}
+              maxFontSizeMultiplier={1.4}
+              bold
+            >
+              Welcome back{firstName ? ",\n" : " to "}
+              <Text style={styles.titleAccent} maxFontSizeMultiplier={1.4} bold>
+                {firstName ?? "HCB"}.
+              </Text>
             </Text>
-          </Text>
-          <Text style={[styles.subtitle, { color: mutedColor }]}>
-            You're still signed in. Unlock to pick up where you left off.
-          </Text>
-        </View>
-
+            <Text
+              style={[styles.subtitle, { color: mutedColor }]}
+              maxFontSizeMultiplier={2}
+            >
+              You're still signed in. Unlock to pick up where you left off.
+            </Text>
+          </View>
+        </ScrollView>
         <View style={styles.actions}>
           <Pressable
             onPress={() => {
@@ -105,14 +133,19 @@ export default function LockScreen({
             style={({ pressed }) => [styles.unlock, pressed && styles.pressed]}
           >
             <MethodIcon kind={method.kind} />
-            <Text style={styles.unlockText}>{unlockLabel}</Text>
+            <Text style={styles.unlockText} maxFontSizeMultiplier={1.6}>
+              {unlockLabel}
+            </Text>
           </Pressable>
           <Pressable
             onPress={confirmSignOut}
             accessibilityRole="button"
             style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
           >
-            <Text style={[styles.signOutText, { color: mutedColor }]}>
+            <Text
+              style={[styles.signOutText, { color: mutedColor }]}
+              maxFontSizeMultiplier={1.6}
+            >
               Sign out
             </Text>
           </Pressable>
@@ -130,11 +163,11 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "flex-end",
     gap: 24,
     paddingHorizontal: 24,
-    paddingBottom: Platform.OS === "android" ? 20 : 8,
+    paddingBottom: 24,
   },
   icon: {
     width: 72,
@@ -157,6 +190,8 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: 4,
+    paddingHorizontal: 24,
+    paddingBottom: Platform.OS === "android" ? 20 : 8,
   },
   unlock: {
     minHeight: 48,
@@ -170,6 +205,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.primary,
   },
   unlockText: {
+    flexShrink: 1,
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "600",
