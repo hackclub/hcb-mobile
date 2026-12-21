@@ -19,6 +19,7 @@ import TransferReview, {
 
 import ErrorHandoff from "@/components/ErrorHandoff";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
+import { asArray } from "@/lib/asArray";
 import AuthContext from "@/lib/auth/auth";
 import { getAccessToken } from "@/lib/auth/tokenUtils";
 import { consumePendingOrg } from "@/lib/orgPickerStore";
@@ -48,7 +49,9 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
   const accessToken = getAccessToken(tokenResponse);
   const { withOfflineCheck } = useOffline();
 
-  const selectedOrg = (organizations ?? []).find((o) => o.id === chosenOrg);
+  const selectedOrg = asArray(organizations, "user/organizations").find(
+    (o) => o.id === chosenOrg,
+  );
 
   // When returning from the org-picker sheet, apply the chosen recipient.
   useFocusEffect(
