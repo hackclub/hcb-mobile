@@ -8,6 +8,7 @@ import useSWR from "swr";
 import EventBalance from "./EventBalance";
 
 import { Text } from "@/components/Text";
+import { REORDER_LONG_PRESS_MS } from "@/lib/reorderTiming";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
@@ -132,6 +133,7 @@ const Event = memo(
       <TouchableHighlight
         accessibilityRole="button"
         onPress={onPress}
+        delayLongPress={REORDER_LONG_PRESS_MS}
         onLongPress={() => {
           Haptics.dragStartAsync();
           drag?.();

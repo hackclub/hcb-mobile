@@ -24,6 +24,7 @@ import { asArray } from "@/lib/asArray";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import useReorderedOrgs from "@/lib/organization/useReorderedOrgs";
 import { preloadData } from "@/lib/preloadData";
+import { REORDER_PAN_MS } from "@/lib/reorderTiming";
 import GrantCard from "@/lib/types/GrantCard";
 import Invitation from "@/lib/types/Invitation";
 import Organization from "@/lib/types/Organization";
@@ -146,7 +147,7 @@ export default function App() {
   const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const panGesture = useMemo(
-    () => Gesture.Pan().activateAfterLongPress(520),
+    () => Gesture.Pan().activateAfterLongPress(REORDER_PAN_MS),
     [],
   );
 
