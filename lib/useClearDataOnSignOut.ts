@@ -7,7 +7,7 @@ import cacheProvider from "@/lib/providers/cacheProvider";
 /**
  * Erases saved API data (balances, transactions, cards) whenever there is no
  * session. Driven by auth state instead of the Sign Out button so it also covers
- * forced logouts, a failed biometric check, and data an older version left
+ * forced logouts, the lock screen, and data an older version left
  * behind for someone who is already signed out.
  */
 export function useClearDataOnSignOut(isAuthReady: boolean, hasToken: boolean) {
