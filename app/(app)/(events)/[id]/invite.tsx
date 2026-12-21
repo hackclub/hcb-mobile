@@ -148,8 +148,6 @@ export default function InvitePage() {
       const body: Record<string, unknown> = { email: email.trim(), role };
       if (role === "member" && spendingControls) {
         body.enable_spending_controls = true;
-        // Dollars, not cents: the API parses this one as a money string, so
-        // sending 5000 for $50 would grant $5,000.
         body.initial_control_allowance_amount =
           parseFloat(initialAmount).toFixed(2);
       }
