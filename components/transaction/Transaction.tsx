@@ -28,8 +28,8 @@ const colors = {
   positiveBg: { dark: "#284B45", light: "#E7FAF4" },
   reversedBadge: { dark: "#2A394C", light: "#D5E0EF" },
   declinedBadge: { dark: "#401A23", light: "#891A2A" },
-  reversedBadgeText: { dark: palette.info, light: "#D5E0EF" },
-  declinedBadgeText: { dark: "#891A2A", light: "#fff" },
+  reversedBadgeText: { dark: "#7DB8EE", light: "#1F4E80" },
+  declinedBadgeText: { dark: "#FF9AA8", light: "#fff" },
   missingReceiptBg: { dark: "#2E161D", light: "#FBEAED" },
 } as const;
 
