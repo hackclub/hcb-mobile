@@ -77,6 +77,8 @@ export default function FeedbackModal({
       onRequestClose={handleClose}
     >
       <Pressable
+        // Not one element for screen readers, or the form inside is unreachable.
+        accessible={false}
         style={{
           flex: 1,
           backgroundColor: "rgba(0, 0, 0, 0.5)",
@@ -91,6 +93,7 @@ export default function FeedbackModal({
           style={{ width: "100%", minHeight: "60%" }}
         >
           <Pressable
+            accessible={false}
             style={{
               backgroundColor: colors.card,
               borderRadius: 20,
@@ -130,7 +133,12 @@ export default function FeedbackModal({
                     Feedback
                   </Text>
                 </View>
-                <Pressable onPress={handleClose}>
+                <Pressable
+                  onPress={handleClose}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                >
                   <Ionicons name="close" size={28} color={palette.muted} />
                 </Pressable>
               </View>
@@ -167,6 +175,10 @@ export default function FeedbackModal({
                 {feedbackCategories.map((category) => (
                   <Pressable
                     key={category.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{
+                      selected: selectedCategory === category.id,
+                    }}
                     onPress={() => setSelectedCategory(category.id)}
                     style={{
                       flexDirection: "row",

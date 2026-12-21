@@ -74,6 +74,7 @@ function TransactionWrapper({
     // otherwise show the card through as a faint line).
     <View style={{ overflow: "hidden", marginTop: isFirst ? 0 : -1 }}>
       <TouchableHighlight
+        accessibilityRole={canViewTransaction ? "button" : undefined}
         onPress={canViewTransaction ? handlePress : undefined}
         underlayColor={themeColors.background}
         activeOpacity={0.7}

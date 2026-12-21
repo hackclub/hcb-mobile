@@ -133,6 +133,7 @@ export default function CardTransactions({
       <View style={{ borderRadius: 15, overflow: "hidden" }}>
         {transactions.map((transaction, transactionIndex) => (
           <TouchableOpacity
+            accessibilityRole="button"
             key={transaction.id}
             onPress={() => {
               router.push({

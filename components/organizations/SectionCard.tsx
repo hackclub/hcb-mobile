@@ -46,6 +46,7 @@ export default function SectionCard({
         </Text>
         {onSeeAll && (
           <Pressable
+            accessibilityRole="button"
             onPress={onSeeAll}
             hitSlop={8}
             style={({ pressed }) => ({

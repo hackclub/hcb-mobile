@@ -28,6 +28,7 @@ export default function ActionTile({
     : (themeColors.text as ColorValue);
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={comingSoon}
       style={({ pressed }) => ({

@@ -45,6 +45,8 @@ function AccountDetail({
           {value}
         </Text>
         <Ionicons.Button
+          accessibilityRole="button"
+          accessibilityLabel={copied ? "Copied" : `Copy ${title}`}
           name={copied ? "checkmark" : "copy-outline"}
           iconStyle={{ marginRight: 0 }}
           color={copied ? palette.success : palette.primary}

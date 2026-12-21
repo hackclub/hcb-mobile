@@ -98,6 +98,7 @@ export const CustomAlert: React.FC<CustomAlertProps> = ({
           <View style={styles.buttonContainer}>
             {buttons.map((button, index) => (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={index}
                 style={getButtonStyle(button.style)}
                 onPress={() => handleButtonPress(button)}

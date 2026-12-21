@@ -158,6 +158,7 @@ export default function TransactionDetails({
                 )}
                 {onPress ? (
                   <Pressable
+                    accessibilityRole="button"
                     onPress={onPress}
                     style={({ pressed }) => ({
                       opacity: pressed ? 0.6 : 1,

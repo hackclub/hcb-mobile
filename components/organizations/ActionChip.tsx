@@ -17,6 +17,7 @@ export default function ActionChip({ icon, label, onPress }: ActionChipProps) {
   const isDark = useIsDark();
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: "row",

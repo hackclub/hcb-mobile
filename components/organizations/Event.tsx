@@ -128,6 +128,7 @@ const Event = memo(
 
     return (
       <TouchableHighlight
+        accessibilityRole="button"
         onPress={onPress}
         onLongPress={() => {
           Haptics.dragStartAsync();
