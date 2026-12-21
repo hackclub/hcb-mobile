@@ -26,6 +26,7 @@ import { Text } from "@/components/Text";
 import { ZoomAndFadeIn } from "@/components/transaction/ReceiptList";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
+import { encodeJsonParam, SharedFile } from "@/lib/shareIntent";
 import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Receipt from "@/lib/types/Receipt";
@@ -247,8 +248,16 @@ export default function Page() {
         router.push({
           pathname: "/share-intent",
           params: {
-            images: JSON.stringify(result.assets.map((asset) => asset.uri)),
-            missingTransactions: JSON.stringify([transaction]),
+            files: encodeJsonParam(
+              result.assets.map(
+                (asset): SharedFile => ({
+                  uri: asset.uri,
+                  mimeType: asset.mimeType,
+                  fileName: asset.fileName ?? undefined,
+                }),
+              ),
+            ),
+            missingTransactions: encodeJsonParam([transaction]),
           },
         });
       }
