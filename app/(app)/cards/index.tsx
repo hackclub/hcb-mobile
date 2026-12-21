@@ -24,6 +24,7 @@ import ErrorHandoff from "@/components/ErrorHandoff";
 import PaymentCard from "@/components/PaymentCard";
 import { Text } from "@/components/Text";
 import { asArray } from "@/lib/asArray";
+import { REORDER_LONG_PRESS_MS, REORDER_PAN_MS } from "@/lib/reorderTiming";
 import Card from "@/lib/types/Card";
 import GrantCard from "@/lib/types/GrantCard";
 import Organization from "@/lib/types/Organization";
@@ -53,7 +54,7 @@ const STATUS_ORDER: Record<string, number> = {
   expired: 4,
 };
 
-const panGesture = Gesture.Pan().activateAfterLongPress(520);
+const panGesture = Gesture.Pan().activateAfterLongPress(REORDER_PAN_MS);
 
 const CardItem = memo(function CardItem({
   item,
@@ -66,6 +67,7 @@ const CardItem = memo(function CardItem({
     <Pressable
       accessibilityRole="button"
       onPress={() => onPress(item)}
+      delayLongPress={REORDER_LONG_PRESS_MS}
       onLongPress={() => {
         Haptics.dragStartAsync();
         drag();
