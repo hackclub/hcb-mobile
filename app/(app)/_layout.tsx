@@ -27,6 +27,7 @@ import useSWR from "swr";
 import { SWRCacheProvider } from "../_layout";
 
 import AppSplash from "@/components/core/AppSplash";
+import LockScreen from "@/components/core/LockScreen";
 import ObserveUserBridge from "@/components/core/ObserveUserBridge";
 import SentryUserBridge from "@/components/core/SentryUserBridge";
 import UserChangeDetector from "@/components/core/UserChangeDetector";
@@ -49,6 +50,7 @@ import {
   useStripeTerminalInit,
 } from "@/lib/useStripeTerminalInit";
 import { useUpdateMonitor } from "@/lib/useUpdateMonitor";
+import { waitUntilForeground } from "@/lib/waitUntilForeground";
 import { lightTheme, theme } from "@/styles/theme";
 import { openOnWebsite } from "@/utils/handoff";
 import { trackAppOpen } from "@/utils/storeReview";
@@ -162,6 +164,7 @@ export default function Layout() {
   const { theme: themePref } = useThemeContext();
   const { enabled: isUniversalLinkingEnabled } = useLinkingPref();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
   const [appIsReady, setAppIsReady] = useState(false);
   const isDark = useIsDark();
   const isBiometricAuthInProgress = useRef(false);
@@ -265,6 +268,39 @@ export default function Layout() {
     setStatusBar();
   }, [isDark, themePref]);
 
+  // Failing or canceling the check locks the app; it never ends the session.
+  const promptBiometrics = useCallback(async () => {
+    if (isBiometricAuthInProgress.current) return;
+    isBiometricAuthInProgress.current = true;
+
+    try {
+      // The daily update task launches the app in the background, where the
+      // prompt can't be shown and fails.
+      await waitUntilForeground();
+
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: "Authenticate to access HCB",
+        cancelLabel: "Cancel",
+        fallbackLabel: "Use passcode",
+        disableDeviceFallback: false,
+      });
+
+      hasPassedBiometrics.current = result.success;
+      setIsAuthenticated(result.success);
+      setIsLocked(!result.success);
+    } catch (error) {
+      console.error("Biometric authentication error", error, {
+        context: { action: "biometric_auth" },
+      });
+      hasPassedBiometrics.current = false;
+      setIsAuthenticated(false);
+      setIsLocked(true);
+    } finally {
+      setAppIsReady(true);
+      isBiometricAuthInProgress.current = false;
+    }
+  }, []);
+
   useEffect(() => {
     const checkAuth = async () => {
       if (tokens?.accessToken) {
@@ -276,10 +312,7 @@ export default function Layout() {
         }
 
         // On token refresh, update the reference without re-prompting for biometrics
-        if (
-          lastAuthenticatedToken.current !== null &&
-          hasPassedBiometrics.current
-        ) {
+        if (lastAuthenticatedToken.current !== null) {
           lastAuthenticatedToken.current = tokens.accessToken;
           return;
         }
@@ -314,66 +347,30 @@ export default function Layout() {
             return;
           }
 
-          if (isBiometricAuthInProgress.current) {
-            return;
-          }
-
-          isBiometricAuthInProgress.current = true;
-
-          const result = await LocalAuthentication.authenticateAsync({
-            promptMessage: "Authenticate to access HCB",
-            cancelLabel: "Cancel",
-            fallbackLabel: "Use passcode",
-            disableDeviceFallback: false,
-          });
-
-          if (result.success) {
-            lastAuthenticatedToken.current = tokens.accessToken;
-            hasPassedBiometrics.current = true;
-            setIsAuthenticated(true);
-          } else {
-            hasPassedBiometrics.current = false;
-            lastAuthenticatedToken.current = null;
-            setIsAuthenticated(false);
-            void setTokenResponse(null);
-          }
-          setAppIsReady(true);
-          isBiometricAuthInProgress.current = false;
+          // Set before prompting so later runs of this effect don't prompt again;
+          // from here on only the lock screen does.
+          lastAuthenticatedToken.current = tokens.accessToken;
+          await promptBiometrics();
         } catch (error) {
-          console.error("Biometric authentication error", error, {
+          console.error("Biometric check failed", error, {
             context: { action: "biometric_auth" },
           });
-          hasPassedBiometrics.current = false;
-          lastAuthenticatedToken.current = null;
+          lastAuthenticatedToken.current = tokens.accessToken;
           setIsAuthenticated(false);
-          void setTokenResponse(null);
+          setIsLocked(true);
           setAppIsReady(true);
-          isBiometricAuthInProgress.current = false;
         }
       } else {
         lastAuthenticatedToken.current = null;
         hasPassedBiometrics.current = false;
+        setIsLocked(false);
         setIsAuthenticated(true);
         setAppIsReady(true);
       }
     };
 
-    let cancelled = false;
-
-    checkAuth().catch((error) => {
-      if (!cancelled) {
-        console.error("Unexpected error in checkAuth", error);
-        setIsAuthenticated(false);
-        void setTokenResponse(null);
-        setAppIsReady(true);
-        isBiometricAuthInProgress.current = false;
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [tokenResponse?.accessToken, setTokenResponse, tokens]);
+    void checkAuth();
+  }, [promptBiometrics, tokens]);
 
   useEffect(() => {
     if (
@@ -481,6 +478,16 @@ export default function Layout() {
   if (themePref === "dark") navTheme = theme;
   else if (themePref === "system")
     navTheme = scheme === "dark" ? theme : lightTheme;
+
+  if (tokens?.accessToken && isLocked) {
+    return (
+      <LockScreen
+        onLayout={onLayoutRootView}
+        onUnlock={promptBiometrics}
+        onSignOut={() => setTokenResponse(null)}
+      />
+    );
+  }
 
   if (
     isUniversalLinkingEnabled === null ||
