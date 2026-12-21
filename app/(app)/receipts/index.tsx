@@ -9,6 +9,7 @@ import { useFocusEffect, useTheme } from "expo-router/react-navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   Image,
   RefreshControl,
   TouchableOpacity,
@@ -336,7 +337,9 @@ export default function Page() {
     switch (item.type) {
       case "receipts":
         return (
-          <FlashList
+          // Not a FlashList: it sizes a horizontal list from its own
+          // measurements of the items, which cut off the receipts.
+          <FlatList
             horizontal
             data={
               receipts?.sort(
@@ -346,7 +349,11 @@ export default function Page() {
               ) || []
             }
             renderItem={({ item: receipt }) => (
-              <Animated.View key={receipt.id} entering={ZoomAndFadeIn}>
+              <Animated.View
+                key={receipt.id}
+                entering={ZoomAndFadeIn}
+                style={{ width: 150 }}
+              >
                 <TouchableOpacity
                   key={receipt.id}
                   accessibilityRole="button"

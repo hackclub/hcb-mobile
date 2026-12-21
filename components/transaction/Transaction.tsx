@@ -2,7 +2,7 @@ import Icon from "@thedev132/hackclub-icons-rn";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "expo-router/react-navigation";
 import { memo } from "react";
-import { StyleSheet, useWindowDimensions, View, ViewProps } from "react-native";
+import { StyleSheet, View, ViewProps } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { match } from "ts-pattern";
 
@@ -14,6 +14,7 @@ import {
   TransactionWithoutId,
 } from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
+import { useLargeText } from "@/lib/useLargeText";
 import { useMerchantIcon } from "@/lib/useMerchantIcon";
 import { palette, readableTextColor } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
@@ -131,7 +132,7 @@ function Transaction({
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
-  const largeText = useWindowDimensions().fontScale >= 1.4;
+  const largeText = useLargeText();
 
   const networkId =
     transaction.code === TransactionType.StripeCard
