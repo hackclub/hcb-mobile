@@ -41,6 +41,7 @@ import { OrganizationExpanded } from "@/lib/types/Organization";
 import User from "@/lib/types/User";
 import useAddToWallet from "@/lib/useAddToWallet";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import useSkeletonAnimation from "@/lib/useSkeletonAnimation";
 import useStripeCardDetails from "@/lib/useStripeCardDetails";
@@ -94,7 +95,6 @@ export default function Page() {
         console.error("Error fetching card", err, {
           context: { cardId: cardId || grantCard?.card_id },
         });
-        setCardError("Unable to load card details. Please try again later.");
       },
     },
   );
@@ -124,7 +124,12 @@ export default function Page() {
 
   const [isActivating, setIsActivating] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [cardError, setCardError] = useState<string | null>(null);
+  const { isOnline } = useOffline();
+  const cardError = cardFetchError
+    ? "Unable to load card details. Please try again later."
+    : !card && !isOnline
+      ? "You're offline. This card will load when you're back online."
+      : null;
   const [transactionError, setTransactionError] = useState<string | null>(null);
   const [cardExpanded, setCardExpanded] = useState(false);
   const fadeAnim = useState(new Animated.Value(0))[0];
@@ -228,17 +233,6 @@ export default function Page() {
   }, []);
 
   useEffect(() => {
-    if (
-      (cardFetchError || (!card && grantCard?.card_id)) &&
-      errorDisplayReady
-    ) {
-      setCardError("Unable to load card details. Please try again later.");
-    } else if (!cardFetchError) {
-      setCardError(null);
-    }
-  }, [cardFetchError, errorDisplayReady, card, grantCard?.card_id]);
-
-  useEffect(() => {
     Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 600,
@@ -337,7 +331,6 @@ export default function Page() {
       await reloadGrant();
       await mutateCard();
       await mutateTransactions();
-      setCardError(null);
       setTransactionError(null);
     } catch (err) {
       console.error("Refresh error", err, {
@@ -426,7 +419,12 @@ export default function Page() {
         }}
         scrollEventThrottle={400}
       >
-        {cardError && <CardError error={cardError} onRetry={onRefresh} />}
+        {cardError && (
+          <CardError
+            error={cardError}
+            onRetry={isOnline ? onRefresh : undefined}
+          />
+        )}
 
         {isCardholder && (
           <CardLockBanner lockedOnly style={{ marginBottom: 20 }} />
