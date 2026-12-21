@@ -9,6 +9,7 @@ import {
   TouchableHighlight,
   View,
 } from "react-native";
+import { useSWRConfig } from "swr";
 
 import GrantTermsModal from "@/components/grants/GrantTermsModal";
 import { Text } from "@/components/Text";
@@ -30,6 +31,7 @@ interface GrantInviteProps {
 export default function GrantInvite({ grant, style }: GrantInviteProps) {
   const { colors: themeColors } = useTheme();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const [isCreatingCard, setIsCreatingCard] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
 
@@ -42,6 +44,7 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
       await WebBrowser.openBrowserAsync(shareUrl.cardGrantPreAuth(grant.id), {
         presentationStyle: WebBrowser.WebBrowserPresentationStyle.POPOVER,
       });
+      mutate("user/card_grants");
       router.push({
         pathname: "/(events)/card-grants/[id]",
         params: { id: grant.id },
@@ -56,6 +59,7 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
       if (response.ok) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         maybeRequestReview();
+        mutate("user/card_grants");
 
         setShowTerms(false);
         router.push({

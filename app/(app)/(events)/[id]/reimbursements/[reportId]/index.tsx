@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import ImageView from "react-native-image-viewing";
-import { mutate as globalMutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
@@ -30,6 +30,7 @@ import {
   ReimbursementReport,
   reportStatusColor,
   reportStatusText,
+  reimbursementReportsKey,
 } from "@/lib/types/Reimbursement";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
@@ -414,6 +415,7 @@ export default function ReportDetailPage() {
   const { colors: themeColors } = useTheme();
   const navigation = useNavigation();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const [refreshing, setRefreshing] = useState(false);
@@ -456,7 +458,7 @@ export default function ReportDetailPage() {
         onPress: async () => {
           try {
             await hcb.delete(`reimbursement_reports/${reportId}`);
-            await globalMutate(`reimbursement_reports?organization_id=${id}`);
+            await mutate(reimbursementReportsKey(id));
             router.back();
           } catch (err) {
             Alert.alert(
@@ -539,7 +541,7 @@ export default function ReportDetailPage() {
             try {
               await hcb.post(`reimbursement_reports/${reportId}/submit`);
               await mutateReport();
-              await globalMutate(`reimbursement_reports?organization_id=${id}`);
+              await mutate(reimbursementReportsKey(id));
             } catch (err) {
               Alert.alert(
                 "Submission failed",
@@ -570,7 +572,7 @@ export default function ReportDetailPage() {
             try {
               await hcb.post(`reimbursement_reports/${reportId}/draft`);
               await mutateReport();
-              await globalMutate(`reimbursement_reports?organization_id=${id}`);
+              await mutate(reimbursementReportsKey(id));
             } catch (err) {
               Alert.alert(
                 "Failed",
@@ -610,7 +612,7 @@ export default function ReportDetailPage() {
           try {
             await hcb.delete(`receipts/${receipt.id}`);
             setViewerState(null);
-            await globalMutate(`receipts?expense_id=${viewerState.expenseId}`);
+            await mutate(`receipts?expense_id=${viewerState.expenseId}`);
           } catch (err) {
             Alert.alert(
               "Delete failed",

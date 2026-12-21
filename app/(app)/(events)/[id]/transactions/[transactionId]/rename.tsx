@@ -9,13 +9,12 @@ import {
   View,
 } from "react-native";
 import { useSWRConfig } from "swr";
-import { unstable_serialize } from "swr/infinite";
 import useSWRMutation from "swr/mutation";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
 import useClient from "@/lib/client";
-import { getKey } from "@/lib/organization/useTransactions";
+import { revalidateMatching } from "@/lib/revalidate";
 import Transaction from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
@@ -61,8 +60,15 @@ export default function Page() {
       },
       populateCache: true,
       onSuccess() {
-        mutate(`organizations/${id}/transactions/${transaction.id}`);
-        mutate(unstable_serialize(getKey(id as string, "organizations")));
+        // The name also shows on lists (org, card and missing receipts) and on
+        // the page of a transaction opened without its organization.
+        revalidateMatching(
+          mutate,
+          (key) =>
+            key.endsWith(`transactions/${transaction.id}`) ||
+            key.includes("/transactions?") ||
+            key.startsWith("user/transactions/missing_receipt"),
+        );
       },
     },
   );

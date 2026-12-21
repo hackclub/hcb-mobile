@@ -59,7 +59,10 @@ export default function UserAvatar({
           `${user.name}'s profile picture with initials ${userInitials(user.name)}`
         }
       >
-        <Text style={{ color: "white", fontSize: size * 0.5 }}>
+        <Text
+          style={{ color: "white", fontSize: size * 0.5 }}
+          maxFontSizeMultiplier={1}
+        >
           {userInitials(user.name)}
         </Text>
       </View>

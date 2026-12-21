@@ -1,5 +1,7 @@
 import type { ScopedMutator } from "swr/_internal";
 
+import { revalidateMatching } from "@/lib/revalidate";
+
 /**
  * The signed-in user's charges that need a receipt, newest first. Asks for the
  * most the API allows: its default of 25 can leave out the oldest charges, which
@@ -29,9 +31,8 @@ const CARD_UNLOCK_CHECK_DELAYS_MS = [3000, 10000];
  * Call sites used to each invalidate a different subset, which is why an upload
  * could succeed while the screen that prompted it never updated.
  *
- * Matching is substring-based on purpose: `useSWRInfinite` prefixes its page
- * keys (`$inf$organizations/...`), so an anchored `startsWith` silently misses
- * every paginated transaction list.
+ * Paginated lists need `revalidateMatching`: a plain `mutate(predicate)` never
+ * sees `useSWRInfinite` keys.
  */
 export function invalidateReceiptCaches(
   mutate: ScopedMutator,
@@ -43,9 +44,7 @@ export function invalidateReceiptCaches(
     setTimeout(() => mutate("user"), delay);
   }
 
-  return mutate((key) => {
-    if (typeof key !== "string") return false;
-
+  return revalidateMatching(mutate, (key) => {
     // The bin, plus reimbursement receipts (`receipts?expense_id=…`).
     if (key === "receipts" || key.startsWith("receipts?")) return true;
 
@@ -53,11 +52,7 @@ export function invalidateReceiptCaches(
     // the Receipts tab list *and* the tab-bar badge count.
     if (key.includes("user/transactions")) return true;
 
-    // Every transaction list and detail for this org. `includes` rather than
-    // `startsWith` is load-bearing: useSWRInfinite subscribes to
-    // `$inf$organizations/{id}/transactions?limit=35`, and an anchored match
-    // misses it entirely — which is why rows kept their missing-receipt badge
-    // even after a successful upload.
+    // Every transaction list and detail for this org.
     if (orgId && key.includes(`organizations/${orgId}/transactions`)) {
       return true;
     }
