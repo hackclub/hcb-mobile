@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { mutate as globalMutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
@@ -21,7 +21,10 @@ import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { roleAtLeast } from "@/lib/policies";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
-import { ReimbursementReport } from "@/lib/types/Reimbursement";
+import {
+  reimbursementReportsKey,
+  ReimbursementReport,
+} from "@/lib/types/Reimbursement";
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
@@ -37,6 +40,7 @@ export default function EditReportPage() {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const { showActionSheetWithOptions } = useActionSheet();
 
   const { data: report, mutate: mutateReport } =
@@ -203,7 +207,7 @@ export default function EditReportPage() {
         })
         .json<ReimbursementReport>();
       await mutateReport();
-      await globalMutate(`reimbursement_reports?organization_id=${id}`);
+      await mutate(reimbursementReportsKey(id));
       router.back();
     } catch (err) {
       Alert.alert(
@@ -228,7 +232,7 @@ export default function EditReportPage() {
             setDeleting(true);
             try {
               await hcb.delete(`reimbursement_reports/${reportId}`);
-              await globalMutate(`reimbursement_reports?organization_id=${id}`);
+              await mutate(reimbursementReportsKey(id));
               router.dismiss(2);
             } catch (err) {
               Alert.alert(

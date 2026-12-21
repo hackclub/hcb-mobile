@@ -5,14 +5,7 @@ import * as Haptics from "expo-haptics";
 import { router, useNavigation } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  Button,
-  Platform,
-  StatusBar,
-  View,
-  ViewStyle,
-} from "react-native";
+import { Alert, Platform, StatusBar, View, ViewStyle } from "react-native";
 // @ts-expect-error react-native-qrcode-styled has no TypeScript definitions
 import QRCodeStyled from "react-native-qrcode-styled";
 import {
@@ -21,6 +14,7 @@ import {
 } from "react-native-safe-area-context";
 
 import StyledButton from "@/components/Button";
+import HeaderTextButton from "@/components/HeaderTextButton";
 import { Text } from "@/components/Text";
 import { clearPaymentData, getPaymentData } from "@/lib/paymentStore";
 import { TerminalErrorCopy } from "@/lib/stripeTerminalErrors";
@@ -253,11 +247,7 @@ export default function Page() {
               />
             </View>
           ) : (
-            <Button
-              title="Done"
-              color={theme.colors.text}
-              onPress={() => router.back()}
-            />
+            <HeaderTextButton title="Done" onPress={() => router.back()} />
           )}
         </>
       ),

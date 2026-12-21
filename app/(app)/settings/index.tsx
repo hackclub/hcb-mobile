@@ -28,6 +28,7 @@ import { mutate } from "swr";
 
 import Button from "@/components/Button";
 import FeedbackModal from "@/components/FeedbackModal";
+import FaceIdIcon from "@/components/icons/FaceIdIcon";
 import { Text } from "@/components/Text";
 import { showDestructiveAlert } from "@/lib/alertUtils";
 import AuthContext from "@/lib/auth/auth";
@@ -35,6 +36,7 @@ import { tryIntercom } from "@/lib/intercom";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
 import { toast } from "@/lib/toast";
 import User from "@/lib/types/User";
+import { useBiometricMethod } from "@/lib/useBiometricMethod";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
@@ -86,6 +88,7 @@ export default function SettingsPage() {
   const borderColor = cardBorderColor(isDark);
   const [biometricsRequired, setBiometricsRequired] = useState(false);
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
+  const biometricMethod = useBiometricMethod();
   const [feedbackModalVisible, setFeedbackModalVisible] = useState(false);
   const [storeReviewAvailable, setStoreReviewAvailable] = useState(false);
 
@@ -401,15 +404,21 @@ export default function SettingsPage() {
                     flex: 1,
                   }}
                 >
-                  <Ionicons
-                    name="finger-print"
-                    size={22}
-                    color={palette.muted}
-                    style={{ marginRight: 12 }}
-                  />
+                  {biometricMethod.kind === "face" ? (
+                    <View style={{ marginRight: 12 }}>
+                      <FaceIdIcon size={22} color={palette.muted} />
+                    </View>
+                  ) : (
+                    <Ionicons
+                      name="finger-print"
+                      size={22}
+                      color={palette.muted}
+                      style={{ marginRight: 12 }}
+                    />
+                  )}
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: colors.text, fontSize: 16 }}>
-                      Require Biometrics
+                      Require {biometricMethod.name ?? "biometrics"}
                     </Text>
                     <Text
                       style={{
@@ -418,7 +427,8 @@ export default function SettingsPage() {
                         marginTop: 2,
                       }}
                     >
-                      Use Face ID or Touch ID to{"\n"} unlock the app
+                      Ask for {biometricMethod.name ?? "biometrics"} when you
+                      open the app
                     </Text>
                   </View>
                 </View>
