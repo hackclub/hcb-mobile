@@ -248,11 +248,12 @@ export default function Page() {
   useEffect(() => {
     if (accessDenied) {
       showAlert(
-        "Access to location",
-        "To use the app, you need to allow the use of your device location.",
+        "Location access is off",
+        "Tap to Pay needs your location to accept donations. You can turn it on in Settings.",
         [
+          { text: "Not Now", style: "cancel" },
           {
-            text: "Activate",
+            text: "Open Settings",
             onPress: handleRequestLocation,
           },
         ],
@@ -649,10 +650,7 @@ export default function Page() {
   };
 
   const goToDetails = () => {
-    if (value <= 0) {
-      showAlert("Error creating donation", "Amount must be greater than 0.");
-      return;
-    }
+    if (value <= 0) return;
     setStep("details");
   };
 
@@ -795,8 +793,10 @@ function AmountStep({
 
       <Button
         onPress={onContinue}
+        disabled={amountToNumber(amount) <= 0}
         style={{ width: "100%", paddingVertical: compact ? 13 : 16 }}
         fontSize={17}
+        maxFontSizeMultiplier={MAX_LABEL_SCALE}
       >
         Continue
       </Button>
@@ -842,11 +842,16 @@ function AmountDisplay({
         gap: 4,
       }}
     >
-      <Text style={{ color: palette.muted, fontSize: 13 }}>
+      <Text
+        maxFontSizeMultiplier={MAX_LABEL_SCALE}
+        style={{ color: palette.muted, fontSize: 13 }}
+      >
         Donation amount
       </Text>
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={MAX_DISPLAY_SCALE}
         style={{
           ...amountStyle,
           color: error ? palette.primary : colors.text,
@@ -864,7 +869,11 @@ function AmountDisplay({
         )}
       </Text>
       {organization ? (
-        <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 13 }}>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAX_LABEL_SCALE}
+          style={{ color: palette.muted, fontSize: 13 }}
+        >
           for {organization.name}
         </Text>
       ) : null}
@@ -873,9 +882,18 @@ function AmountDisplay({
 }
 
 const KEY_DIAMETER = 80;
+const MIN_KEY_DIAMETER = 44;
+const KEY_ROWS = 4;
+const MIN_KEY_ROW_GAP = 6;
+
+// The amount step can't scroll, so its text stops growing before it would push
+// the keypad under the Continue button. The amount and key labels are already
+// large, so they get less extra room than the small labels.
+const MAX_LABEL_SCALE = 1.6;
+const MAX_DISPLAY_SCALE = 1.2;
 
 function NumberPad({
-  keySize = KEY_DIAMETER,
+  keySize: preferredKeySize = KEY_DIAMETER,
   onPressDigit,
   onPressDecimal,
   onPressBackspace,
@@ -887,6 +905,19 @@ function NumberPad({
 }) {
   const { colors } = useTheme();
   const isDark = useIsDark();
+
+  // Shrink the keys when the space left over can't hold four full-size rows.
+  const [padHeight, setPadHeight] = useState<number | null>(null);
+  const keySize =
+    padHeight === null
+      ? preferredKeySize
+      : Math.max(
+          MIN_KEY_DIAMETER,
+          Math.min(
+            preferredKeySize,
+            Math.floor(padHeight / KEY_ROWS) - MIN_KEY_ROW_GAP,
+          ),
+        );
 
   const Key = ({
     label,
@@ -921,6 +952,7 @@ function NumberPad({
         <Ionicons name={icon} size={keySize * 0.32} color={palette.muted} />
       ) : (
         <Text
+          maxFontSizeMultiplier={MAX_DISPLAY_SCALE}
           style={{
             color: colors.text,
             fontSize: keySize * 0.37,
@@ -938,6 +970,7 @@ function NumberPad({
   // the Continue button, so the pad never leaves a dead band above itself.
   return (
     <View
+      onLayout={(e) => setPadHeight(e.nativeEvent.layout.height)}
       style={{
         flex: 1,
         width: "100%",

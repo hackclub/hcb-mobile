@@ -1,74 +1,78 @@
 import { useShareIntentContext as useExpoShareIntentContext } from "expo-share-intent";
 import {
   createContext,
-  useContext,
-  useState,
-  useEffect,
   ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
 } from "react";
 
-import Organization from "../types/Organization";
-import Transaction from "../types/Transaction";
-
-interface ShareIntentData {
-  images: string[];
-  missingTransactions: (Transaction & { organization: Organization })[];
-}
+import { SharedFile, toSharedFiles } from "../shareIntent";
+import { toast } from "../toast";
 
 interface ShareIntentContextType {
-  pendingShareIntent: ShareIntentData | null;
-  clearPendingShareIntent: () => void;
-  hasPendingShareIntent: boolean;
+  /** Files shared from another app that haven't been shown to the user yet. */
+  pendingFiles: SharedFile[] | null;
+  clearPendingFiles: () => void;
 }
 
 const ShareIntentContext = createContext<ShareIntentContextType | undefined>(
   undefined,
 );
 
+/**
+ * The only consumer of expo-share-intent. It copies shared files out as soon as
+ * they arrive, because expo-share-intent drops them when the app leaves the
+ * foreground, which includes the Face ID prompt and the login browser.
+ */
 export function ShareIntentProvider({ children }: { children: ReactNode }) {
-  const { hasShareIntent, shareIntent, resetShareIntent } =
+  const { hasShareIntent, shareIntent, resetShareIntent, error } =
     useExpoShareIntentContext();
-  const [pendingShareIntent, setPendingShareIntent] =
-    useState<ShareIntentData | null>(null);
-  const [shareIntentProcessed, setShareIntentProcessed] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState<SharedFile[] | null>(null);
 
   useEffect(() => {
-    if (hasShareIntent && shareIntent && !shareIntentProcessed) {
-      const imageUrls =
-        (shareIntent as { files?: Array<{ path: string }> }).files?.map(
-          (file) => file.path,
-        ) || [];
+    if (!hasShareIntent) return;
 
-      if (imageUrls.length > 0) {
-        setPendingShareIntent({
-          images: imageUrls,
-          missingTransactions: [],
-        });
-        setShareIntentProcessed(true);
-        resetShareIntent();
-      }
+    const files = toSharedFiles(shareIntent.files);
+    const skipped = (shareIntent.files?.length ?? 0) - files.length;
+
+    if (files.length > 0) setPendingFiles(files);
+    if (files.length === 0 || skipped > 0) {
+      toast.show({
+        type: "warning",
+        title:
+          files.length === 0
+            ? "Couldn't add what you shared"
+            : `Skipped ${skipped} ${skipped === 1 ? "file" : "files"}`,
+        message: "Receipts need to be images or PDFs.",
+      });
     }
-  }, [hasShareIntent, shareIntent, shareIntentProcessed, resetShareIntent]);
+    resetShareIntent();
+  }, [hasShareIntent, shareIntent, resetShareIntent]);
 
-  // Reset share intent processed flag when share intent changes
   useEffect(() => {
-    if (hasShareIntent) {
-      setShareIntentProcessed(false);
-    }
-  }, [hasShareIntent]);
+    if (!error) return;
+    console.error("Reading shared files failed", new Error(error), {
+      context: { action: "share_intent" },
+    });
+    toast.show({
+      type: "error",
+      title: "Couldn't open what you shared",
+      message: "Please try sharing it again.",
+    });
+  }, [error]);
 
-  const clearPendingShareIntent = () => {
-    setPendingShareIntent(null);
-  };
+  const clearPendingFiles = useCallback(() => setPendingFiles(null), []);
+
+  const value = useMemo(
+    () => ({ pendingFiles, clearPendingFiles }),
+    [pendingFiles, clearPendingFiles],
+  );
 
   return (
-    <ShareIntentContext.Provider
-      value={{
-        pendingShareIntent,
-        clearPendingShareIntent,
-        hasPendingShareIntent: pendingShareIntent !== null,
-      }}
-    >
+    <ShareIntentContext.Provider value={value}>
       {children}
     </ShareIntentContext.Provider>
   );

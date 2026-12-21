@@ -10,11 +10,16 @@ import {
   ReadOnlyField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useOffline } from "@/lib/useOffline";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
 
 type CheckTransferScreenProps = {
@@ -38,6 +43,8 @@ export default function CheckTransferScreen({
   const [memo, setMemo] = useState("");
   const [paymentFor, setPaymentFor] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
+  const amountCents = parseAmountCents(amount);
 
   // Single source of truth for "is this sendable" — drives both the button's
   // enabled state and the reason shown under it, so they can't disagree.
@@ -48,10 +55,10 @@ export default function CheckTransferScreen({
     if (state.trim().length !== 2)
       return "Enter a 2-letter state code (e.g. CA).";
     if (!/^\d{5}$/.test(zip.trim())) return "Enter a valid 5-digit ZIP code.";
-    const parsed = parseFloat(amount);
-    if (!amount || isNaN(parsed) || parsed <= 0)
+    if (amount.trim() && amountCents === null) return AMOUNT_FORMAT_HINT;
+    if (amountCents === null || amountCents <= 0)
       return "Enter an amount greater than $0.";
-    if (Math.round(parsed * 100) > organization.balance_cents)
+    if (amountCents > organization.balance_cents)
       return `This exceeds your available balance of ${renderMoney(organization.balance_cents)}.`;
     if (!memo.trim()) return "Enter a memo for the check.";
     if (!paymentFor.trim()) return "Describe what this check is for.";
@@ -63,6 +70,7 @@ export default function CheckTransferScreen({
     state,
     zip,
     amount,
+    amountCents,
     memo,
     paymentFor,
     organization.balance_cents,
@@ -73,8 +81,8 @@ export default function CheckTransferScreen({
   );
 
   const handleSubmit = withOfflineCheck(async () => {
-    if (blockingReason) {
-      showAlert("Can't send yet", blockingReason);
+    if (blockingReason || amountCents === null) {
+      showAlert("Can't send yet", blockingReason ?? AMOUNT_FORMAT_HINT);
       return;
     }
     setSubmitting(true);
@@ -92,7 +100,7 @@ export default function CheckTransferScreen({
             address_city: city.trim(),
             address_state: state.trim().toUpperCase(),
             address_zip: zip.trim(),
-            amount_cents: Math.round(parseFloat(amount) * 100),
+            amount_cents: amountCents,
             memo: memo.trim(),
             payment_for: paymentFor.trim(),
             send_email_notification: true,
@@ -124,6 +132,33 @@ export default function CheckTransferScreen({
     } finally {
       setSubmitting(false);
     }
+  });
+
+  const openReview = withOfflineCheck(() => {
+    if (blockingReason || amountCents === null) return;
+    setReview({
+      title: "Review check",
+      amount: reviewAmount(amountCents),
+      recipient: recipientName.trim(),
+      rows: [
+        {
+          label: "Mail to",
+          value: [
+            addressLine1.trim(),
+            addressLine2.trim(),
+            `${city.trim()}, ${state.trim().toUpperCase()} ${zip.trim()}`,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        },
+        { label: "Memo", value: memo.trim() },
+        { label: "Recipient email", value: recipientEmail.trim() },
+        { label: "From", value: organization.name },
+        { label: "For", value: paymentFor.trim() },
+      ],
+      note: "Once approved, the check is printed and mailed to the address below.",
+      confirmLabel: "Send check",
+    });
   });
 
   return (
@@ -246,9 +281,10 @@ export default function CheckTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          onPress={handleSubmit}
+          icon="view-forward"
+          onPress={openReview}
         >
-          Send check
+          Review check
         </TransferSubmitButton>
 
         <FooterNote>
@@ -257,6 +293,15 @@ export default function CheckTransferScreen({
             : "Your check will be reviewed on the next business day."}
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleSubmit();
+        }}
+      />
     </>
   );
 }

@@ -29,6 +29,7 @@ import { mutate } from "swr";
 import Button from "@/components/Button";
 import FeedbackModal from "@/components/FeedbackModal";
 import { Text } from "@/components/Text";
+import { showDestructiveAlert } from "@/lib/alertUtils";
 import AuthContext from "@/lib/auth/auth";
 import { tryIntercom } from "@/lib/intercom";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
@@ -780,7 +781,14 @@ export default function SettingsPage() {
             paddingVertical: 16,
             alignItems: "center",
           }}
-          onPress={() => handleSignOut()}
+          onPress={() =>
+            showDestructiveAlert(
+              "Sign out?",
+              "You'll need to sign in again to use HCB.",
+              "Sign Out",
+              handleSignOut,
+            )
+          }
         >
           Sign Out
         </Button>
