@@ -2,6 +2,8 @@ import { format, parseISO } from "date-fns";
 
 import type { TransactionFilters } from "@/lib/organization/useTransactions";
 
+import { renderMoney } from "@/utils/format";
+
 /** Filters are sent to the API as calendar days, with no time or time zone. */
 export function toDateParam(date: Date): string {
   return format(date, "yyyy-MM-dd");
@@ -73,7 +75,7 @@ export function describeAmountRange(
   return describeRange(
     filters.minimumAmount,
     filters.maximumAmount,
-    (v) => `$${v}`,
+    (v) => renderMoney(Math.round(Number(v) * 100)),
     { min: "At least", max: "At most" },
   );
 }
