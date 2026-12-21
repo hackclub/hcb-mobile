@@ -191,10 +191,11 @@ export default {
         "expo-share-intent",
         {
           iosActivationRules: {
-            NSExtensionActivationSupportsImageWithMaxCount: 5,
-            NSExtensionActivationSupportsFileWithMaxCount: 5,
+            NSExtensionActivationSupportsImageWithMaxCount: 10,
+            NSExtensionActivationSupportsFileWithMaxCount: 10,
           },
-          androidIntentFilters: ["image/*"],
+          androidIntentFilters: ["image/*", "application/pdf"],
+          androidMultiIntentFilters: ["image/*", "application/pdf"],
         },
       ],
       [

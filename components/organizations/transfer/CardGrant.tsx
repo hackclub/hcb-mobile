@@ -12,11 +12,16 @@ import {
   ToggleField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useOffline } from "@/lib/useOffline";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
 
 type CardGrantScreenProps = {
@@ -40,6 +45,8 @@ export default function CardGrantScreen({
   const [instructions, setInstructions] = useState("");
   const [oneTimeUse, setOneTimeUse] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
+  const amountCents = parseAmountCents(amount);
 
   // The recipient-facing expiration date is entered as MM/DD/YYYY and sent to
   // the API as an ISO date (YYYY-MM-DD). Returns null when the input is empty
@@ -55,23 +62,23 @@ export default function CardGrantScreen({
   const blockingReason = useMemo((): string | null => {
     if (!EMAIL_RE.test(email.trim()))
       return "Enter the recipient's email address.";
-    const parsed = parseFloat(amount);
-    if (!amount || isNaN(parsed) || Math.round(parsed * 100) < 100)
+    if (amount.trim() && amountCents === null) return AMOUNT_FORMAT_HINT;
+    if (amountCents === null || amountCents < 100)
       return "The amount must be at least $1.";
-    if (Math.round(parsed * 100) > organization.balance_cents)
+    if (amountCents > organization.balance_cents)
       return `This exceeds your available balance of ${renderMoney(organization.balance_cents)}.`;
     if (expiresOn.trim() && !parseExpiresOn())
       return "Enter the expiration date as MM/DD/YYYY (e.g. 07/15/2027).";
     return null;
     // parseExpiresOn is derived from expiresOn, which is already a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [email, amount, expiresOn, organization.balance_cents]);
+  }, [email, amount, amountCents, expiresOn, organization.balance_cents]);
 
   const hasInput = Boolean(email || amount || expiresOn);
 
   const handleSubmit = withOfflineCheck(async () => {
-    if (blockingReason) {
-      showAlert("Can't send yet", blockingReason);
+    if (blockingReason || amountCents === null) {
+      showAlert("Can't send yet", blockingReason ?? AMOUNT_FORMAT_HINT);
       return;
     }
     setSubmitting(true);
@@ -80,7 +87,7 @@ export default function CardGrantScreen({
       await hcb.post(`organizations/${organization.id}/card_grants`, {
         json: {
           email: email.trim(),
-          amount_cents: Math.round(parseFloat(amount) * 100),
+          amount_cents: amountCents,
           expires_on: expiresDate
             ? format(expiresDate, "yyyy-MM-dd")
             : undefined,
@@ -104,6 +111,29 @@ export default function CardGrantScreen({
     } finally {
       setSubmitting(false);
     }
+  });
+
+  const openReview = withOfflineCheck(() => {
+    if (blockingReason || amountCents === null) return;
+    const expiresDate = parseExpiresOn();
+    setReview({
+      title: "Review card grant",
+      amount: reviewAmount(amountCents),
+      recipient: email.trim(),
+      rows: [
+        {
+          label: "Expires on",
+          value: expiresDate ? format(expiresDate, "MMMM d, yyyy") : undefined,
+        },
+        { label: "One-time use", value: oneTimeUse ? "Yes" : undefined },
+        { label: "Purpose", value: purpose.trim() },
+        { label: "Invitation message", value: inviteMessage.trim() },
+        { label: "Instructions", value: instructions.trim() },
+        { label: "From", value: organization.name },
+      ],
+      note: "The recipient will be emailed as soon as the grant is sent.",
+      confirmLabel: "Send grant",
+    });
   });
 
   return (
@@ -189,9 +219,10 @@ export default function CardGrantScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          onPress={handleSubmit}
+          icon="view-forward"
+          onPress={openReview}
         >
-          Send grant
+          Review grant
         </TransferSubmitButton>
 
         <FooterNote>
@@ -200,6 +231,15 @@ export default function CardGrantScreen({
             : "The recipient will be emailed once the grant is sent."}
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleSubmit();
+        }}
+      />
     </>
   );
 }

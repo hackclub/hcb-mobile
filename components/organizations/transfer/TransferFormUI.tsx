@@ -474,7 +474,7 @@ export function NoticeCallout({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Submit button — the shared "Send …" button for every transfer form.        */
+/*  Submit button — the shared button at the bottom of every transfer form.  */
 /* -------------------------------------------------------------------------- */
 
 export function TransferSubmitButton({

@@ -7,7 +7,7 @@ import {
 } from "expo-router/react-navigation";
 import groupBy from "lodash/groupBy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Keyboard, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
@@ -18,9 +18,14 @@ import { LoadingSkeleton } from "@/components/organizations/LoadingSkeleton";
 import OfflineNoData from "@/components/organizations/OfflineNoData";
 import PlaygroundBanner from "@/components/organizations/PlaygroundBanner";
 import SectionHeader from "@/components/organizations/SectionHeader";
+import TransactionFilterBar from "@/components/organizations/TransactionFilterBar";
 import TransactionWrapper from "@/components/organizations/TransactionWrapper";
-import useTransactions from "@/lib/organization/useTransactions";
+import { filterCallbackStore } from "@/lib/filterCallbackStore";
+import useTransactions, {
+  TransactionFilters,
+} from "@/lib/organization/useTransactions";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
+import Tag from "@/lib/types/Tag";
 import ITransaction, { TransactionWithoutId } from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
@@ -28,6 +33,7 @@ import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { renderDate } from "@/utils/format";
 import { addPendingFeeToTransactions } from "@/utils/org";
+import { hasActiveFilters } from "@/utils/transactionFilters";
 
 // FlashList item types
 type ListItemType =
@@ -64,6 +70,24 @@ export default function Page() {
   );
 
   const { data: user, isLoading: userLoading } = useOfflineSWR<User>("user");
+  const { data: tags } = useOfflineSWR<Tag[]>(
+    `tags?organization_id=${params.id}`,
+  );
+
+  const [filters, setFilters] = useState<TransactionFilters>({});
+  const isFiltered = hasActiveFilters(filters);
+
+  const openFilters = useCallback(() => {
+    Keyboard.dismiss();
+    // Search is edited on this screen, so the sheet's result must not undo it.
+    filterCallbackStore.register((next) =>
+      setFilters((f) => ({ ...next, search: f.search })),
+    );
+    router.push({
+      pathname: "/(app)/(events)/[id]/transactions/filter",
+      params: { id: params.id, filters: JSON.stringify(filters) },
+    });
+  }, [filters, params.id]);
 
   const playgroundMode = useMemo(
     () => organization?.playground_mode,
@@ -79,11 +103,16 @@ export default function Page() {
     isLoadingMore,
     loadMore,
     isLoading,
-    mutate: mutateTransactions,
-  } = useTransactions(params.id, "organizations");
+    error: transactionsError,
+    mutate: resetTransactions,
+    revalidate: revalidateTransactions,
+  } = useTransactions(params.id, "organizations", filters);
   const { mutate } = useSWRConfig();
   const [refreshing, setRefreshing] = useState(false);
   const isRefreshingRef = useRef(false);
+  const endReachedWhileRefreshingRef = useRef(false);
+  const loadMoreRef = useRef(loadMore);
+  loadMoreRef.current = loadMore;
 
   useEffect(() => {
     if (organizationError?.toString().includes("401")) {
@@ -97,8 +126,12 @@ export default function Page() {
   const { colors: themeColors } = useTheme();
 
   const transactions = useMemo(
-    () => addPendingFeeToTransactions(_transactions, organization),
-    [_transactions, organization],
+    // The pending fee is added by the app, so it can't be matched to filters.
+    () =>
+      isFiltered
+        ? _transactions
+        : addPendingFeeToTransactions(_transactions, organization),
+    [_transactions, organization, isFiltered],
   );
 
   const sections: { title: string; data: TransactionWithoutId[] }[] = useMemo(
@@ -148,7 +181,12 @@ export default function Page() {
             typeof key === "string" &&
             key.startsWith(`organizations/${params.id}/transactions`),
         );
-        await mutateTransactions();
+        // Pulling to refresh starts over from the first page. A refresh on focus
+        // must keep the loaded pages, or going back from a transaction would
+        // lose the user's place in the list.
+        await (showRefreshIndicator
+          ? resetTransactions()
+          : revalidateTransactions());
         await mutateOrganization();
       } catch (err) {
         const e = err as Error | undefined;
@@ -157,6 +195,10 @@ export default function Page() {
         }
       } finally {
         isRefreshingRef.current = false;
+        if (endReachedWhileRefreshingRef.current) {
+          endReachedWhileRefreshingRef.current = false;
+          loadMoreRef.current();
+        }
         if (showRefreshIndicator) {
           setRefreshing(false);
         }
@@ -166,7 +208,8 @@ export default function Page() {
       isOnline,
       params.id,
       mutate,
-      mutateTransactions,
+      resetTransactions,
+      revalidateTransactions,
       mutateOrganization,
       isAccessDenied,
     ],
@@ -191,10 +234,14 @@ export default function Page() {
     }, []),
   );
 
-  // Don't paginate while a refresh is resetting the list to page 1; otherwise
-  // loadMore (setSize + 1) and the refresh (setSize(1)) fight each other.
+  // Don't paginate while a refresh is running; otherwise loadMore (setSize + 1)
+  // and a reset to page 1 (setSize(1)) fight each other. FlashList won't report
+  // the same end twice, so load the next page once the refresh is done.
   const onEndReached = useCallback(() => {
-    if (isRefreshingRef.current) return;
+    if (isRefreshingRef.current) {
+      endReachedWhileRefreshingRef.current = true;
+      return;
+    }
     loadMore();
   }, [loadMore]);
 
@@ -209,7 +256,9 @@ export default function Page() {
     return null;
   }, [isLoadingMore, isLoading, playgroundMode, themeColors.primary]);
 
-  const renderListHeader = useCallback(() => {
+  // An element, not a component: FlashList would remount a component whenever it
+  // changed, which would close the keyboard while searching.
+  const listHeader = useMemo(() => {
     if (!organization) return null;
 
     return (
@@ -223,15 +272,47 @@ export default function Page() {
           <Header organization={organization} showChart={false} />
         </View>
 
+        <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
+          <TransactionFilterBar
+            filters={filters}
+            setFilters={setFilters}
+            tags={tags}
+            onOpenFilters={openFilters}
+          />
+        </View>
+
         <View style={{ paddingHorizontal: 20, paddingTop: 8 }}>
           {isLoading && <LoadingSkeleton />}
           {!isLoading && sections.length === 0 && (
-            <EmptyState isOnline={isOnline} />
+            <EmptyState
+              isOnline={isOnline}
+              {...(isFiltered &&
+                (transactionsError
+                  ? {
+                      title: "Couldn't Search",
+                      message: "Something went wrong.\nPull down to try again.",
+                    }
+                  : {
+                      title: "No Matches",
+                      message: "Try changing your search\nor filters",
+                    }))}
+            />
           )}
         </View>
       </View>
     );
-  }, [playgroundMode, organization, isLoading, sections.length, isOnline]);
+  }, [
+    playgroundMode,
+    organization,
+    isLoading,
+    sections.length,
+    isOnline,
+    filters,
+    isFiltered,
+    tags,
+    openFilters,
+    transactionsError,
+  ]);
 
   const renderItem = useCallback(
     ({ item }: { item: ListItemType }) => {
@@ -320,7 +401,9 @@ export default function Page() {
           keyExtractor={keyExtractor}
           getItemType={getItemType}
           // stickyHeaderIndices disabled — transparent nav bar causes headers to stick behind it
-          ListHeaderComponent={renderListHeader}
+          ListHeaderComponent={listHeader}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListFooterComponent={renderListFooter}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.2}
