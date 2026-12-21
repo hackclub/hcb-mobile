@@ -5,7 +5,7 @@ import { StripeTerminalProvider } from "@stripe/stripe-terminal-react-native";
 import * as Linking from "expo-linking";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as Notifications from "expo-notifications";
-import { usePathname, useRouter } from "expo-router";
+import { usePathname } from "expo-router";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import * as SplashScreen from "expo-splash-screen";
@@ -35,9 +35,11 @@ import { tokenResponseToLegacyTokens } from "@/lib/auth/tokenUtils";
 import useClient from "@/lib/client";
 import { tryIntercom } from "@/lib/intercom";
 import log from "@/lib/log";
+import { navigateUnguarded } from "@/lib/navigationGuard";
 import { useLinkingPref } from "@/lib/providers/LinkingContext";
 import { useShareIntentContext } from "@/lib/providers/ShareIntentContext";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
+import { encodeJsonParam, isShareExtensionUrl } from "@/lib/shareIntent";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
 import Invitation from "@/lib/types/Invitation";
 import { useIsDark } from "@/lib/useColorScheme";
@@ -76,33 +78,27 @@ function Navigation() {
   );
   const { data: invitations } = useSWR<Invitation[]>(`user/invitations`);
 
-  const { pendingShareIntent, clearPendingShareIntent, hasPendingShareIntent } =
-    useShareIntentContext();
+  const { tokenResponse } = useContext(AuthContext);
+  const { pendingFiles, clearPendingFiles } = useShareIntentContext();
 
-  const router = useRouter();
   const pathname = usePathname();
 
   const isAtRoot = ROOT_TABS.includes(pathname);
 
+  // Files shared while signed out wait here until login has finished and its
+  // redirect home has landed; that redirect would replace the sheet otherwise.
+  const canShowSharedFiles =
+    !!tokenResponse?.accessToken && pathname !== "/login";
+
   useEffect(() => {
-    if (hasPendingShareIntent && pendingShareIntent) {
-      router.navigate({
-        pathname: "/share-intent",
-        params: {
-          images: JSON.stringify(pendingShareIntent.images),
-          missingTransactions: JSON.stringify(
-            pendingShareIntent.missingTransactions,
-          ),
-        },
-      });
-      clearPendingShareIntent();
-    }
-  }, [
-    hasPendingShareIntent,
-    pendingShareIntent,
-    clearPendingShareIntent,
-    router,
-  ]);
+    if (!pendingFiles || !canShowSharedFiles) return;
+
+    navigateUnguarded({
+      pathname: "/share-intent",
+      params: { files: encodeJsonParam(pendingFiles) },
+    });
+    clearPendingFiles();
+  }, [pendingFiles, canShowSharedFiles, clearPendingFiles]);
 
   return (
     <NativeTabs
@@ -457,7 +453,7 @@ export default function Layout() {
     ];
 
     const subscription = Linking.addEventListener("url", ({ url }) => {
-      if (!url || url.includes("dataUrl=hcbShareKey")) return;
+      if (!url || isShareExtensionUrl(url)) return;
 
       try {
         const parsed = new URL(url);
