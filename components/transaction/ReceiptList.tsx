@@ -31,7 +31,9 @@ export function ZoomAndFadeIn() {
       {
         scale: withTiming(1, {
           duration: 500,
-          easing: Easing.out(Easing.back(2)),
+          // Must not go past full size: the lists around receipts clip
+          // anything larger, and the animation can stop before it settles.
+          easing: Easing.out(Easing.cubic),
         }),
       },
     ],
