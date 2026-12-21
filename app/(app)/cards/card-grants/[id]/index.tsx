@@ -25,6 +25,7 @@ import CardActionButton from "@/components/cards/CardActionButton";
 import CardDetails from "@/components/cards/CardDetails";
 import CardDisplay from "@/components/cards/CardDisplay";
 import CardError from "@/components/cards/CardError";
+import CardLockBanner from "@/components/cards/CardLockBanner";
 import CardSkeleton from "@/components/cards/CardSkeleton";
 import CardTransactions from "@/components/cards/CardTransactions";
 import ErrorHandoff from "@/components/ErrorHandoff";
@@ -427,6 +428,10 @@ export default function Page() {
             error={cardError}
             onRetry={isOnline ? onRefresh : undefined}
           />
+        )}
+
+        {isCardholder && (
+          <CardLockBanner lockedOnly style={{ marginBottom: 20 }} />
         )}
 
         {card && (

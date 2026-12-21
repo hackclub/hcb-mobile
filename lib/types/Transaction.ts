@@ -38,6 +38,8 @@ export interface TransactionBase
   code: TransactionType;
   missing_receipt: boolean;
   lost_receipt: boolean;
+  /** Not sent by the API yet. Null when the charge can't lock any cards. */
+  receipt_due_at?: string | null;
   tags?: Array<{
     id: string;
     label: string;

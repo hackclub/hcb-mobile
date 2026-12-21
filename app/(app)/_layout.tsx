@@ -40,6 +40,7 @@ import { navigateUnguarded } from "@/lib/navigationGuard";
 import { useLinkingPref } from "@/lib/providers/LinkingContext";
 import { useShareIntentContext } from "@/lib/providers/ShareIntentContext";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
+import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
 import { encodeJsonParam, isShareExtensionUrl } from "@/lib/shareIntent";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
 import Invitation from "@/lib/types/Invitation";
@@ -78,9 +79,8 @@ const ROOT_TABS = ["/", "/cards", "/receipts", "/settings"];
 const ROOT_SHEETS = ["/share-intent", "/receipt-selection"];
 
 function Navigation() {
-  const { data: missingReceiptData } = useSWR<PaginatedResponse<never>>(
-    "user/transactions/missing_receipt",
-  );
+  const { data: missingReceiptData } =
+    useSWR<PaginatedResponse<never>>(MISSING_RECEIPTS_KEY);
   const { data: invitations } = useSWR<Invitation[]>(`user/invitations`);
 
   const { tokenResponse } = useContext(AuthContext);

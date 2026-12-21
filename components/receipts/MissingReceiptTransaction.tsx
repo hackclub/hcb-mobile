@@ -7,8 +7,11 @@ import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import UploadIcon from "@/components/icons/UploadIcon";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
 import { Text } from "@/components/Text";
+import { getReceiptDeadline } from "@/lib/receiptDeadlines";
 import Organization from "@/lib/types/Organization";
 import { TransactionCardCharge } from "@/lib/types/Transaction";
+import User from "@/lib/types/User";
+import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import p from "@/styles/palette";
 import { palette } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
@@ -36,6 +39,8 @@ function MissingReceiptTransaction({
   const { colors: themeColors } = useTheme();
   const [loading, setLoading] = useState(false);
   const uploadButtonRef = useRef(null);
+  const { data: user } = useOfflineSWR<User>("user");
+  const deadline = getReceiptDeadline(transaction, user);
 
   const { handleActionSheet, isOnline } = useReceiptActionSheet({
     orgId: transaction.organization.id,
@@ -93,6 +98,18 @@ function MissingReceiptTransaction({
               ago
             </Text>
           </View>
+          {deadline && (
+            <Text
+              style={{
+                color: deadline.urgent ? palette.warning : palette.muted,
+                fontSize: 14,
+                fontWeight: deadline.urgent ? "600" : "400",
+                marginTop: 4,
+              }}
+            >
+              {deadline.label}
+            </Text>
+          )}
         </TouchableOpacity>
 
         <View style={{ flexDirection: "row", gap: 8 }}>
