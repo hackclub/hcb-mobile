@@ -20,6 +20,7 @@ import Animated from "react-native-reanimated";
 import Button from "@/components/Button";
 import CardLockBanner from "@/components/cards/CardLockBanner";
 import FileViewerModal from "@/components/FileViewerModal";
+import LoadFailed from "@/components/LoadFailed";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
 import MissingReceiptTransaction from "@/components/receipts/MissingReceiptTransaction";
 import { Text } from "@/components/Text";
@@ -28,6 +29,7 @@ import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { sortByReceiptDeadline } from "@/lib/receiptDeadlines";
 import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
+import { encodeJsonParam, SharedFile } from "@/lib/shareIntent";
 import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Receipt from "@/lib/types/Receipt";
@@ -250,8 +252,16 @@ export default function Page() {
         router.push({
           pathname: "/share-intent",
           params: {
-            images: JSON.stringify(result.assets.map((asset) => asset.uri)),
-            missingTransactions: JSON.stringify([transaction]),
+            files: encodeJsonParam(
+              result.assets.map(
+                (asset): SharedFile => ({
+                  uri: asset.uri,
+                  mimeType: asset.mimeType,
+                  fileName: asset.fileName ?? undefined,
+                }),
+              ),
+            ),
+            missingTransactions: encodeJsonParam([transaction]),
           },
         });
       }
@@ -314,10 +324,12 @@ export default function Page() {
     { type: "upload", data: null },
     { type: "transactions", data: groupedTransactions },
     { type: "empty-state", data: null },
+    { type: "load-failed", data: null },
   ].filter((item) => {
     if (item.type === "receipts") return receipts && receipts.length > 0;
     if (item.type === "transactions") return groupedTransactions.length > 0;
-    if (item.type === "empty-state") return groupedTransactions.length === 0;
+    if (item.type === "empty-state") return data?.data?.length === 0;
+    if (item.type === "load-failed") return !data?.data;
     return true;
   });
 
@@ -556,6 +568,9 @@ export default function Page() {
             </Text>
           </View>
         );
+
+      case "load-failed":
+        return <LoadFailed what="your receipts" onRetry={() => onRefresh()} />;
 
       default:
         return null;

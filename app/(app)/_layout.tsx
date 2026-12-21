@@ -5,7 +5,7 @@ import { StripeTerminalProvider } from "@stripe/stripe-terminal-react-native";
 import * as Linking from "expo-linking";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as Notifications from "expo-notifications";
-import { usePathname, useRouter } from "expo-router";
+import { usePathname } from "expo-router";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import * as SplashScreen from "expo-splash-screen";
@@ -27,6 +27,7 @@ import useSWR from "swr";
 import { SWRCacheProvider } from "../_layout";
 
 import AppSplash from "@/components/core/AppSplash";
+import LockScreen from "@/components/core/LockScreen";
 import ObserveUserBridge from "@/components/core/ObserveUserBridge";
 import SentryUserBridge from "@/components/core/SentryUserBridge";
 import UserChangeDetector from "@/components/core/UserChangeDetector";
@@ -35,10 +36,12 @@ import { tokenResponseToLegacyTokens } from "@/lib/auth/tokenUtils";
 import useClient from "@/lib/client";
 import { tryIntercom } from "@/lib/intercom";
 import log from "@/lib/log";
+import { navigateUnguarded } from "@/lib/navigationGuard";
 import { useLinkingPref } from "@/lib/providers/LinkingContext";
 import { useShareIntentContext } from "@/lib/providers/ShareIntentContext";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
 import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
+import { encodeJsonParam, isShareExtensionUrl } from "@/lib/shareIntent";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
 import Invitation from "@/lib/types/Invitation";
 import { useIsDark } from "@/lib/useColorScheme";
@@ -48,6 +51,7 @@ import {
   useStripeTerminalInit,
 } from "@/lib/useStripeTerminalInit";
 import { useUpdateMonitor } from "@/lib/useUpdateMonitor";
+import { waitUntilForeground } from "@/lib/waitUntilForeground";
 import { lightTheme, theme } from "@/styles/theme";
 import { openOnWebsite } from "@/utils/handoff";
 import { trackAppOpen } from "@/utils/storeReview";
@@ -71,45 +75,48 @@ SplashScreen.setOptions({
 
 const ROOT_TABS = ["/", "/cards", "/receipts", "/settings"];
 
+// Presented over the tabs from the root layout, so the tab bar is covered.
+const ROOT_SHEETS = ["/share-intent", "/receipt-selection"];
+
 function Navigation() {
   const { data: missingReceiptData } =
     useSWR<PaginatedResponse<never>>(MISSING_RECEIPTS_KEY);
   const { data: invitations } = useSWR<Invitation[]>(`user/invitations`);
 
-  const { pendingShareIntent, clearPendingShareIntent, hasPendingShareIntent } =
-    useShareIntentContext();
+  const { tokenResponse } = useContext(AuthContext);
+  const { pendingFiles, clearPendingFiles } = useShareIntentContext();
 
-  const router = useRouter();
   const pathname = usePathname();
 
+  // Leave the tab bar as it was while a sheet covers it. Hiding it under the
+  // sheet means showing it again as the sheet closes, which can leave the tab
+  // bar missing until the app restarts.
   const isAtRoot = ROOT_TABS.includes(pathname);
+  const isUnderSheet = ROOT_SHEETS.includes(pathname);
+  const [showTabBar, setShowTabBar] = useState(isAtRoot || isUnderSheet);
+  if (!isUnderSheet && showTabBar !== isAtRoot) setShowTabBar(isAtRoot);
+
+  // Files shared while signed out wait here until login has finished and its
+  // redirect home has landed; that redirect would replace the sheet otherwise.
+  const canShowSharedFiles =
+    !!tokenResponse?.accessToken && pathname !== "/login";
 
   useEffect(() => {
-    if (hasPendingShareIntent && pendingShareIntent) {
-      router.navigate({
-        pathname: "/share-intent",
-        params: {
-          images: JSON.stringify(pendingShareIntent.images),
-          missingTransactions: JSON.stringify(
-            pendingShareIntent.missingTransactions,
-          ),
-        },
-      });
-      clearPendingShareIntent();
-    }
-  }, [
-    hasPendingShareIntent,
-    pendingShareIntent,
-    clearPendingShareIntent,
-    router,
-  ]);
+    if (!pendingFiles || !canShowSharedFiles) return;
+
+    navigateUnguarded({
+      pathname: "/share-intent",
+      params: { files: encodeJsonParam(pendingFiles) },
+    });
+    clearPendingFiles();
+  }, [pendingFiles, canShowSharedFiles, clearPendingFiles]);
 
   return (
     <NativeTabs
       tintColor="#ec3750"
       indicatorColor="#ec375026"
       rippleColor="#ec375033"
-      hidden={!isAtRoot}
+      hidden={!showTabBar}
       labelVisibilityMode="labeled"
     >
       <NativeTabs.Trigger name="(events)">
@@ -166,6 +173,7 @@ export default function Layout() {
   const { theme: themePref } = useThemeContext();
   const { enabled: isUniversalLinkingEnabled } = useLinkingPref();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
   const [appIsReady, setAppIsReady] = useState(false);
   const isDark = useIsDark();
   const isBiometricAuthInProgress = useRef(false);
@@ -269,6 +277,39 @@ export default function Layout() {
     setStatusBar();
   }, [isDark, themePref]);
 
+  // Failing or canceling the check locks the app; it never ends the session.
+  const promptBiometrics = useCallback(async () => {
+    if (isBiometricAuthInProgress.current) return;
+    isBiometricAuthInProgress.current = true;
+
+    try {
+      // The daily update task launches the app in the background, where the
+      // prompt can't be shown and fails.
+      await waitUntilForeground();
+
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: "Authenticate to access HCB",
+        cancelLabel: "Cancel",
+        fallbackLabel: "Use passcode",
+        disableDeviceFallback: false,
+      });
+
+      hasPassedBiometrics.current = result.success;
+      setIsAuthenticated(result.success);
+      setIsLocked(!result.success);
+    } catch (error) {
+      console.error("Biometric authentication error", error, {
+        context: { action: "biometric_auth" },
+      });
+      hasPassedBiometrics.current = false;
+      setIsAuthenticated(false);
+      setIsLocked(true);
+    } finally {
+      setAppIsReady(true);
+      isBiometricAuthInProgress.current = false;
+    }
+  }, []);
+
   useEffect(() => {
     const checkAuth = async () => {
       if (tokens?.accessToken) {
@@ -280,10 +321,7 @@ export default function Layout() {
         }
 
         // On token refresh, update the reference without re-prompting for biometrics
-        if (
-          lastAuthenticatedToken.current !== null &&
-          hasPassedBiometrics.current
-        ) {
+        if (lastAuthenticatedToken.current !== null) {
           lastAuthenticatedToken.current = tokens.accessToken;
           return;
         }
@@ -318,66 +356,30 @@ export default function Layout() {
             return;
           }
 
-          if (isBiometricAuthInProgress.current) {
-            return;
-          }
-
-          isBiometricAuthInProgress.current = true;
-
-          const result = await LocalAuthentication.authenticateAsync({
-            promptMessage: "Authenticate to access HCB",
-            cancelLabel: "Cancel",
-            fallbackLabel: "Use passcode",
-            disableDeviceFallback: false,
-          });
-
-          if (result.success) {
-            lastAuthenticatedToken.current = tokens.accessToken;
-            hasPassedBiometrics.current = true;
-            setIsAuthenticated(true);
-          } else {
-            hasPassedBiometrics.current = false;
-            lastAuthenticatedToken.current = null;
-            setIsAuthenticated(false);
-            void setTokenResponse(null);
-          }
-          setAppIsReady(true);
-          isBiometricAuthInProgress.current = false;
+          // Set before prompting so later runs of this effect don't prompt again;
+          // from here on only the lock screen does.
+          lastAuthenticatedToken.current = tokens.accessToken;
+          await promptBiometrics();
         } catch (error) {
-          console.error("Biometric authentication error", error, {
+          console.error("Biometric check failed", error, {
             context: { action: "biometric_auth" },
           });
-          hasPassedBiometrics.current = false;
-          lastAuthenticatedToken.current = null;
+          lastAuthenticatedToken.current = tokens.accessToken;
           setIsAuthenticated(false);
-          void setTokenResponse(null);
+          setIsLocked(true);
           setAppIsReady(true);
-          isBiometricAuthInProgress.current = false;
         }
       } else {
         lastAuthenticatedToken.current = null;
         hasPassedBiometrics.current = false;
+        setIsLocked(false);
         setIsAuthenticated(true);
         setAppIsReady(true);
       }
     };
 
-    let cancelled = false;
-
-    checkAuth().catch((error) => {
-      if (!cancelled) {
-        console.error("Unexpected error in checkAuth", error);
-        setIsAuthenticated(false);
-        void setTokenResponse(null);
-        setAppIsReady(true);
-        isBiometricAuthInProgress.current = false;
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [tokenResponse?.accessToken, setTokenResponse, tokens]);
+    void checkAuth();
+  }, [promptBiometrics, tokens]);
 
   useEffect(() => {
     if (
@@ -457,7 +459,7 @@ export default function Layout() {
     ];
 
     const subscription = Linking.addEventListener("url", ({ url }) => {
-      if (!url || url.includes("dataUrl=hcbShareKey")) return;
+      if (!url || isShareExtensionUrl(url)) return;
 
       try {
         const parsed = new URL(url);
@@ -485,6 +487,16 @@ export default function Layout() {
   if (themePref === "dark") navTheme = theme;
   else if (themePref === "system")
     navTheme = scheme === "dark" ? theme : lightTheme;
+
+  if (tokens?.accessToken && isLocked) {
+    return (
+      <LockScreen
+        onLayout={onLayoutRootView}
+        onUnlock={promptBiometrics}
+        onSignOut={() => setTokenResponse(null)}
+      />
+    );
+  }
 
   if (
     isUniversalLinkingEnabled === null ||

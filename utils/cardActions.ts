@@ -11,6 +11,7 @@ import { renderMoney } from "./format";
 import * as Haptics from "./haptics";
 
 import { toast } from "@/lib/toast";
+import { parseAmountCents } from "@/utils/amount";
 
 export const toggleCardFrozen = (
   card: Card,
@@ -77,8 +78,8 @@ export const handleTopup = async (
 ) => {
   if (!topupAmount || !card) return;
 
-  const amount = parseFloat(topupAmount);
-  if (isNaN(amount) || amount <= 0) {
+  const amountCents = parseAmountCents(topupAmount);
+  if (!amountCents) {
     showAlert("Invalid Amount", "Please enter a valid amount greater than 0.");
     return;
   }
@@ -86,7 +87,7 @@ export const handleTopup = async (
   setIsToppingUp(true);
   try {
     await hcb.post(`card_grants/${grantId}/topup`, {
-      json: { amount_cents: Math.round(amount * 100) },
+      json: { amount_cents: amountCents },
     });
 
     setTopupAmount("");
@@ -119,8 +120,8 @@ export const handleWithdraw = async (
 ) => {
   if (!withdrawAmount || !card) return;
 
-  const amount = parseFloat(withdrawAmount);
-  if (isNaN(amount) || amount <= 0) {
+  const amountCents = parseAmountCents(withdrawAmount);
+  if (!amountCents) {
     showAlert("Invalid Amount", "Please enter a valid amount greater than 0.");
     return;
   }
@@ -128,7 +129,7 @@ export const handleWithdraw = async (
   setIsWithdrawing(true);
   try {
     await hcb.post(`card_grants/${grantId}/withdraw`, {
-      json: { amount_cents: Math.round(amount * 100) },
+      json: { amount_cents: amountCents },
     });
 
     setWithdrawAmount("");
