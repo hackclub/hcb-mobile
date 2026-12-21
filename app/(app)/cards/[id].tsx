@@ -266,6 +266,8 @@ export default function CardPage() {
     cardPolicy?.ephemeralKeys();
 
   const needsActivation = !isVirtualCard && card?.status === "inactive";
+  const canActivate =
+    needsActivation && isCardholder && !!cardPolicy?.activate();
   const canFreeze =
     !needsActivation && (cardPolicy?.freeze() || cardPolicy?.defrost());
   const canBurn = cardPolicy?.cancel();
@@ -329,9 +331,9 @@ export default function CardPage() {
         )}
 
         {card?.status != "canceled" &&
-          (needsActivation || canFreeze || canBurn) && (
+          (canActivate || canFreeze || canBurn) && (
             <View style={{ flexDirection: "row", gap: 12, marginBottom: 20 }}>
-              {needsActivation && (
+              {canActivate && (
                 <CardActionButton
                   icon="rep"
                   label="Activate Card"

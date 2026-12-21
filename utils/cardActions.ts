@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { KyInstance } from "ky";
+import { HTTPError, KyInstance } from "ky";
 
 import { parseApiError, showAlert } from "../lib/alertUtils";
 import Card from "../lib/types/Card";
@@ -364,7 +364,15 @@ export const handleActivate = async (
     }
   } catch (err) {
     console.error("Error activating card", err, { cardId: card?.id });
-    showAlert("Error", "Failed to activate card. Please try again later.");
+    let message = "Failed to activate card. Please try again later.";
+    // HCB explains a rejected activation, such as wrong digits, in `error`.
+    if (err instanceof HTTPError && err.response.status === 422) {
+      const data = (await err.response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      message = data?.error || message;
+    }
+    showAlert("Error", message);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   } finally {
     setActivating(false);

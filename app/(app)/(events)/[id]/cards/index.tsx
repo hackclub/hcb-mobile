@@ -28,11 +28,11 @@ import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette } from "@/styles/theme";
+import { isListedCard } from "@/utils/cardHelpers";
 import { useCardPattern } from "@/utils/cardPattern";
 import * as Haptics from "@/utils/haptics";
 
-type CardWithGrant = Card &
-  Required<Pick<Card, "last4">> & { grant_id?: string };
+type CardWithGrant = Card & { grant_id?: string };
 
 type CardItemProps = {
   item: CardWithGrant;
@@ -87,9 +87,7 @@ export default function Page() {
     data: cards,
     error: cardsError,
     mutate: reloadCards,
-  } = useOfflineSWR<(Card & Required<Pick<Card, "last4">>)[]>(
-    `organizations/${params.id}/cards`,
-  );
+  } = useOfflineSWR<Card[]>(`organizations/${params.id}/cards`);
 
   const { data: cardGrants } = useOfflineSWR<Pick<GrantCard, "card_id">[]>(
     `organizations/${params.id}/card_grants`,
@@ -127,10 +125,7 @@ export default function Page() {
     if (!cards) return undefined;
     if (reorderedCards) return reorderedCards;
     return [...cards]
-      .filter(
-        (card): card is CardWithGrant =>
-          !!card.last4 && !grantCardIds.has(card.id),
-      )
+      .filter((card) => isListedCard(card) && !grantCardIds.has(card.id))
       .sort(
         (a, b) => (STATUS_ORDER[a.status] ?? 5) - (STATUS_ORDER[b.status] ?? 5),
       );

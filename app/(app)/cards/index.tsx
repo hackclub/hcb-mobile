@@ -30,12 +30,12 @@ import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette } from "@/styles/theme";
+import { isListedCard } from "@/utils/cardHelpers";
 import { useCardPattern } from "@/utils/cardPattern";
 import * as Haptics from "@/utils/haptics";
 import { BASE } from "@/utils/shareUrl";
 
-type CardWithGrant = Card &
-  Required<Pick<Card, "last4">> & { grant_id?: string };
+type CardWithGrant = Card & { grant_id?: string };
 
 type CardItemProps = {
   item: CardWithGrant;
@@ -86,7 +86,7 @@ export default function Page() {
     data: cards,
     error: cardsError,
     mutate: reloadCards,
-  } = useOfflineSWR<(Card & Required<Pick<Card, "last4">>)[]>("user/cards");
+  } = useOfflineSWR<Card[]>("user/cards");
   const { isOnline } = useOffline();
   const { data: grantCards, mutate: reloadGrantCards } =
     useOfflineSWR<GrantCard[]>("user/card_grants");
@@ -120,9 +120,7 @@ export default function Page() {
     });
 
     return cards
-      .filter(
-        (card): card is Card & Required<Pick<Card, "last4">> => !!card.last4,
-      )
+      .filter(isListedCard)
       .map((card) => ({ ...card, grant_id: grantCardMap.get(card.id) }))
       .sort(
         (a, b) => (STATUS_ORDER[a.status] ?? 5) - (STATUS_ORDER[b.status] ?? 5),
