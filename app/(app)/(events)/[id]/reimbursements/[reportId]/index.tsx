@@ -22,7 +22,8 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import { Text } from "@/components/Text";
-import { parseApiError, showAlert } from "@/lib/alertUtils";
+import { parseApiError } from "@/lib/alertUtils";
+import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
 import {
   Receipt,
@@ -165,16 +166,8 @@ function ExpenseReceiptsSection({
       },
       async (index) => {
         if (index === 0) {
-          const { status } = await ImagePicker.requestCameraPermissionsAsync();
-          if (status !== "granted") {
-            showAlert("Permission needed", "Camera access is required.");
-            return;
-          }
-          const result = await ImagePicker.launchCameraAsync({
-            mediaTypes: ["images"],
-            quality: 0.85,
-          });
-          if (!result.canceled) await uploadReceipt(result.assets[0].uri);
+          const photo = await takePhoto({ quality: 0.85 });
+          if (photo) await uploadReceipt(photo.uri);
         } else if (index === 1) {
           const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ["images"],
