@@ -231,6 +231,9 @@ export default function Page() {
       if (!loading && !isRefreshingRef.current && !denied) {
         onRefreshRef.current(false);
       }
+      // A search field left focused is scrolled back into view on return, which
+      // loses the user's place in the list.
+      return () => Keyboard.dismiss();
     }, []),
   );
 
@@ -354,9 +357,14 @@ export default function Page() {
 
   const getItemType = useCallback((item: ListItemType) => item.type, []);
 
-  const keyExtractor = useCallback((item: ListItemType) => {
-    return `${item.type}-${item.title}`;
-  }, []);
+  // FlashList keeps the topmost row in place when the data changes, by key. Rows
+  // of different filters get different keys, or changing the filters would scroll
+  // to wherever that row ended up and hide the search field.
+  const filterKey = JSON.stringify(filters);
+  const keyExtractor = useCallback(
+    (item: ListItemType) => `${filterKey}-${item.type}-${item.title}`,
+    [filterKey],
+  );
 
   if (organizationLoading || userLoading) {
     return (

@@ -6,6 +6,7 @@ import { TouchableHighlight, View } from "react-native";
 import { Text } from "@/components/Text";
 import Invitation from "@/lib/types/Invitation";
 import { useIsDark } from "@/lib/useColorScheme";
+import { useLargeText } from "@/lib/useLargeText";
 import { palette } from "@/styles/theme";
 import { orgColor } from "@/utils/org";
 
@@ -18,6 +19,7 @@ export default function InvitationCard({
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
+  const largeText = useLargeText();
   // `organization` is only embedded when the request expands it, and a
   // response that omitted it used to crash this card on `org.icon`. Render the
   // invitation anyway — it's real and actionable, and the detail screen
@@ -74,7 +76,7 @@ export default function InvitationCard({
         )}
         <View style={{ flex: 1 }}>
           <Text
-            numberOfLines={1}
+            numberOfLines={largeText ? undefined : 1}
             style={{
               color: themeColors.text,
               fontSize: 15,
@@ -84,7 +86,7 @@ export default function InvitationCard({
             {orgName}
           </Text>
           <Text
-            numberOfLines={1}
+            numberOfLines={largeText ? undefined : 1}
             style={{ color: palette.muted, fontSize: 13, marginTop: 2 }}
           >
             {invitation.sender
