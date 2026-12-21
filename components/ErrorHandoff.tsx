@@ -9,6 +9,7 @@ import { cardBorderColor, palette } from "@/styles/theme";
 import { openOnWebsite } from "@/utils/handoff";
 
 interface ErrorHandoffProps {
+  icon?: keyof typeof Ionicons.glyphMap;
   title?: string;
   message?: string;
   onRetry?: () => void;
@@ -16,6 +17,7 @@ interface ErrorHandoffProps {
 }
 
 export default function ErrorHandoff({
+  icon = "alert-circle",
   title = "Something went wrong",
   message = "We couldn't load this. You can try again or continue on the website.",
   onRetry,
@@ -57,7 +59,7 @@ export default function ErrorHandoff({
             marginBottom: 32,
           }}
         >
-          <Ionicons name="alert-circle" size={48} color={palette.primary} />
+          <Ionicons name={icon} size={48} color={palette.primary} />
         </View>
         <Text
           style={{
