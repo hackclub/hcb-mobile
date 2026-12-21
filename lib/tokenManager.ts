@@ -210,7 +210,7 @@ export class TokenManager {
       return refreshPromise;
     }
 
-    refreshPromise = (async () => {
+    const promise = (async () => {
       let refreshToken: string | undefined;
       try {
         // The server revokes the old refresh token as soon as it answers. In
@@ -313,12 +313,15 @@ export class TokenManager {
           tags: { issue_type: "token_refresh_transient_error" },
         });
         return null;
-      } finally {
-        refreshPromise = null;
       }
-    })();
+    })().finally(() => {
+      // A refresh left over from an earlier session must not clear the marker
+      // of the current one, or two refreshes could run at once.
+      if (refreshPromise === promise) refreshPromise = null;
+    });
 
-    return refreshPromise;
+    refreshPromise = promise;
+    return promise;
   }
 
   // User-initiated sign-out.
