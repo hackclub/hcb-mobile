@@ -26,6 +26,7 @@ import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, subTextColor } from "@/styles/theme";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
 
 export default function EditReportPage() {
@@ -163,15 +164,19 @@ export default function EditReportPage() {
       Alert.alert("Report name required", "Please enter a name.");
       return;
     }
+    const maxAmountCents = maxAmount.trim()
+      ? parseAmountCents(maxAmount)
+      : null;
+    if (canUpdateMax && maxAmount.trim() && maxAmountCents === null) {
+      Alert.alert("Invalid maximum amount", AMOUNT_FORMAT_HINT);
+      return;
+    }
     setSaving(true);
     try {
       const json: Record<string, unknown> = { name: name.trim() };
 
       if (canUpdateMax) {
-        const parsed = parseFloat(maxAmount);
-        json.maximum_amount_cents = maxAmount.trim()
-          ? Math.round(parsed * 100)
-          : null;
+        json.maximum_amount_cents = maxAmountCents;
       }
 
       if (canChangeOrg && orgId) {

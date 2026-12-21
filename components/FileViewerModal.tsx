@@ -15,6 +15,8 @@ import { WebView } from "react-native-webview";
 import { Text } from "@/components/Text";
 import { palette, readableTextColor } from "@/styles/theme";
 
+const IMAGE_EXTENSION = /\.(jpeg|jpg|png|gif|webp|bmp|tiff|heic|heif)$/i;
+
 interface FileViewerModalProps {
   fileUrl: string | null;
   filename: string | null;
@@ -35,7 +37,7 @@ export default function FileViewerModal({
     return null;
   }
 
-  const isImage = /\.(jpeg|jpg|png|gif|webp|bmp|tiff)$/i.test(fileUrl);
+  const isImage = IMAGE_EXTENSION.test(fileUrl.split(/[?#]/)[0]);
 
   if (isImage) {
     return (
@@ -142,7 +144,6 @@ export default function FileViewerModal({
             onLoadStart={() => setWebViewLoading(true)}
             onLoadEnd={() => setWebViewLoading(false)}
             onError={() => setWebViewLoading(false)}
-            startInLoadingState={true}
             scalesPageToFit={true}
             showsVerticalScrollIndicator={true}
             showsHorizontalScrollIndicator={true}

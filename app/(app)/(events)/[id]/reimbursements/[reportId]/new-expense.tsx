@@ -24,6 +24,7 @@ import useClient from "@/lib/client";
 import { EXPENSE_CATEGORIES, ExpenseCategory } from "@/lib/types/Reimbursement";
 import { useIsDark } from "@/lib/useColorScheme";
 import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 
 type ReceiptImage = {
   uri: string;
@@ -140,9 +141,9 @@ export default function NewExpensePage() {
       );
       return;
     }
-    const parsedAmount = parseFloat(amount);
-    if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      showAlert("Invalid amount", "Please enter a valid expense amount.");
+    const amountCents = parseAmountCents(amount);
+    if (!amountCents) {
+      showAlert("Invalid amount", AMOUNT_FORMAT_HINT);
       return;
     }
 
@@ -150,7 +151,7 @@ export default function NewExpensePage() {
     try {
       const body = new FormData();
       body.append("reimbursement_expense[memo]", memo.trim());
-      body.append("reimbursement_expense[value]", String(parsedAmount));
+      body.append("reimbursement_expense[value]", String(amountCents / 100));
       if (category) {
         body.append("reimbursement_expense[category]", category);
       }

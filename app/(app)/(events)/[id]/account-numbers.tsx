@@ -6,6 +6,7 @@ import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Button, Linking, View } from "react-native";
 
+import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
@@ -67,28 +68,43 @@ function AccountDetail({
 export default function AccountNumberPage() {
   const params = useLocalSearchParams<{ id: string; fallbackData?: string }>();
 
-  const { data: organization, isLoading: organizationLoading } =
-    useOfflineSWR<OrganizationExpanded>(`organizations/${params.id}`, {
-      fallbackData: params.fallbackData
-        ? (JSON.parse(params.fallbackData) as OrganizationExpanded)
-        : undefined,
-    });
+  const {
+    data: organization,
+    isLoading: organizationLoading,
+    mutate: reloadOrganization,
+  } = useOfflineSWR<OrganizationExpanded>(`organizations/${params.id}`, {
+    fallbackData: params.fallbackData
+      ? (JSON.parse(params.fallbackData) as OrganizationExpanded)
+      : undefined,
+  });
 
   const { colors: themeColors } = useTheme();
 
-  if (organizationLoading && !organization) {
+  // The fallback can be a list entry, which never carries account details. Only
+  // the full organization, which has `users`, can say whether they exist.
+  if (!organization || !("users" in organization)) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
+        {organizationLoading ? (
+          <ActivityIndicator size="large" />
+        ) : (
+          <LoadFailed
+            what="your account details"
+            onRetry={() => reloadOrganization()}
+          />
+        )}
       </View>
     );
   }
 
+  // The API leaves these fields out entirely when the user can't see them, and
+  // sends null when they haven't been generated.
+  const canViewDetails = "account_number" in organization;
+
   if (
-    !organizationLoading &&
-    (organization?.routing_number == null ||
-      organization?.account_number == null ||
-      organization?.swift_bic_code == null)
+    organization.routing_number == null ||
+    organization.account_number == null ||
+    organization.swift_bic_code == null
   ) {
     return (
       <View
@@ -126,18 +142,21 @@ export default function AccountNumberPage() {
               marginBottom: 24,
             }}
           >
-            Your account details haven't been generated yet. Please generate
-            them on the website.
+            {canViewDetails
+              ? "Your account details haven't been generated yet. Please generate them on the website."
+              : "Only managers can see account details, and some organizations don't have them. Ask a manager of this organization if you need them."}
           </Text>
-          <Button
-            title="Open Web Dashboard"
-            color={palette.primary}
-            onPress={() => {
-              Linking.openURL(
-                `https://hcb.hackclub.com/${organization?.slug}/account-number`,
-              );
-            }}
-          />
+          {canViewDetails && (
+            <Button
+              title="Open Web Dashboard"
+              color={palette.primary}
+              onPress={() => {
+                Linking.openURL(
+                  `https://hcb.hackclub.com/${organization.slug}/account-number`,
+                );
+              }}
+            />
+          )}
         </View>
       </View>
     );
@@ -157,15 +176,15 @@ export default function AccountNumberPage() {
       <View style={{ flexDirection: "column" }}>
         <AccountDetail
           title="Routing number"
-          value={organization?.routing_number}
+          value={organization.routing_number}
         />
         <AccountDetail
           title="Account number"
-          value={organization?.account_number}
+          value={organization.account_number}
         />
         <AccountDetail
           title="SWIFT BIC code"
-          value={organization?.swift_bic_code}
+          value={organization.swift_bic_code}
         />
       </View>
     </View>

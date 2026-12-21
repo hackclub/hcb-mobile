@@ -345,8 +345,10 @@ export function ReadOnlyField({
       <View
         style={{
           flexDirection: "row",
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
+          columnGap: 12,
           backgroundColor: themeColors.background,
           borderRadius: radii.md,
           borderWidth: 1,
@@ -355,7 +357,9 @@ export function ReadOnlyField({
           paddingVertical: 11,
         }}
       >
-        <Text style={{ color: themeColors.text, fontSize: 16 }}>{value}</Text>
+        <Text style={{ color: themeColors.text, fontSize: 16, flexShrink: 1 }}>
+          {value}
+        </Text>
         {secondary ? (
           <Text style={{ color: palette.muted, fontSize: 15 }}>
             {secondary}
@@ -481,7 +485,7 @@ export function NoticeCallout({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Submit button — the shared "Send …" button for every transfer form.        */
+/*  Submit button — the shared button at the bottom of every transfer form.  */
 /* -------------------------------------------------------------------------- */
 
 export function TransferSubmitButton({

@@ -60,17 +60,23 @@ export default function Layout() {
           name="[id]/transfers/index"
           options={{ title: "Transfer money" }}
         />
+        {/* The transfer forms set these same titles once the organization has
+            loaded. Keep the two in step, or the header visibly changes. */}
         <Stack.Screen
           name="[id]/transfers/ach"
-          options={{ title: "ACH Transfer" }}
+          options={{ title: "ACH transfer", headerLargeTitle: true }}
         />
         <Stack.Screen
           name="[id]/transfers/check"
-          options={{ title: "Mail a Check" }}
+          options={{ title: "Check", headerLargeTitle: true }}
         />
         <Stack.Screen
           name="[id]/transfers/hcb"
-          options={{ title: "HCB Transfer" }}
+          options={{ title: "New HCB transfer", headerLargeTitle: true }}
+        />
+        <Stack.Screen
+          name="[id]/transfers/wire"
+          options={{ title: "Wire transfer", headerLargeTitle: true }}
         />
         <Stack.Screen
           name="[id]/transfers/select-org"
@@ -281,7 +287,7 @@ export default function Layout() {
         />
         <Stack.Screen
           name="[id]/card-grants/new"
-          options={{ title: "Card grant" }}
+          options={{ title: "Card grant", headerLargeTitle: true }}
         />
         <Stack.Screen
           name="card-grants/[id]/index"

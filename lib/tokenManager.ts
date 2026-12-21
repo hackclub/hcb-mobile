@@ -6,6 +6,9 @@ import {
   type DiscoveryDocument,
 } from "expo-auth-session";
 import * as SecureStore from "expo-secure-store";
+import { AppState } from "react-native";
+
+import { waitUntilForeground } from "./waitUntilForeground";
 
 const TOKEN_RESPONSE_KEY = "auth_token_response";
 const CODE_VERIFIER_KEY = "auth_code_verifier";
@@ -17,12 +20,6 @@ const discovery: DiscoveryDocument = {
 };
 
 let refreshPromise: Promise<TokenResponse | null> | null = null;
-
-// A single failed refresh must not end the session — transient failures
-// (flaky network, timeouts, 5xx from the token endpoint) are expected on
-// mobile. We only give up after this many *consecutive* failures, as a last
-// resort against being stuck with a token the server keeps rejecting.
-const MAX_CONSECUTIVE_REFRESH_FAILURES = 8;
 
 const TERMINAL_REFRESH_CODES = [
   "invalid_grant",
@@ -51,7 +48,6 @@ export class UnauthenticatedError extends Error {
 export class TokenManager {
   private tokenResponse: TokenResponse | null = null;
   private codeVerifier: string | undefined;
-  private consecutiveRefreshFailures = 0;
   private listeners = new Set<TokenListener>();
 
   // Lets the UI react the moment the session changes — in particular a forced
@@ -95,8 +91,8 @@ export class TokenManager {
         this.emit();
       }
     } catch (error) {
+      // Don't delete anything here: the read may succeed on the next launch.
       console.error("[TokenManager] Failed to load tokens", error);
-      await this.clear();
     }
   }
 
@@ -144,14 +140,15 @@ export class TokenManager {
   }
 
   async clear(): Promise<void> {
+    // Memory first, so nothing can start a refresh with a dead token while the
+    // SecureStore deletes are pending.
+    this.tokenResponse = null;
+    this.codeVerifier = undefined;
+    refreshPromise = null;
+    this.emit();
     try {
       await SecureStore.deleteItemAsync(TOKEN_RESPONSE_KEY);
       await SecureStore.deleteItemAsync(CODE_VERIFIER_KEY);
-      this.tokenResponse = null;
-      this.codeVerifier = undefined;
-      this.consecutiveRefreshFailures = 0;
-      refreshPromise = null;
-      this.emit();
     } catch (error) {
       console.error("[TokenManager] Failed to clear tokens", error);
     }
@@ -213,15 +210,27 @@ export class TokenManager {
       return refreshPromise;
     }
 
-    refreshPromise = (async () => {
+    const promise = (async () => {
+      let refreshToken: string | undefined;
       try {
+        // The server revokes the old refresh token as soon as it answers. In
+        // the background we can be suspended before saving the response, which
+        // loses the only valid token and signs the user out next time.
+        await waitUntilForeground();
+
+        refreshToken = this.tokenResponse?.refreshToken;
+        if (!refreshToken) return null; // signed out while waiting
+
         const result = await refreshAsync(
           {
             clientId: process.env.EXPO_PUBLIC_CLIENT_ID!,
-            refreshToken: this.tokenResponse!.refreshToken!,
+            refreshToken,
           },
           discovery,
         );
+
+        // Signed out while the request was in flight; don't revive the session.
+        if (this.tokenResponse?.refreshToken !== refreshToken) return null;
 
         if (!result.accessToken || !result.refreshToken) {
           // A malformed/incomplete response is a server anomaly, not proof the
@@ -236,12 +245,9 @@ export class TokenManager {
           Sentry.captureMessage("Token refresh returned incomplete response", {
             level: "warning",
           });
-          return await this.handleTransientRefreshFailure(
-            "incomplete_response",
-          );
+          return null;
         }
 
-        this.consecutiveRefreshFailures = 0;
         try {
           await this.save(result, this.codeVerifier);
         } catch (saveError) {
@@ -262,6 +268,9 @@ export class TokenManager {
         }
         return result;
       } catch (error: unknown) {
+        // The session this refresh belonged to is already gone.
+        if (this.tokenResponse?.refreshToken !== refreshToken) return null;
+
         const errorObj = error as {
           code?: string;
           params?: { error?: string };
@@ -275,19 +284,23 @@ export class TokenManager {
         if (terminalRefreshCode) {
           console.error(
             "[TokenManager] Token refresh failed terminally, ending session",
-            { errorName: error instanceof Error ? error.name : "Unknown" },
+            { code: terminalRefreshCode, appState: AppState.currentState },
           );
           Sentry.captureException(error, {
             level: "error",
             tags: { refresh_failure_code: terminalRefreshCode },
           });
-          await this.logout("terminal_refresh_failure");
+          console.error("[TokenManager] Forced logout", {
+            reason: "terminal_refresh_failure",
+          });
+          // No revoke: the server has already rejected this token.
+          await this.clear();
           return null;
         }
 
         // Everything else (network failure, timeout, 5xx, unknown) is transient.
-        // Keep the tokens so the next request can retry instead of forcing a
-        // logout on a temporary hiccup.
+        // Keep the tokens, however often this happens, so the next request can
+        // retry. Only the server rejecting the token ends the session.
         console.warn(
           "[TokenManager] Token refresh failed transiently, keeping session",
           {
@@ -299,55 +312,36 @@ export class TokenManager {
           level: "warning",
           tags: { issue_type: "token_refresh_transient_error" },
         });
-        return await this.handleTransientRefreshFailure("transient_error");
-      } finally {
-        refreshPromise = null;
+        return null;
       }
-    })();
+    })().finally(() => {
+      // A refresh left over from an earlier session must not clear the marker
+      // of the current one, or two refreshes could run at once.
+      if (refreshPromise === promise) refreshPromise = null;
+    });
 
-    return refreshPromise;
+    refreshPromise = promise;
+    return promise;
   }
 
-  // Records a non-terminal refresh failure. Only logs out if refresh has failed
-  // repeatedly in a row, so a single blip never tears down the session.
-  private async handleTransientRefreshFailure(
-    reason: string,
-  ): Promise<TokenResponse | null> {
-    this.consecutiveRefreshFailures += 1;
-    if (this.consecutiveRefreshFailures >= MAX_CONSECUTIVE_REFRESH_FAILURES) {
-      console.error(
-        "[TokenManager] Token refresh failed repeatedly, logging out",
-        { reason, attempts: this.consecutiveRefreshFailures },
-      );
-      Sentry.captureMessage("Token refresh failed repeatedly", {
-        level: "error",
-      });
-      await this.logout(`repeated_refresh_failure_${reason}`);
-    }
-    return null;
-  }
+  // User-initiated sign-out.
+  async logout(): Promise<void> {
+    const refreshToken = this.tokenResponse?.refreshToken;
+    await this.clear();
 
-  async logout(reason?: string): Promise<void> {
-    if (this.tokenResponse?.refreshToken) {
+    if (refreshToken) {
       try {
         await revokeAsync(
           {
             clientId: process.env.EXPO_PUBLIC_CLIENT_ID!,
-            token: this.tokenResponse.refreshToken,
+            token: refreshToken,
           },
           discovery,
         );
       } catch {
-        // Token revocation is non-critical; continue logout regardless
+        // Token revocation is non-critical; the local session is already gone
       }
     }
-
-    if (reason) {
-      console.error("[TokenManager] Forced logout", { reason });
-    }
-
-    refreshPromise = null;
-    await this.clear();
   }
 }
 

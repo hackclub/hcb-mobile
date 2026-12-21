@@ -9,9 +9,16 @@ import { palette } from "@/styles/theme";
 
 interface EmptyStateProps {
   isOnline: boolean;
+  /** Replaces the "no transactions" text, e.g. when filters match nothing. */
+  title?: string;
+  message?: string;
 }
 
-export const EmptyState = ({ isOnline }: EmptyStateProps) => {
+export const EmptyState = ({
+  isOnline,
+  title = "No Transactions Yet",
+  message = "Your transaction history\nwill appear here",
+}: EmptyStateProps) => {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
 
@@ -102,7 +109,7 @@ export const EmptyState = ({ isOnline }: EmptyStateProps) => {
               letterSpacing: -0.3,
             }}
           >
-            No Transactions Yet
+            {title}
           </Text>
           <Text
             style={{
@@ -112,7 +119,7 @@ export const EmptyState = ({ isOnline }: EmptyStateProps) => {
               lineHeight: 22,
             }}
           >
-            Your transaction history{"\n"}will appear here
+            {message}
           </Text>
         </>
       )}

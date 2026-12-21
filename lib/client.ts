@@ -135,14 +135,24 @@ export function getClient(): KyInstance {
               return response;
             }
 
+            // Another request may have refreshed while this one was in flight.
+            // Reuse that token: refreshing again would revoke it and 401
+            // everything already sent with it.
+            const current = tokenManager.getToken()?.accessToken;
+            const isStale =
+              !!current &&
+              request.headers.get("Authorization") !== `Bearer ${current}`;
+
             // tokenManager.refresh() dedupes concurrent callers via a shared
             // promise, so a burst of parallel 401s triggers a single network
             // refresh. It also owns the decision of whether a failure is
             // terminal (ends the session) or transient (keeps the session) —
             // we never log out here.
-            const refreshed = await tokenManager.refresh();
+            const accessToken = isStale
+              ? current
+              : (await tokenManager.refresh())?.accessToken;
 
-            if (!refreshed?.accessToken) {
+            if (!accessToken) {
               // Refresh didn't yield a token. If this was transient, the
               // session is still alive and SWR will retry the request; if it
               // was terminal, tokenManager has already logged out. Either way,
@@ -150,24 +160,12 @@ export function getClient(): KyInstance {
               return response;
             }
 
-            let retryBody: BodyInit | null = null;
-            if (request.body) {
-              if (options.body instanceof FormData) {
-                retryBody = options.body;
-              } else if (request.body instanceof FormData) {
-                retryBody = options.body || null;
-              } else {
-                try {
-                  retryBody = await request.clone().body;
-                } catch {
-                  retryBody = options.body || null;
-                }
-              }
-            }
-
+            // request.url is already absolute, so drop the prefix or ky would
+            // prepend it a second time.
             const retryClient = clientInstance!.extend({
+              prefixUrl: "",
               headers: {
-                Authorization: `Bearer ${refreshed.accessToken}`,
+                Authorization: `Bearer ${accessToken}`,
                 "x-hcb-token-retry": "1",
               },
             });
@@ -182,7 +180,7 @@ export function getClient(): KyInstance {
               | "OPTIONS";
             return retryClient(request.url, {
               method: request.method as HttpMethod,
-              body: retryBody || options.body,
+              body: options.body,
               headers: options.headers,
             });
           },

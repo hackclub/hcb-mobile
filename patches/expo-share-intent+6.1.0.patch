@@ -11,3 +11,80 @@ index 814e383..ae1c832 100644
    s.swift_version  = '5.0'
    s.source         = { git: 'https://github.com/achorein/expo-share-intent' }
    s.static_framework = true
+diff --git a/node_modules/expo-share-intent/plugin/build/ios/ShareExtensionViewController.swift b/node_modules/expo-share-intent/plugin/build/ios/ShareExtensionViewController.swift
+index 9400ec3..41c4336 100644
+--- a/node_modules/expo-share-intent/plugin/build/ios/ShareExtensionViewController.swift
++++ b/node_modules/expo-share-intent/plugin/build/ios/ShareExtensionViewController.swift
+@@ -238,11 +238,11 @@ class ShareViewController: UIViewController {
+ 
+ 
+   private func handleImages(content: NSExtensionItem, attachment: NSItemProvider, index: Int) async {
+-    Task.detached {
++    await Task.detached {
+       do {
+         let item = try await attachment.loadItem(forTypeIdentifier: self.imageContentType)
+         
+-        Task { @MainActor in
++        await Task { @MainActor in
+           var url: URL? = nil
+           
+           if let dataURL = item as? URL {
+@@ -318,12 +318,12 @@ class ShareViewController: UIViewController {
+             userDefaults?.synchronize()
+             self.redirectToHostApp(type: .media)
+           }
+-        }
++        }.value
+       } catch {
+         NSLog("[ERROR] handleImages: Exception loading image item: \(error)")
+         await self.dismissWithError(message: "Cannot load image content: \(error.localizedDescription)")
+       }
+-    }
++    }.value
+   }
+ 
+   private func documentDirectoryPath() -> URL? {
+@@ -414,35 +414,35 @@ class ShareViewController: UIViewController {
+   }
+ 
+   private func handlePdf(content: NSExtensionItem, attachment: NSItemProvider, index: Int) async {
+-    Task.detached {
++    await Task.detached {
+       if let url = try? await attachment.loadItem(forTypeIdentifier: self.pdfContentType) as? URL {
+-        Task { @MainActor in
++        await Task { @MainActor in
+ 
+           await self.handleFileURL(content: content, url: url, index: index)
+ 
+-        }
++        }.value
+       } else {
+         NSLog("[ERROR] Cannot load pdf content !\(String(describing: content))")
+         await self.dismissWithError(
+           message: "Cannot load pdf content \(String(describing: content))")
+       }
+-    }
++    }.value
+   }
+ 
+   private func handleFiles(content: NSExtensionItem, attachment: NSItemProvider, index: Int) async {
+-    Task.detached {
++    await Task.detached {
+       if let url = try? await attachment.loadItem(forTypeIdentifier: self.fileURLType) as? URL {
+-        Task { @MainActor in
++        await Task { @MainActor in
+ 
+           await self.handleFileURL(content: content, url: url, index: index)
+ 
+-        }
++        }.value
+       } else {
+         NSLog("[ERROR] Cannot load file content !\(String(describing: content))")
+         await self.dismissWithError(
+           message: "Cannot load file content \(String(describing: content))")
+       }
+-    }
++    }.value
+   }
+ 
+   private func handleFileURL(content: NSExtensionItem, url: URL, index: Int) async {

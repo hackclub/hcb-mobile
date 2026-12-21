@@ -56,7 +56,10 @@ export default function useDonations(orgId: string, filters?: DonationFilters) {
   );
 
   const stats = data?.[0]?.stats;
-  const totalCount = data?.[0]?.total_count ?? donations.length;
+  // Undefined until the first page arrives, so "not loaded" isn't shown as 0.
+  const totalCount = data?.[0]
+    ? (data[0].total_count ?? donations.length)
+    : undefined;
 
   const isLoadingMore =
     isLoading || (size > 0 && !!data && typeof data[size - 1] === "undefined");

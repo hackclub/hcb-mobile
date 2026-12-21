@@ -25,6 +25,7 @@ import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { parseAmountCents } from "@/utils/amount";
 import {
   handleOneTimeUse,
   handleSetPurpose,
@@ -279,8 +280,7 @@ export default function ManageGrantPage() {
     if (!show) setExpanded(null);
   };
 
-  const isValidAmount = (value: string) =>
-    !isNaN(parseFloat(value)) && parseFloat(value) > 0;
+  const isValidAmount = (value: string) => (parseAmountCents(value) ?? 0) > 0;
 
   // action handlers revalidate the bare card_grants key; this screen reads
   // the expanded one
