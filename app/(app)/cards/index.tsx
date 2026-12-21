@@ -17,21 +17,26 @@ import ReorderableList, {
 } from "react-native-reorderable-list";
 
 import CardListSkeleton from "@/components/cards/CardListSkeleton";
+import HiddenCardsEmptyState from "@/components/cards/HiddenCardsEmptyState";
 import { NoCardsEmptyState } from "@/components/cards/NoCardsEmptyState";
+import ErrorHandoff from "@/components/ErrorHandoff";
 import PaymentCard from "@/components/PaymentCard";
 import { Text } from "@/components/Text";
+import { asArray } from "@/lib/asArray";
 import Card from "@/lib/types/Card";
 import GrantCard from "@/lib/types/GrantCard";
 import Organization from "@/lib/types/Organization";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette } from "@/styles/theme";
+import { isListedCard } from "@/utils/cardHelpers";
 import { useCardPattern } from "@/utils/cardPattern";
 import * as Haptics from "@/utils/haptics";
+import { BASE } from "@/utils/shareUrl";
 
-type CardWithGrant = Card &
-  Required<Pick<Card, "last4">> & { grant_id?: string };
+type CardWithGrant = Card & { grant_id?: string };
 
 type CardItemProps = {
   item: CardWithGrant;
@@ -58,6 +63,7 @@ const CardItem = memo(function CardItem({
   const cardPattern = useCardPattern(item, item.type === "virtual");
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={() => onPress(item)}
       onLongPress={() => {
         Haptics.dragStartAsync();
@@ -78,8 +84,12 @@ const CardItem = memo(function CardItem({
 
 export default function Page() {
   const navigation = useNavigation();
-  const { data: cards, mutate: reloadCards } =
-    useOfflineSWR<(Card & Required<Pick<Card, "last4">>)[]>("user/cards");
+  const {
+    data: cards,
+    error: cardsError,
+    mutate: reloadCards,
+  } = useOfflineSWR<Card[]>("user/cards");
+  const { isOnline } = useOffline();
   const { data: grantCards, mutate: reloadGrantCards } =
     useOfflineSWR<GrantCard[]>("user/card_grants");
   const { data: user } = useOfflineSWR<User>("user");
@@ -107,14 +117,12 @@ export default function Page() {
     if (!cards) return undefined;
 
     const grantCardMap = new Map<string, string>();
-    (grantCards ?? []).forEach((g) => {
+    asArray(grantCards, "user/card_grants").forEach((g) => {
       if (g.card_id) grantCardMap.set(g.card_id, g.id);
     });
 
-    return cards
-      .filter(
-        (card): card is Card & Required<Pick<Card, "last4">> => !!card.last4,
-      )
+    return asArray(cards, "user/cards")
+      .filter(isListedCard)
       .map((card) => ({ ...card, grant_id: grantCardMap.get(card.id) }))
       .sort(
         (a, b) => (STATUS_ORDER[a.status] ?? 5) - (STATUS_ORDER[b.status] ?? 5),
@@ -148,6 +156,15 @@ export default function Page() {
       reloadGrantCards();
     }, [reloadCards, reloadGrantCards]),
   );
+
+  const showAllCards = useCallback(() => {
+    setCanceledCardsShown(true);
+    setFrozenCardsShown(true);
+    AsyncStorage.multiSet([
+      ["canceledCardsShown", "true"],
+      ["frozenCardsShown", "true"],
+    ]);
+  }, []);
 
   const handleOrderCard = useCallback(() => {
     router.push("/cards/order");
@@ -186,6 +203,8 @@ export default function Page() {
             }}
           >
             <Ionicons.Button
+              accessibilityRole="button"
+              accessibilityLabel="Card list options"
               name="ellipsis-horizontal"
               backgroundColor="transparent"
               size={24}
@@ -194,6 +213,8 @@ export default function Page() {
             />
           </MenuView>
           <Ionicons.Button
+            accessibilityRole="button"
+            accessibilityLabel="Order a card"
             name="add"
             backgroundColor="transparent"
             size={24}
@@ -325,6 +346,25 @@ export default function Page() {
     [filteredCards, sortedCards, saveCardOrder],
   );
 
+  if (!sortedCards && !isOnline) {
+    return (
+      <ErrorHandoff
+        title="You're offline"
+        message="Your cards will load when you're back online."
+      />
+    );
+  }
+
+  if (!sortedCards && cardsError && !refreshing) {
+    return (
+      <ErrorHandoff
+        message="We couldn't load your cards."
+        onRetry={onRefresh}
+        websiteUrl={`${BASE}/my/cards`}
+      />
+    );
+  }
+
   if (!sortedCards) {
     return (
       <View style={{ flex: 1, paddingTop: headerInset }}>
@@ -337,7 +377,11 @@ export default function Page() {
     return (
       <>
         <ObserveInteractiveMarker params={{ cardCount: 0 }} />
-        <NoCardsEmptyState onOrderCard={handleOrderCard} />
+        {sortedCards.length > 0 ? (
+          <HiddenCardsEmptyState onShowCards={showAllCards} />
+        ) : (
+          <NoCardsEmptyState onOrderCard={handleOrderCard} />
+        )}
       </>
     );
   }

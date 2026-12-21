@@ -33,6 +33,7 @@ export default function CardActionButton({
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={loading}
       style={({ pressed }) => [

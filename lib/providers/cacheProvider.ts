@@ -11,6 +11,10 @@ export class CacheProvider implements Cache<CacheValue> {
   private cacheDir: string;
   private cacheFile: string;
   private isInitialized: boolean = false;
+  // True while signed out. Requests still in flight at sign-out would otherwise
+  // write the old account's data back after it was wiped.
+  private isWiped: boolean = false;
+  private wipedKeys: Set<string> = new Set();
 
   constructor() {
     this.map = new Map();
@@ -27,6 +31,7 @@ export class CacheProvider implements Cache<CacheValue> {
       const cacheFile = new File(Paths.cache, "app-cache", "cache.json");
       if (await cacheFile.exists) {
         const data = await cacheFile.text();
+        if (this.isWiped) return;
         let entries: unknown;
         try {
           entries = JSON.parse(data);
@@ -49,6 +54,9 @@ export class CacheProvider implements Cache<CacheValue> {
               value === undefined
             )
               return;
+            // Older versions could save an empty response as "". Screens expect
+            // a list or an object and can crash on it at every launch.
+            if (value.data === "") return;
             // Never overwrite an entry written since startup. `initialize()` is a
             // floating async call while get/set are synchronous, so a fetch that
             // lands first (e.g. a receipt upload revalidating) would otherwise be
@@ -81,7 +89,7 @@ export class CacheProvider implements Cache<CacheValue> {
   }
 
   async save() {
-    if (this.map.size === 0) return;
+    if (this.isWiped || this.map.size === 0) return;
 
     try {
       await this.ensureCacheDirectory();
@@ -92,11 +100,46 @@ export class CacheProvider implements Cache<CacheValue> {
         tempFile.delete();
       }
       await tempFile.write(JSON.stringify(Array.from(this.map.entries())));
+      if (this.isWiped) {
+        if (tempFile.exists) tempFile.delete();
+        return;
+      }
       await tempFile.move(cacheFile, { overwrite: true });
+      // Signed out while the file was being moved into place.
+      if (this.isWiped) this.deleteFiles();
     } catch (error) {
       console.error("Error saving cache", error, {
         context: { cacheSize: this.map.size },
       });
+    }
+  }
+
+  /** Erase everything in memory and on disk, and store nothing until `resume`. */
+  wipe(): void {
+    this.isWiped = true;
+    for (const key of this.map.keys()) this.wipedKeys.add(key);
+    this.map.clear();
+    this.deleteFiles();
+  }
+
+  /** Start storing data again. Returns the keys dropped since `wipe`. */
+  resume(): string[] {
+    const keys = Array.from(this.wipedKeys);
+    this.wipedKeys.clear();
+    this.isWiped = false;
+    return keys;
+  }
+
+  private deleteFiles(): void {
+    for (const name of ["cache.json", "cache.json.tmp"]) {
+      try {
+        const file = new File(Paths.cache, "app-cache", name);
+        if (file.exists) file.delete();
+      } catch (error) {
+        console.error("Error deleting saved cache", error, {
+          context: { file: name },
+        });
+      }
     }
   }
 
@@ -105,6 +148,10 @@ export class CacheProvider implements Cache<CacheValue> {
   }
 
   set(key: string, value: State<CacheValue, Error>): void {
+    if (this.isWiped) {
+      this.wipedKeys.add(key);
+      return;
+    }
     this.map.set(key, value);
   }
 

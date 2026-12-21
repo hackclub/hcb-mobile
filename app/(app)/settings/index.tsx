@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import Intercom from "@intercom/intercom-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Sentry from "@sentry/react-native";
 import { SendFeedbackParams } from "@sentry/react-native";
@@ -25,21 +24,23 @@ import {
   useColorScheme as useSystemColorScheme,
   View,
 } from "react-native";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import FeedbackModal from "@/components/FeedbackModal";
+import FaceIdIcon from "@/components/icons/FaceIdIcon";
 import { Text } from "@/components/Text";
 import { showDestructiveAlert } from "@/lib/alertUtils";
 import AuthContext from "@/lib/auth/auth";
-import { tryIntercom } from "@/lib/intercom";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
 import { toast } from "@/lib/toast";
 import User from "@/lib/types/User";
+import { useBiometricMethod } from "@/lib/useBiometricMethod";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, palette } from "@/styles/theme";
+import { contactSupport, SUPPORT_EMAIL } from "@/utils/contactSupport";
 import * as Haptics from "@/utils/haptics";
 
 const PRIVACY_URL = "https://hack.club/hcb-privacy-policy";
@@ -80,10 +81,8 @@ function isTapToPaySupported() {
 
 export default function SettingsPage() {
   const { tokenResponse, setTokenResponse } = useContext(AuthContext);
+  const { mutate } = useSWRConfig();
   const { data: user } = useOfflineSWR<User>("user");
-  const { data: intercomToken } = useOfflineSWR<{ token: string }>(
-    "user/intercom_token",
-  );
   const { colors } = useTheme();
   const { theme, setTheme } = useThemeContext();
   const animation = useRef(new Animated.Value(0)).current;
@@ -93,6 +92,7 @@ export default function SettingsPage() {
   const borderColor = cardBorderColor(isDark);
   const [biometricsRequired, setBiometricsRequired] = useState(false);
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
+  const biometricMethod = useBiometricMethod();
   const [feedbackModalVisible, setFeedbackModalVisible] = useState(false);
   const [storeReviewAvailable, setStoreReviewAvailable] = useState(false);
 
@@ -161,7 +161,7 @@ export default function SettingsPage() {
   useFocusEffect(
     useCallback(() => {
       mutate("user");
-    }, []),
+    }, [mutate]),
   );
 
   const handleThemeChange = async (value: "light" | "dark" | "system") => {
@@ -218,7 +218,6 @@ export default function SettingsPage() {
 
   const handleSignOut = async () => {
     try {
-      mutate(() => true, undefined, { revalidate: false });
       if (user?.id) {
         await AsyncStorage.setItem("last_logged_in_user_id", String(user.id));
       }
@@ -341,6 +340,8 @@ export default function SettingsPage() {
           >
             {themeOptions.map((opt, idx) => (
               <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ selected: theme === opt.key }}
                 key={opt.key}
                 style={[
                   {
@@ -421,15 +422,21 @@ export default function SettingsPage() {
                     flex: 1,
                   }}
                 >
-                  <Ionicons
-                    name="finger-print"
-                    size={22}
-                    color={palette.muted}
-                    style={{ marginRight: 12 }}
-                  />
+                  {biometricMethod.kind === "face" ? (
+                    <View style={{ marginRight: 12 }}>
+                      <FaceIdIcon size={22} color={palette.muted} />
+                    </View>
+                  ) : (
+                    <Ionicons
+                      name="finger-print"
+                      size={22}
+                      color={palette.muted}
+                      style={{ marginRight: 12 }}
+                    />
+                  )}
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: colors.text, fontSize: 16 }}>
-                      Require Biometrics
+                      Require {biometricMethod.name ?? "biometrics"}
                     </Text>
                     <Text
                       style={{
@@ -438,7 +445,8 @@ export default function SettingsPage() {
                         marginTop: 2,
                       }}
                     >
-                      Use Face ID or Touch ID to{"\n"} unlock the app
+                      Ask for {biometricMethod.name ?? "biometrics"} when you
+                      open the app
                     </Text>
                   </View>
                 </View>
@@ -462,6 +470,7 @@ export default function SettingsPage() {
           {supportsAlternateIcons && Platform.OS != "android" && (
             <>
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -496,6 +505,7 @@ export default function SettingsPage() {
           )}
 
           <Pressable
+            accessibilityRole="button"
             style={{ flexDirection: "row", alignItems: "center", padding: 18 }}
             onPress={() => router.push("/settings/deep-linking")}
           >
@@ -526,6 +536,7 @@ export default function SettingsPage() {
                 }}
               />
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -579,39 +590,14 @@ export default function SettingsPage() {
           }}
         >
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
               paddingVertical: 18,
               paddingHorizontal: 18,
             }}
-            onPress={async () => {
-              if (user && intercomToken) {
-                const identified = await tryIntercom("login", async () => {
-                  await Intercom.logout();
-                  await Intercom.setUserJwt(intercomToken.token);
-                  await Intercom.loginUserWithUserAttributes({
-                    email: user.email,
-                  });
-                  return true;
-                });
-
-                if (!identified) {
-                  await tryIntercom("loginUnidentifiedUser", () =>
-                    Intercom.loginUnidentifiedUser(),
-                  );
-                }
-
-                await tryIntercom("present", () => Intercom.present());
-              } else {
-                toast.show({
-                  type: "warning",
-                  title: "Unable to open support",
-                  message:
-                    "User information is not available. Please try again later.",
-                });
-              }
-            }}
+            onPress={contactSupport}
           >
             <Ionicons
               name="chatbox-ellipses-outline"
@@ -619,9 +605,14 @@ export default function SettingsPage() {
               color={palette.muted}
               style={{ marginRight: 12 }}
             />
-            <Text style={{ color: colors.text, fontSize: 16 }}>
-              Contact Support
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontSize: 16 }}>
+                Contact Support
+              </Text>
+              <Text style={{ color: palette.muted, fontSize: 14 }}>
+                {SUPPORT_EMAIL}
+              </Text>
+            </View>
             <Ionicons
               name="chevron-forward"
               size={20}
@@ -637,6 +628,7 @@ export default function SettingsPage() {
             }}
           />
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -669,6 +661,7 @@ export default function SettingsPage() {
                 }}
               />
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -734,6 +727,7 @@ export default function SettingsPage() {
           }}
         >
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -766,6 +760,7 @@ export default function SettingsPage() {
             }}
           />
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",

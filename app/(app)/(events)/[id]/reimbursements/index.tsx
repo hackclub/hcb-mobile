@@ -21,6 +21,7 @@ import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import {
   ReimbursementReport,
+  reimbursementReportsKey,
   reportStatusColor,
   reportStatusText,
 } from "@/lib/types/Reimbursement";
@@ -59,7 +60,7 @@ function _ReimbursementsPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   const { data, isLoading, mutate } = useOfflineSWR<PaginatedReports>(
-    `reimbursement_reports?organization_id=${id}&expand=user`,
+    reimbursementReportsKey(id),
   );
   const reports = data?.data ?? [];
 
@@ -220,6 +221,9 @@ function _ReimbursementsPage() {
                   Total
                 </Text>
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
                   style={{
                     color: themeColors.text,
                     fontSize: 17,
@@ -249,6 +253,9 @@ function _ReimbursementsPage() {
                   Reimbursed
                 </Text>
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
                   style={{
                     fontSize: 17,
                     fontWeight: "700",
@@ -277,6 +284,9 @@ function _ReimbursementsPage() {
                   Pending
                 </Text>
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
                   style={{
                     fontSize: 17,
                     fontWeight: "700",
@@ -357,6 +367,7 @@ function _ReimbursementsPage() {
                       />
                     )}
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() =>
                         router.push({
                           pathname: "/(events)/[id]/reimbursements/[reportId]",

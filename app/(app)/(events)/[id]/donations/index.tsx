@@ -72,6 +72,9 @@ function StatCard({
         Total
       </Text>
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
         style={{ color: themeColors.text, fontSize: 28, fontWeight: "700" }}
       >
         {loading && totalCents === undefined
@@ -96,6 +99,7 @@ function DonationRow({
   return (
     <View style={{ paddingHorizontal: 20 }}>
       <Pressable
+        accessibilityRole="button"
         onPress={() =>
           router.push({
             pathname: "/(events)/[id]/donations/[donationId]",
@@ -331,9 +335,16 @@ export default function DonationsPage() {
       >
         <View style={{ gap: 12 }}>
           <Text style={{ color: palette.muted, fontSize: 13 }}>
-            {totalCount} {totalCount === 1 ? "donation" : "donations"}
+            {totalCount === undefined
+              ? isLoading
+                ? "Loading donations…"
+                : "Donations unavailable"
+              : `${totalCount} ${totalCount === 1 ? "donation" : "donations"}`}
           </Text>
-          <StatCard totalCents={stats?.total_cents} loading={isLoading} />
+          <StatCard
+            totalCents={stats?.total_cents}
+            loading={totalCount === undefined}
+          />
         </View>
 
         {/* Status filter */}
@@ -342,6 +353,8 @@ export default function DonationsPage() {
             const active = filters.status === f.value;
             return (
               <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 key={f.label}
                 onPress={() => setFilters({ status: f.value })}
                 style={({ pressed }) => ({
@@ -385,17 +398,24 @@ export default function DonationsPage() {
         </View>
       );
     }
+    const failedToLoad = totalCount === undefined;
     return (
       <View style={{ alignItems: "center", paddingTop: 48, gap: 10 }}>
-        <Ionicons name="heart-outline" size={40} color={palette.muted} />
+        <Ionicons
+          name={failedToLoad ? "cloud-offline-outline" : "heart-outline"}
+          size={40}
+          color={palette.muted}
+        />
         <Text style={{ color: palette.muted, fontSize: 15 }}>
-          {filters.status
-            ? "No donations match this filter."
-            : "No donations yet."}
+          {failedToLoad
+            ? "Couldn't load donations. Pull down to try again."
+            : filters.status
+              ? "No donations match this filter."
+              : "No donations yet."}
         </Text>
       </View>
     );
-  }, [isLoading, filters.status]);
+  }, [isLoading, totalCount, filters.status]);
 
   const renderFooter = useCallback(() => {
     if (!isLoadingMore || isLoading) return null;

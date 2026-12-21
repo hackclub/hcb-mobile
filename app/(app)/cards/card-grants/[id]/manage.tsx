@@ -25,6 +25,7 @@ import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { parseAmountCents } from "@/utils/amount";
 import {
   handleOneTimeUse,
   handleSetPurpose,
@@ -50,6 +51,9 @@ function AmountStat({ label, value }: { label: string; value: number }) {
         {label}
       </Text>
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
         style={{ fontSize: 26, fontWeight: "700", color: themeColors.text }}
       >
         {renderMoney(value)}
@@ -75,6 +79,7 @@ function TintButton({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={loading}
       style={({ pressed }) => ({
@@ -157,6 +162,7 @@ function InlineForm({
       />
       <View style={{ flexDirection: "row", gap: 12 }}>
         <Pressable
+          accessibilityRole="button"
           onPress={onCancel}
           disabled={loading}
           style={({ pressed }) => [
@@ -176,6 +182,7 @@ function InlineForm({
           </Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           onPress={onConfirm}
           disabled={loading || confirmDisabled}
           style={({ pressed }) => [
@@ -273,8 +280,7 @@ export default function ManageGrantPage() {
     if (!show) setExpanded(null);
   };
 
-  const isValidAmount = (value: string) =>
-    !isNaN(parseFloat(value)) && parseFloat(value) > 0;
+  const isValidAmount = (value: string) => (parseAmountCents(value) ?? 0) > 0;
 
   // action handlers revalidate the bare card_grants key; this screen reads
   // the expanded one
@@ -517,6 +523,7 @@ export default function ManageGrantPage() {
                 </View>
               ) : (
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => {
                     setPurposeText(grantCard.purpose ?? "");
                     setExpanded("purpose");

@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { mutate as globalMutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
@@ -21,11 +21,15 @@ import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { roleAtLeast } from "@/lib/policies";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
-import { ReimbursementReport } from "@/lib/types/Reimbursement";
+import {
+  reimbursementReportsKey,
+  ReimbursementReport,
+} from "@/lib/types/Reimbursement";
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, subTextColor } from "@/styles/theme";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
 
 export default function EditReportPage() {
@@ -36,6 +40,7 @@ export default function EditReportPage() {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const { showActionSheetWithOptions } = useActionSheet();
 
   const { data: report, mutate: mutateReport } =
@@ -163,15 +168,19 @@ export default function EditReportPage() {
       Alert.alert("Report name required", "Please enter a name.");
       return;
     }
+    const maxAmountCents = maxAmount.trim()
+      ? parseAmountCents(maxAmount)
+      : null;
+    if (canUpdateMax && maxAmount.trim() && maxAmountCents === null) {
+      Alert.alert("Invalid maximum amount", AMOUNT_FORMAT_HINT);
+      return;
+    }
     setSaving(true);
     try {
       const json: Record<string, unknown> = { name: name.trim() };
 
       if (canUpdateMax) {
-        const parsed = parseFloat(maxAmount);
-        json.maximum_amount_cents = maxAmount.trim()
-          ? Math.round(parsed * 100)
-          : null;
+        json.maximum_amount_cents = maxAmountCents;
       }
 
       if (canChangeOrg && orgId) {
@@ -198,7 +207,7 @@ export default function EditReportPage() {
         })
         .json<ReimbursementReport>();
       await mutateReport();
-      await globalMutate(`reimbursement_reports?organization_id=${id}`);
+      await mutate(reimbursementReportsKey(id));
       router.back();
     } catch (err) {
       Alert.alert(
@@ -223,7 +232,7 @@ export default function EditReportPage() {
             setDeleting(true);
             try {
               await hcb.delete(`reimbursement_reports/${reportId}`);
-              await globalMutate(`reimbursement_reports?organization_id=${id}`);
+              await mutate(reimbursementReportsKey(id));
               router.dismiss(2);
             } catch (err) {
               Alert.alert(
@@ -311,6 +320,7 @@ export default function EditReportPage() {
           <View>
             <Text style={labelStyle}>Assigned reviewer</Text>
             <Pressable
+              accessibilityRole="button"
               onPress={handlePickReviewer}
               style={({ pressed }) => ({
                 ...cardStyle,
@@ -370,7 +380,12 @@ export default function EditReportPage() {
                 style={{ color: themeColors.text, fontSize: 15, flex: 1 }}
               />
               {maxAmount.trim() !== "" && (
-                <Pressable onPress={() => setMaxAmount("")} hitSlop={8}>
+                <Pressable
+                  onPress={() => setMaxAmount("")}
+                  hitSlop={13}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear maximum amount"
+                >
                   <Ionicons name="close-circle" size={18} color={subColor} />
                 </Pressable>
               )}
@@ -396,6 +411,7 @@ export default function EditReportPage() {
           <View>
             <Text style={labelStyle}>Organization</Text>
             <Pressable
+              accessibilityRole="button"
               onPress={handlePickOrg}
               disabled={!userOrgs?.length}
               style={({ pressed }) => ({

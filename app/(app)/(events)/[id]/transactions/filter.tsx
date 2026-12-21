@@ -109,6 +109,8 @@ export default function TransactionFilterScreen() {
             return (
               <Pressable
                 key={label}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
                 onPress={() => set({ type: value })}
                 style={{
                   flex: 1,
@@ -240,6 +242,8 @@ export default function TransactionFilterScreen() {
             {tags.map((tag) => (
               <Pressable
                 key={tag.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: draft.tagId === tag.id }}
                 onPress={() =>
                   set({ tagId: draft.tagId === tag.id ? undefined : tag.id })
                 }
@@ -257,6 +261,7 @@ export default function TransactionFilterScreen() {
 
       {/* Clear */}
       <Pressable
+        accessibilityRole="button"
         onPress={handleClear}
         style={({ pressed }) => ({
           alignItems: "center",

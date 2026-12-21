@@ -14,14 +14,17 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import KeyboardDoneBar from "@/components/KeyboardDoneBar";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
+import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 
 const AMOUNT_ACCESSORY_ID = "check-deposit-amount";
 
@@ -53,6 +56,7 @@ function ImagePickerZone({
         {label}
       </Text>
       <Pressable
+        accessibilityRole="button"
         onPress={onPick}
         style={({ pressed }) => ({
           height: 120,
@@ -115,6 +119,7 @@ export default function NewCheckDepositPage() {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const { showActionSheetWithOptions } = useActionSheet();
 
   const [front, setFront] = useState<CheckImage>(null);
@@ -149,24 +154,12 @@ export default function NewCheckDepositPage() {
       },
       async (index) => {
         if (index === 0) {
-          const { status } = await ImagePicker.requestCameraPermissionsAsync();
-          if (status !== "granted") {
-            showAlert(
-              "Permission needed",
-              "Camera access is required to take photos.",
-            );
-            return;
-          }
-          const result = await ImagePicker.launchCameraAsync({
-            mediaTypes: ["images"],
-            quality: 0.85,
-          });
-          if (!result.canceled) {
-            const asset = result.assets[0];
+          const photo = await takePhoto({ quality: 0.85 });
+          if (photo) {
             onSelect({
-              uri: asset.uri,
-              fileName: asset.fileName ?? "check.jpg",
-              mimeType: asset.mimeType ?? "image/jpeg",
+              uri: photo.uri,
+              fileName: photo.fileName ?? "check.jpg",
+              mimeType: photo.mimeType ?? "image/jpeg",
             });
           }
         } else if (index === 1) {
@@ -196,9 +189,9 @@ export default function NewCheckDepositPage() {
       showAlert("Missing image", "Please add the back of the check.");
       return;
     }
-    const parsed = parseFloat(amount);
-    if (!amount || isNaN(parsed) || parsed <= 0) {
-      showAlert("Invalid amount", "Please enter a valid check amount.");
+    const amountCents = parseAmountCents(amount);
+    if (!amountCents) {
+      showAlert("Invalid amount", AMOUNT_FORMAT_HINT);
       return;
     }
 
@@ -226,13 +219,14 @@ export default function NewCheckDepositPage() {
         name: "back.jpeg",
         type: "image/jpeg",
       } as unknown as Blob);
-      body.append("amount_cents", String(Math.round(parsed * 100)));
+      body.append("amount_cents", String(amountCents));
       body.append("organization_id", id);
 
       const response = await hcb
         .post("check_deposits", { body })
         .json<{ id: string }>();
 
+      mutate(`check_deposits?organization_id=${id}`);
       router.dismiss();
       router.push({
         pathname: "/(events)/[id]/check-deposits/[depositId]",

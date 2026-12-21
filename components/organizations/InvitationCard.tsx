@@ -27,6 +27,7 @@ export default function InvitationCard({
 
   return (
     <TouchableHighlight
+      accessibilityRole="button"
       onPress={onPress}
       underlayColor={themeColors.background}
       activeOpacity={0.7}

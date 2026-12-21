@@ -17,19 +17,22 @@ import ReorderableList, {
 } from "react-native-reorderable-list";
 
 import CardListSkeleton from "@/components/cards/CardListSkeleton";
+import HiddenCardsEmptyState from "@/components/cards/HiddenCardsEmptyState";
 import { NoCardsEmptyState } from "@/components/cards/NoCardsEmptyState";
+import ErrorHandoff from "@/components/ErrorHandoff";
 import PaymentCard from "@/components/PaymentCard";
 import { Text } from "@/components/Text";
 import Card from "@/lib/types/Card";
 import GrantCard from "@/lib/types/GrantCard";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette } from "@/styles/theme";
+import { isListedCard } from "@/utils/cardHelpers";
 import { useCardPattern } from "@/utils/cardPattern";
 import * as Haptics from "@/utils/haptics";
 
-type CardWithGrant = Card &
-  Required<Pick<Card, "last4">> & { grant_id?: string };
+type CardWithGrant = Card & { grant_id?: string };
 
 type CardItemProps = {
   item: CardWithGrant;
@@ -46,6 +49,7 @@ const CardItem = memo(function CardItem({
   const cardPattern = useCardPattern(item, item.type === "virtual");
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={() => onPress(item)}
       onLongPress={() => {
         Haptics.dragStartAsync();
@@ -80,13 +84,17 @@ export default function Page() {
   const headerInset = useHeaderInset();
   const { width } = useWindowDimensions();
 
-  const { data: cards, mutate: reloadCards } = useOfflineSWR<
-    (Card & Required<Pick<Card, "last4">>)[]
-  >(`organizations/${params.id}/cards`);
+  const {
+    data: cards,
+    error: cardsError,
+    mutate: reloadCards,
+  } = useOfflineSWR<Card[]>(`organizations/${params.id}/cards`);
 
   const { data: cardGrants } = useOfflineSWR<Pick<GrantCard, "card_id">[]>(
     `organizations/${params.id}/card_grants`,
   );
+
+  const { isOnline } = useOffline();
 
   const [canceledCardsShown, setCanceledCardsShown] = useState(true);
   const [frozenCardsShown, setFrozenCardsShown] = useState(true);
@@ -118,10 +126,7 @@ export default function Page() {
     if (!cards) return undefined;
     if (reorderedCards) return reorderedCards;
     return [...cards]
-      .filter(
-        (card): card is CardWithGrant =>
-          !!card.last4 && !grantCardIds.has(card.id),
-      )
+      .filter((card) => isListedCard(card) && !grantCardIds.has(card.id))
       .sort(
         (a, b) => (STATUS_ORDER[a.status] ?? 5) - (STATUS_ORDER[b.status] ?? 5),
       );
@@ -173,6 +178,8 @@ export default function Page() {
             }}
           >
             <Ionicons.Button
+              accessibilityRole="button"
+              accessibilityLabel="Card list options"
               name="ellipsis-horizontal"
               backgroundColor="transparent"
               size={24}
@@ -181,6 +188,8 @@ export default function Page() {
             />
           </MenuView>
           <Ionicons.Button
+            accessibilityRole="button"
+            accessibilityLabel="Order a card"
             name="add"
             backgroundColor="transparent"
             size={24}
@@ -214,6 +223,15 @@ export default function Page() {
       setRefreshing(false);
     }
   }, [reloadCards]);
+
+  const showAllCards = useCallback(() => {
+    setCanceledCardsShown(true);
+    setFrozenCardsShown(true);
+    AsyncStorage.multiSet([
+      ["canceledCardsShown", "true"],
+      ["frozenCardsShown", "true"],
+    ]);
+  }, []);
 
   const handleOrderCard = useCallback(() => {
     router.push({
@@ -279,6 +297,24 @@ export default function Page() {
     [filteredCards, reorderedCards, sortedCards],
   );
 
+  if (!sortedCards && !isOnline) {
+    return (
+      <ErrorHandoff
+        title="You're offline"
+        message="Cards will load when you're back online."
+      />
+    );
+  }
+
+  if (!sortedCards && cardsError && !refreshing) {
+    return (
+      <ErrorHandoff
+        message="We couldn't load these cards."
+        onRetry={onRefresh}
+      />
+    );
+  }
+
   if (!sortedCards) {
     return (
       <ScrollView
@@ -296,7 +332,11 @@ export default function Page() {
   }
 
   if (filteredCards.length === 0) {
-    return <NoCardsEmptyState onOrderCard={handleOrderCard} />;
+    return sortedCards.length > 0 ? (
+      <HiddenCardsEmptyState onShowCards={showAllCards} />
+    ) : (
+      <NoCardsEmptyState onOrderCard={handleOrderCard} />
+    );
   }
 
   return (

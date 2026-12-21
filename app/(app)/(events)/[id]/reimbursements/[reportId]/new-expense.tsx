@@ -15,15 +15,21 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
+import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
-import { EXPENSE_CATEGORIES, ExpenseCategory } from "@/lib/types/Reimbursement";
+import {
+  EXPENSE_CATEGORIES,
+  ExpenseCategory,
+  reimbursementReportsKey,
+} from "@/lib/types/Reimbursement";
 import { useIsDark } from "@/lib/useColorScheme";
 import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 
 type ReceiptImage = {
   uri: string;
@@ -32,13 +38,14 @@ type ReceiptImage = {
 } | null;
 
 export default function NewExpensePage() {
-  const { reportId } = useLocalSearchParams<{
+  const { id, reportId } = useLocalSearchParams<{
     id: string;
     reportId: string;
   }>();
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const { showActionSheetWithOptions } = useActionSheet();
 
   const [memo, setMemo] = useState("");
@@ -77,24 +84,12 @@ export default function NewExpensePage() {
       },
       async (index) => {
         if (index === 0) {
-          const { status } = await ImagePicker.requestCameraPermissionsAsync();
-          if (status !== "granted") {
-            showAlert(
-              "Permission needed",
-              "Camera access is required to take photos.",
-            );
-            return;
-          }
-          const result = await ImagePicker.launchCameraAsync({
-            mediaTypes: ["images"],
-            quality: 0.85,
-          });
-          if (!result.canceled) {
-            const asset = result.assets[0];
+          const photo = await takePhoto({ quality: 0.85 });
+          if (photo) {
             setReceipt({
-              uri: asset.uri,
-              fileName: asset.fileName ?? "receipt.jpg",
-              mimeType: asset.mimeType ?? "image/jpeg",
+              uri: photo.uri,
+              fileName: photo.fileName ?? "receipt.jpg",
+              mimeType: photo.mimeType ?? "image/jpeg",
             });
           }
         } else if (index === 1) {
@@ -140,9 +135,9 @@ export default function NewExpensePage() {
       );
       return;
     }
-    const parsedAmount = parseFloat(amount);
-    if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      showAlert("Invalid amount", "Please enter a valid expense amount.");
+    const amountCents = parseAmountCents(amount);
+    if (!amountCents) {
+      showAlert("Invalid amount", AMOUNT_FORMAT_HINT);
       return;
     }
 
@@ -150,7 +145,7 @@ export default function NewExpensePage() {
     try {
       const body = new FormData();
       body.append("reimbursement_expense[memo]", memo.trim());
-      body.append("reimbursement_expense[value]", String(parsedAmount));
+      body.append("reimbursement_expense[value]", String(amountCents / 100));
       if (category) {
         body.append("reimbursement_expense[category]", category);
       }
@@ -174,6 +169,7 @@ export default function NewExpensePage() {
 
       await mutate(`reimbursement_expenses?report_id=${reportId}`);
       await mutate(`reimbursement_reports/${reportId}`);
+      await mutate(reimbursementReportsKey(id));
 
       router.back();
     } catch (err) {
@@ -205,6 +201,7 @@ export default function NewExpensePage() {
         <View>
           <Text style={labelStyle}>Receipt</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={pickReceipt}
             style={({ pressed }) => ({
               height: 140,
@@ -331,6 +328,7 @@ export default function NewExpensePage() {
         <View>
           <Text style={labelStyle}>Category</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={pickCategory}
             style={({ pressed }) => ({
               ...cardStyle,

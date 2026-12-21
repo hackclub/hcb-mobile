@@ -2,8 +2,16 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { useEffect, useMemo, useState } from "react";
-import { Platform, ScrollView, TouchableOpacity, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  ImageStyle,
+  Platform,
+  ScrollView,
+  TouchableOpacity,
+  View,
+  ViewStyle,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
@@ -12,9 +20,12 @@ import { Text } from "@/components/Text";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { invalidateReceiptCaches } from "@/lib/receipts";
+import { SharedFile } from "@/lib/shareIntent";
 import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Transaction from "@/lib/types/Transaction";
+import { useOffline } from "@/lib/useOffline";
+import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 import { maybeRequestReview } from "@/utils/storeReview";
@@ -32,6 +43,8 @@ function describeDestinations(
 
 interface ImageAssignment {
   imageUri: string;
+  mimeType?: string;
+  fileName?: string;
   transactionId: string | null;
   orgId: string | null;
   isReceiptBin?: boolean;
@@ -46,17 +59,25 @@ const parseJsonParam = <T,>(value: unknown): T | null => {
   }
 };
 
-const normalizeImageParam = (value: unknown): string[] => {
-  const rawValue = Array.isArray(value)
-    ? value
-    : parseJsonParam<unknown>(value);
+const normalizeFilesParam = (value: unknown): SharedFile[] => {
+  const rawValue = parseJsonParam<unknown>(value);
   if (!Array.isArray(rawValue)) return [];
   return rawValue.filter(
-    (img): img is string => typeof img === "string" && img.length > 0,
+    (file): file is SharedFile =>
+      typeof file?.uri === "string" && file.uri.length > 0,
   );
 };
 
-const normalizeMissingTransactionsParam = (
+const unassigned = (files: SharedFile[]): ImageAssignment[] =>
+  files.map((file) => ({
+    imageUri: file.uri,
+    mimeType: file.mimeType,
+    fileName: file.fileName,
+    transactionId: null,
+    orgId: null,
+  }));
+
+const normalizeMissingTransactions = (
   value: unknown,
 ): Array<Transaction & { organization: Organization }> => {
   const rawValue = Array.isArray(value)
@@ -80,14 +101,74 @@ const normalizeMissingTransactionsParam = (
   );
 };
 
+function ReceiptThumbnail({
+  uri,
+  mimeType,
+  fileName,
+  style,
+}: {
+  uri: string;
+  mimeType?: string;
+  fileName?: string;
+  style: ImageStyle;
+}) {
+  if (mimeType !== "application/pdf") {
+    return <Image source={{ uri }} style={style} contentFit="cover" />;
+  }
+
+  return (
+    <View
+      style={[
+        style as ViewStyle,
+        { justifyContent: "center", alignItems: "center", padding: 8 },
+      ]}
+    >
+      <Ionicons name="document-text-outline" size={28} color={palette.muted} />
+      {fileName && (
+        <Text
+          style={{ color: palette.muted, fontSize: 11, textAlign: "center" }}
+          numberOfLines={2}
+        >
+          {fileName}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function ShareIntent() {
-  const { images: rawImages, missingTransactions: rawMissingTransactions } =
+  const { files: rawFiles, missingTransactions: rawMissingTransactions } =
     useLocalSearchParams();
 
-  const images = useMemo(() => normalizeImageParam(rawImages), [rawImages]);
+  const files = useMemo(() => normalizeFilesParam(rawFiles), [rawFiles]);
+
+  // Uploading for one transaction passes it in. Files shared from another app
+  // could belong to any of them, so offer every transaction missing a receipt.
+  const shouldFetchTransactions = rawMissingTransactions === undefined;
+  const { isOnline } = useOffline();
+  const {
+    data: missingReceipts,
+    error: missingReceiptsError,
+    isLoading: missingReceiptsLoading,
+    mutate: reloadMissingReceipts,
+  } = useOfflineSWR<{ data: (Transaction & { organization: Organization })[] }>(
+    shouldFetchTransactions ? "user/transactions/missing_receipt" : null,
+  );
+  const transactionsLoading = !missingReceipts && missingReceiptsLoading;
+  const transactionsUnavailable =
+    shouldFetchTransactions &&
+    !missingReceipts &&
+    !missingReceiptsLoading &&
+    (!!missingReceiptsError || !isOnline);
+
   const validTransactions = useMemo(
-    () => normalizeMissingTransactionsParam(rawMissingTransactions),
-    [rawMissingTransactions],
+    () =>
+      normalizeMissingTransactions(
+        shouldFetchTransactions
+          ? missingReceipts?.data
+          : rawMissingTransactions,
+      ),
+    [shouldFetchTransactions, missingReceipts, rawMissingTransactions],
   );
 
   const { colors: themeColors } = useTheme();
@@ -96,45 +177,37 @@ function ShareIntent() {
   // nothing in this app reads.
   const { mutate } = useSWRConfig();
 
-  const validImages = useMemo(
-    () =>
-      images?.filter((img: unknown) => img && typeof img === "string") || [],
-    [images],
-  );
+  // A lone image stays selected, so choosing where it goes is a single tap.
+  const idleSelection = files.length === 1 ? 0 : null;
 
-  const [assignments, setAssignments] = useState<ImageAssignment[]>(
-    validImages.map((uri) => ({
-      imageUri: uri,
-      transactionId: null,
-      orgId: null,
-    })),
-  );
+  const [assignments, setAssignments] = useState(() => unassigned(files));
   const [uploading, setUploading] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(
-    null,
+    idleSelection,
   );
 
+  // Sharing again while this sheet is open swaps the files underneath it.
+  const [assignedFiles, setAssignedFiles] = useState(files);
+  if (assignedFiles !== files) {
+    setAssignedFiles(files);
+    setAssignments(unassigned(files));
+    setSelectedImageIndex(idleSelection);
+  }
+
+  const currentFiles = useRef(files);
   useEffect(() => {
-    if (validImages.length > 0 && assignments.length !== validImages.length) {
-      setAssignments(
-        validImages.map((uri) => ({
-          imageUri: uri,
-          transactionId: null,
-          orgId: null,
-        })),
-      );
-    }
-  }, [validImages, assignments.length]);
+    currentFiles.current = files;
+  }, [files]);
 
   useEffect(() => {
-    if (validImages.length === 0) {
+    if (files.length === 0) {
       showAlert(
         "Invalid Share Intent",
-        "No valid images were provided. Please try sharing again.",
+        "No valid receipts were provided. Please try sharing again.",
         [{ text: "OK", onPress: () => router.back() }],
       );
     }
-  }, [validImages, validTransactions]);
+  }, [files]);
 
   const handleImageSelect = (
     imageIndex: number,
@@ -144,14 +217,15 @@ function ShareIntent() {
       prev.map((assignment, index) =>
         index === imageIndex
           ? {
-              imageUri: assignment.imageUri,
+              ...assignment,
               transactionId: transaction.id,
               orgId: transaction.organization.id,
+              isReceiptBin: false,
             }
           : assignment,
       ),
     );
-    setSelectedImageIndex(null);
+    setSelectedImageIndex(idleSelection);
   };
 
   const handleSelectAll = (
@@ -159,13 +233,13 @@ function ShareIntent() {
   ) => {
     setAssignments((prev) =>
       prev.map((assignment) => ({
-        imageUri: assignment.imageUri,
+        ...assignment,
         transactionId: transaction.id,
         orgId: transaction.organization.id,
         isReceiptBin: false,
       })),
     );
-    setSelectedImageIndex(null);
+    setSelectedImageIndex(idleSelection);
   };
 
   const handleReceiptBinSelect = (imageIndex: number) => {
@@ -173,7 +247,7 @@ function ShareIntent() {
       prev.map((assignment, index) =>
         index === imageIndex
           ? {
-              imageUri: assignment.imageUri,
+              ...assignment,
               transactionId: null,
               orgId: null,
               isReceiptBin: true,
@@ -181,19 +255,19 @@ function ShareIntent() {
           : assignment,
       ),
     );
-    setSelectedImageIndex(null);
+    setSelectedImageIndex(idleSelection);
   };
 
   const handleReceiptBinSelectAll = () => {
     setAssignments((prev) =>
       prev.map((assignment) => ({
-        imageUri: assignment.imageUri,
+        ...assignment,
         transactionId: null,
         orgId: null,
         isReceiptBin: true,
       })),
     );
-    setSelectedImageIndex(null);
+    setSelectedImageIndex(idleSelection);
   };
 
   const handleUnassignImage = (imageIndex: number) => {
@@ -201,7 +275,7 @@ function ShareIntent() {
       prev.map((assignment, index) =>
         index === imageIndex
           ? {
-              imageUri: assignment.imageUri,
+              ...assignment,
               transactionId: null,
               orgId: null,
               isReceiptBin: false,
@@ -286,8 +360,8 @@ function ShareIntent() {
           await uploadFile(
             {
               uri: assignment.imageUri,
-              fileName: `receipt_${Date.now()}.jpg`,
-              mimeType: "image/jpeg",
+              fileName: assignment.fileName,
+              mimeType: assignment.mimeType,
             },
             toTransaction ? assignment.orgId! : "",
             toTransaction ? assignment.transactionId! : "",
@@ -326,7 +400,8 @@ function ShareIntent() {
           ),
         });
         maybeRequestReview();
-        router.back();
+        // Leave the sheet up if more files were shared during the upload.
+        if (currentFiles.current === files) router.back();
       } else if (touched.length > 0) {
         toast.update(toastId, {
           type: "warning",
@@ -372,7 +447,7 @@ function ShareIntent() {
     return validTransactions.find((t) => t.id === assignment.transactionId);
   };
 
-  if (validImages.length === 0) {
+  if (files.length === 0) {
     return (
       <View
         style={{
@@ -383,7 +458,7 @@ function ShareIntent() {
         }}
       >
         <Text style={{ color: themeColors.text, fontSize: 16 }}>
-          No valid images to process
+          No valid receipts to process
         </Text>
       </View>
     );
@@ -405,6 +480,8 @@ function ShareIntent() {
           {Platform.OS === "android" && (
             <TouchableOpacity
               onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
               style={{
                 marginRight: 16,
                 padding: 8,
@@ -443,7 +520,7 @@ function ShareIntent() {
               marginBottom: 15,
             }}
           >
-            Shared Images ({validImages.length})
+            Shared Receipts ({files.length})
           </Text>
 
           <ScrollView
@@ -451,7 +528,7 @@ function ShareIntent() {
             showsHorizontalScrollIndicator={false}
             style={{ marginBottom: 20 }}
           >
-            {validImages.map((imageUri: string, index: number) => {
+            {files.map(({ uri: imageUri, mimeType, fileName }, index) => {
               const assignment = getAssignmentForImage(imageUri);
 
               if (!assignment) return null;
@@ -463,13 +540,22 @@ function ShareIntent() {
               return (
                 <TouchableOpacity
                   key={imageUri}
+                  accessibilityRole="button"
+                  accessibilityLabel={[
+                    `Receipt ${index + 1} of ${files.length}`,
+                    mimeType === "application/pdf" ? "PDF" : "photo",
+                    assignedTransaction
+                      ? `assigned to ${assignedTransaction.memo}`
+                      : "not assigned",
+                  ].join(", ")}
+                  accessibilityState={{ selected: isSelected }}
                   style={{
                     marginRight: 15,
                     alignItems: "center",
                   }}
                   onPress={() => {
                     if (isSelected) {
-                      setSelectedImageIndex(null);
+                      setSelectedImageIndex(idleSelection);
                     } else if (assignedTransaction) {
                       handleUnassignImage(index);
                       setSelectedImageIndex(index);
@@ -479,8 +565,10 @@ function ShareIntent() {
                   }}
                 >
                   <View style={{ position: "relative" }}>
-                    <Image
-                      source={{ uri: imageUri }}
+                    <ReceiptThumbnail
+                      uri={imageUri}
+                      mimeType={mimeType}
+                      fileName={fileName}
                       style={{
                         width: 120,
                         height: 160,
@@ -489,7 +577,6 @@ function ShareIntent() {
                         borderWidth: isSelected ? 3 : 0,
                         borderColor: isSelected ? "#ef4444" : palette.primary,
                       }}
-                      contentFit="cover"
                     />
                     {assignedTransaction && (
                       <View
@@ -569,7 +656,7 @@ function ShareIntent() {
                     image
                   </Text>
                 )}
-                {validImages.length >= 2 && (
+                {files.length >= 2 && (
                   <Text style={{ color: palette.info, fontSize: 14 }}>
                     {" "}
                     • Use "Select All" to assign all images to one transaction
@@ -579,10 +666,12 @@ function ShareIntent() {
             ) : (
               <>
                 Receipt Bin Upload
-                <Text style={{ color: palette.info, fontSize: 14 }}>
-                  {" "}
-                  • Images will be uploaded to your receipt bin
-                </Text>
+                {!assignments.some((a) => a.isReceiptBin) && (
+                  <Text style={{ color: palette.info, fontSize: 14 }}>
+                    {" "}
+                    • Tap the bin to add
+                  </Text>
+                )}
               </>
             )}
           </Text>
@@ -592,7 +681,7 @@ function ShareIntent() {
               (a) => a.isReceiptBin,
             );
             const isSelected = selectedImageIndex !== null;
-            const showSelectAll = validImages.length >= 2;
+            const showSelectAll = files.length >= 2;
 
             return (
               <TouchableOpacity
@@ -697,9 +786,10 @@ function ShareIntent() {
                     style={{ marginTop: 8, marginBottom: 12 }}
                   >
                     {receiptBinAssignments.map((assignment) => (
-                      <Image
+                      <ReceiptThumbnail
                         key={assignment.imageUri}
-                        source={{ uri: assignment.imageUri }}
+                        uri={assignment.imageUri}
+                        mimeType={assignment.mimeType}
                         style={{
                           width: 60,
                           height: 80,
@@ -707,7 +797,6 @@ function ShareIntent() {
                           marginRight: 8,
                           backgroundColor: themeColors.background,
                         }}
-                        contentFit="cover"
                       />
                     ))}
                   </ScrollView>
@@ -716,12 +805,34 @@ function ShareIntent() {
             );
           })()}
 
+          {transactionsLoading && (
+            <ActivityIndicator
+              color={themeColors.primary}
+              style={{ marginVertical: 20 }}
+            />
+          )}
+
+          {transactionsUnavailable && (
+            <View style={{ alignItems: "center", gap: 12, marginTop: 8 }}>
+              <Text style={{ color: palette.muted, textAlign: "center" }}>
+                {isOnline
+                  ? "Couldn't load the transactions missing receipts."
+                  : "You're offline, so we can't load your transactions."}
+              </Text>
+              {isOnline && (
+                <Button variant="ghost" onPress={() => reloadMissingReceipts()}>
+                  Try again
+                </Button>
+              )}
+            </View>
+          )}
+
           {validTransactions.map((transaction) => {
             const assignedImages = assignments.filter(
               (a) => a.transactionId === transaction.id,
             );
             const isSelected = selectedImageIndex !== null;
-            const showSelectAll = validImages.length >= 2;
+            const showSelectAll = files.length >= 2;
 
             return (
               <TouchableOpacity
@@ -828,9 +939,10 @@ function ShareIntent() {
                     style={{ marginTop: 8, marginBottom: 12 }}
                   >
                     {assignedImages.map((assignment) => (
-                      <Image
+                      <ReceiptThumbnail
                         key={assignment.imageUri}
-                        source={{ uri: assignment.imageUri }}
+                        uri={assignment.imageUri}
+                        mimeType={assignment.mimeType}
                         style={{
                           width: 60,
                           height: 80,
@@ -838,7 +950,6 @@ function ShareIntent() {
                           marginRight: 8,
                           backgroundColor: themeColors.background,
                         }}
-                        contentFit="cover"
                       />
                     ))}
                   </ScrollView>

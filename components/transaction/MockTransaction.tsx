@@ -7,7 +7,7 @@ import { StyleSheet, View, ViewProps } from "react-native";
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette } from "@/styles/theme";
+import { palette, readableTextColor } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 
 export interface MockTransactionType {
@@ -140,6 +140,8 @@ function MockTransactionComponent({
       </Text>
       {hasMissingReceipt && !hideMissingReceipt && (
         <View
+          accessible
+          accessibilityLabel="Missing receipt"
           style={{
             flexDirection: "row",
             alignItems: "center",
@@ -152,7 +154,11 @@ function MockTransactionComponent({
             backgroundColor: isDark ? "#2E161D" : "#FBEAED",
           }}
         >
-          <Icon glyph="payment-docs" color="#ff8c37" size={18} />
+          <Icon
+            glyph="payment-docs"
+            color={readableTextColor(palette.warning, isDark)}
+            size={18}
+          />
           <Text
             style={{
               color: "#ff8c37",

@@ -21,6 +21,7 @@ import useClient from "@/lib/client";
 import { OrganizerPositionRole } from "@/lib/types/OrganizerPosition";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
+import { parseAmountCents } from "@/utils/amount";
 
 const ALLOWANCE_ACCESSORY_ID = "invite-allowance";
 
@@ -52,6 +53,8 @@ function RoleToggle({
     >
       {ROLES.map((r) => (
         <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected: value === r }}
           key={r}
           onPress={() => onChange(r)}
           style={{
@@ -131,8 +134,7 @@ export default function InvitePage() {
     }
 
     if (role === "member" && spendingControls) {
-      const val = parseFloat(allowanceText);
-      if (isNaN(val) || val < 0) {
+      if (parseAmountCents(allowanceText) === null) {
         setAmountError("Enter a valid amount (0 or more).");
         valid = false;
       } else {
@@ -151,8 +153,9 @@ export default function InvitePage() {
       const body: Record<string, unknown> = { email: email.trim(), role };
       if (role === "member" && spendingControls) {
         body.enable_spending_controls = true;
-        body.initial_control_allowance_amount =
-          parseFloat(allowanceText).toFixed(2);
+        body.initial_control_allowance_amount = (
+          (parseAmountCents(allowanceText) ?? 0) / 100
+        ).toFixed(2);
       }
       return hcb.post(`organizations/${id}/invitations`, { json: body }).json();
     },

@@ -14,6 +14,8 @@ export const IGNORED_ERRORS: (string | RegExp)[] = [
   /^Aborted$/,
   "AbortError",
   /The (?:network|Internet) connection appears to be offline/i,
+  /The network connection was lost/i,
+  /java\.net\.(?:UnknownHostException|ConnectException|SocketTimeoutException)/,
 
   /The 'navigation' object hasn't been initialized yet/,
   /Couldn't find a navigation object/,

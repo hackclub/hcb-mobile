@@ -16,13 +16,14 @@ import {
 } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import ImageView from "react-native-image-viewing";
-import { mutate as globalMutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import { Text } from "@/components/Text";
-import { parseApiError, showAlert } from "@/lib/alertUtils";
+import { parseApiError } from "@/lib/alertUtils";
+import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
 import {
   Receipt,
@@ -30,6 +31,7 @@ import {
   ReimbursementReport,
   reportStatusColor,
   reportStatusText,
+  reimbursementReportsKey,
 } from "@/lib/types/Reimbursement";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
@@ -165,16 +167,8 @@ function ExpenseReceiptsSection({
       },
       async (index) => {
         if (index === 0) {
-          const { status } = await ImagePicker.requestCameraPermissionsAsync();
-          if (status !== "granted") {
-            showAlert("Permission needed", "Camera access is required.");
-            return;
-          }
-          const result = await ImagePicker.launchCameraAsync({
-            mediaTypes: ["images"],
-            quality: 0.85,
-          });
-          if (!result.canceled) await uploadReceipt(result.assets[0].uri);
+          const photo = await takePhoto({ quality: 0.85 });
+          if (photo) await uploadReceipt(photo.uri);
         } else if (index === 1) {
           const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ["images"],
@@ -223,24 +217,27 @@ function ExpenseReceiptsSection({
         contentContainerStyle={{ gap: 8 }}
       >
         {receiptList.map((receipt, i) => (
-          <Pressable
-            key={receipt.id}
-            onPress={() => onOpenViewer(receiptList, i)}
-            onLongPress={
-              isDraft ? () => handleDeleteReceipt(receipt) : undefined
-            }
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <Image
-              source={{ uri: receipt.preview_url }}
-              style={{
-                width: 72,
-                height: 72,
-                borderRadius: 10,
-                backgroundColor: palette.muted + "30",
-              }}
-              contentFit="cover"
-            />
+          <View key={receipt.id}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`View receipt ${i + 1} of ${receiptList.length}`}
+              onPress={() => onOpenViewer(receiptList, i)}
+              onLongPress={
+                isDraft ? () => handleDeleteReceipt(receipt) : undefined
+              }
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+            >
+              <Image
+                source={{ uri: receipt.preview_url }}
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: 10,
+                  backgroundColor: palette.muted + "30",
+                }}
+                contentFit="cover"
+              />
+            </Pressable>
             {isDraft && (
               <Pressable
                 onPress={() => handleDeleteReceipt(receipt)}
@@ -255,16 +252,19 @@ function ExpenseReceiptsSection({
                   alignItems: "center",
                   justifyContent: "center",
                 }}
-                hitSlop={6}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete receipt ${i + 1}`}
               >
                 <Ionicons name="close" size={12} color="#fff" />
               </Pressable>
             )}
-          </Pressable>
+          </View>
         ))}
 
         {isDraft && (
           <Pressable
+            accessibilityRole="button"
             onPress={handleAddReceipt}
             disabled={uploading}
             style={({ pressed }) => ({
@@ -302,6 +302,7 @@ function ExpenseReceiptsSection({
 function DeleteAction({ onDelete }: { onDelete: () => void }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onDelete}
       style={{
         backgroundColor: "#ec3750",
@@ -333,7 +334,7 @@ function ExpenseRow({
   const { colors: themeColors } = useTheme();
   const swipeableRef = useRef<ComponentRef<typeof ReanimatedSwipeable>>(null);
   const expenseColor =
-    expense.status === "approved" ? "#33a854" : palette.muted;
+    expense.status === "approved" ? palette.success : palette.muted;
 
   const handleDelete = () => {
     Alert.alert("Delete expense?", expense.memo ?? "This expense", [
@@ -414,6 +415,7 @@ export default function ReportDetailPage() {
   const { colors: themeColors } = useTheme();
   const navigation = useNavigation();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const [refreshing, setRefreshing] = useState(false);
@@ -456,7 +458,7 @@ export default function ReportDetailPage() {
         onPress: async () => {
           try {
             await hcb.delete(`reimbursement_reports/${reportId}`);
-            await globalMutate(`reimbursement_reports?organization_id=${id}`);
+            await mutate(reimbursementReportsKey(id));
             router.back();
           } catch (err) {
             Alert.alert(
@@ -476,6 +478,7 @@ export default function ReportDetailPage() {
       headerRight: () => (
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Pressable
+            accessibilityRole="button"
             onPress={handleOpenSettings}
             style={({ pressed }) => ({
               padding: 8,
@@ -491,6 +494,7 @@ export default function ReportDetailPage() {
           </Pressable>
           {isDraft && (
             <Pressable
+              accessibilityRole="button"
               onPress={handleDeleteReport}
               style={({ pressed }) => ({
                 padding: 8,
@@ -539,7 +543,7 @@ export default function ReportDetailPage() {
             try {
               await hcb.post(`reimbursement_reports/${reportId}/submit`);
               await mutateReport();
-              await globalMutate(`reimbursement_reports?organization_id=${id}`);
+              await mutate(reimbursementReportsKey(id));
             } catch (err) {
               Alert.alert(
                 "Submission failed",
@@ -570,7 +574,7 @@ export default function ReportDetailPage() {
             try {
               await hcb.post(`reimbursement_reports/${reportId}/draft`);
               await mutateReport();
-              await globalMutate(`reimbursement_reports?organization_id=${id}`);
+              await mutate(reimbursementReportsKey(id));
             } catch (err) {
               Alert.alert(
                 "Failed",
@@ -610,7 +614,7 @@ export default function ReportDetailPage() {
           try {
             await hcb.delete(`receipts/${receipt.id}`);
             setViewerState(null);
-            await globalMutate(`receipts?expense_id=${viewerState.expenseId}`);
+            await mutate(`receipts?expense_id=${viewerState.expenseId}`);
           } catch (err) {
             Alert.alert(
               "Delete failed",
@@ -676,6 +680,9 @@ export default function ReportDetailPage() {
         <View style={{ gap: 8 }}>
           <Badge color={statusColor}>{reportStatusText(report.status)}</Badge>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
             style={{
               color: themeColors.text,
               fontSize: 32,
@@ -954,6 +961,7 @@ export default function ReportDetailPage() {
                   }}
                 >
                   <Pressable
+                    accessibilityRole="button"
                     onPress={handleDeleteViewedReceipt}
                     style={({ pressed }) => ({
                       flexDirection: "row",

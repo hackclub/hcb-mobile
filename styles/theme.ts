@@ -34,7 +34,28 @@ export function cardBorderColor(isDark: boolean): string {
 
 /** Secondary/muted text color for labels, metadata */
 export function subTextColor(isDark: boolean): string {
-  return isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.4)";
+  return isDark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.6)";
+}
+
+/**
+ * Shades of the brand colors that stay readable as small text. Each has at
+ * least 4.5:1 contrast on the screen and card backgrounds, and on a 15% tint of
+ * the original color (what Badge and TagChip draw behind their text).
+ */
+const readableTextColors: Record<string, { light: string; dark: string }> = {
+  [palette.muted]: { light: "#586579", dark: "#aab4c2" },
+  [palette.red]: { light: "#bf122a", dark: "#f16d7f" },
+  [palette.orange]: { light: "#aa4800", dark: palette.orange },
+  [palette.yellow]: { light: "#7e6707", dark: palette.yellow },
+  [palette.green]: { light: "#177559", dark: palette.green },
+  [palette.cyan]: { light: "#1c7089", dark: palette.cyan },
+  [palette.blue]: { light: "#1e66a3", dark: "#56a1e0" },
+  [palette.purple]: { light: "#9427c1", dark: "#c477e4" },
+};
+
+/** Readable shade of a palette color; any other color is returned unchanged. */
+export function readableTextColor(color: string, isDark: boolean): string {
+  return readableTextColors[color]?.[isDark ? "dark" : "light"] ?? color;
 }
 
 /**

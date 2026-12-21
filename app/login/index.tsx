@@ -194,7 +194,13 @@ export default function Login() {
     isProcessingRef.current = false;
 
     try {
-      const _r = await promptAsync(browserOptions);
+      const _r = await promptAsync(browserOptions).catch(async (error) => {
+        if (isMissingBrowserError(error)) throw error;
+        // iOS sometimes refuses to open the sign in page, possibly because
+        // another screen is still closing. Wait a moment and try once more.
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        return promptAsync(browserOptions);
+      });
       // Primary path: exchange the code straight from the promptAsync result,
       // so it does not depend on the `response` effect surviving a remount.
       if (_r?.type === "success" && _r.params?.code) {

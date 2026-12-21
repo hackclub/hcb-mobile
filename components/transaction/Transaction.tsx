@@ -2,7 +2,7 @@ import Icon from "@thedev132/hackclub-icons-rn";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "expo-router/react-navigation";
 import { memo } from "react";
-import { StyleSheet, View, ViewProps } from "react-native";
+import { StyleSheet, useWindowDimensions, View, ViewProps } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { match } from "ts-pattern";
 
@@ -15,7 +15,7 @@ import {
 } from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useMerchantIcon } from "@/lib/useMerchantIcon";
-import { palette } from "@/styles/theme";
+import { palette, readableTextColor } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 
 // Semantic colors for transaction states (dark / light pairs).
@@ -28,8 +28,8 @@ const colors = {
   positiveBg: { dark: "#284B45", light: "#E7FAF4" },
   reversedBadge: { dark: "#2A394C", light: "#D5E0EF" },
   declinedBadge: { dark: "#401A23", light: "#891A2A" },
-  reversedBadgeText: { dark: palette.info, light: "#D5E0EF" },
-  declinedBadgeText: { dark: "#891A2A", light: "#fff" },
+  reversedBadgeText: { dark: "#7DB8EE", light: "#1F4E80" },
+  declinedBadgeText: { dark: "#FF9AA8", light: "#fff" },
   missingReceiptBg: { dark: "#2E161D", light: "#FBEAED" },
 } as const;
 
@@ -79,6 +79,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     flex: 1,
   },
+  // With large system text, the name moves to its own line instead of being
+  // squeezed between the badges and the amount.
+  largeTextRow: {
+    flexWrap: "wrap",
+    rowGap: 4,
+  },
+  largeTextMemo: {
+    minWidth: "50%",
+  },
+  largeTextAmount: {
+    marginLeft: "auto",
+  },
   missingReceiptBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -119,6 +131,7 @@ function Transaction({
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
+  const largeText = useWindowDimensions().fontScale >= 1.4;
 
   const networkId =
     transaction.code === TransactionType.StripeCard
@@ -164,6 +177,7 @@ function Transaction({
       style={StyleSheet.compose(
         [
           styles.row,
+          largeText && styles.largeTextRow,
           {
             backgroundColor,
             borderTopLeftRadius: top ? 8 : 0,
@@ -246,7 +260,14 @@ function Transaction({
             </Text>
           </View>
         )}
-      <Text numberOfLines={1} style={[styles.memoText, { color: textColor }]}>
+      <Text
+        numberOfLines={largeText ? 3 : 1}
+        style={[
+          styles.memoText,
+          largeText && styles.largeTextMemo,
+          { color: textColor },
+        ]}
+      >
         {match(transaction)
           .with(
             { appearance: "hackathon_grant", has_custom_memo: false },
@@ -257,6 +278,8 @@ function Transaction({
       </Text>
       {transaction.missing_receipt && !hideMissingReceipt && (
         <View
+          accessible
+          accessibilityLabel="Missing receipt"
           style={[
             styles.missingReceiptBadge,
             {
@@ -266,11 +289,17 @@ function Transaction({
             },
           ]}
         >
-          <Icon glyph="payment-docs" color={palette.warning} size={18} />
+          <Icon
+            glyph="payment-docs"
+            color={readableTextColor(palette.warning, isDark)}
+            size={18}
+          />
           <Text style={styles.missingReceiptText}>0</Text>
         </View>
       )}
-      <Text style={{ color: amountColor }}>
+      <Text
+        style={[{ color: amountColor }, largeText && styles.largeTextAmount]}
+      >
         {renderMoney(transaction.amount_cents)}
       </Text>
     </View>

@@ -10,6 +10,10 @@ import {
   ReadOnlyField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
@@ -17,6 +21,7 @@ import useClient from "@/lib/client";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useOffline } from "@/lib/useOffline";
 import { palette } from "@/styles/theme";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
 
 type AchTransferScreenProps = {
@@ -37,6 +42,8 @@ export default function AchTransferScreen({
   const [amount, setAmount] = useState("");
   const [paymentFor, setPaymentFor] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
+  const amountCents = parseAmountCents(amount);
 
   // A single source of truth for "is this form sendable", so the button's
   // enabled state and the blocking reason can never disagree. An ACH transfer
@@ -46,10 +53,10 @@ export default function AchTransferScreen({
     if (!/^\d{9}$/.test(routingNumber))
       return "The routing number must be exactly 9 digits.";
     if (!accountNumber.trim()) return "Enter the recipient's account number.";
-    const parsed = parseFloat(amount);
-    if (!amount || isNaN(parsed) || parsed <= 0)
+    if (amount.trim() && amountCents === null) return AMOUNT_FORMAT_HINT;
+    if (amountCents === null || amountCents <= 0)
       return "Enter an amount greater than $0.";
-    if (Math.round(parsed * 100) > organization.balance_cents)
+    if (amountCents > organization.balance_cents)
       return `This exceeds your available balance of ${renderMoney(organization.balance_cents)}.`;
     if (!paymentFor.trim()) return "Describe what this transfer is for.";
     return null;
@@ -58,6 +65,7 @@ export default function AchTransferScreen({
     routingNumber,
     accountNumber,
     amount,
+    amountCents,
     paymentFor,
     organization.balance_cents,
   ]);
@@ -74,8 +82,8 @@ export default function AchTransferScreen({
   );
 
   const handleSubmit = withOfflineCheck(async () => {
-    if (blockingReason) {
-      showAlert("Can't send yet", blockingReason);
+    if (blockingReason || amountCents === null) {
+      showAlert("Can't send yet", blockingReason ?? AMOUNT_FORMAT_HINT);
       return;
     }
     setSubmitting(true);
@@ -91,7 +99,7 @@ export default function AchTransferScreen({
             ...(recipientEmail.trim() && {
               recipient_email: recipientEmail.trim(),
             }),
-            amount_money: parseFloat(amount).toFixed(2),
+            amount_money: (amountCents / 100).toFixed(2),
             payment_for: paymentFor.trim(),
             send_email_notification: true,
           },
@@ -116,6 +124,26 @@ export default function AchTransferScreen({
     } finally {
       setSubmitting(false);
     }
+  });
+
+  const openReview = withOfflineCheck(() => {
+    if (blockingReason || amountCents === null) return;
+    setReview({
+      title: "Review ACH transfer",
+      amount: reviewAmount(amountCents),
+      recipient: recipientName.trim(),
+      accountNumber,
+      rows: [
+        { label: "Routing number", value: routingNumber },
+        { label: "Bank", value: bankName.trim() },
+        { label: "Recipient email", value: recipientEmail.trim() },
+        { label: "From", value: organization.name },
+        { label: "For", value: paymentFor.trim() },
+      ],
+      note: "ACH transfers are irreversible and can't be canceled. If these details are wrong, the money will permanently leave your account.",
+      irreversible: true,
+      confirmLabel: "Send transfer",
+    });
   });
 
   return (
@@ -216,17 +244,27 @@ export default function AchTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          onPress={handleSubmit}
+          icon="view-forward"
+          onPress={openReview}
         >
-          Send transfer
+          Review transfer
         </TransferSubmitButton>
 
         <FooterNote>
           {blockingReason && hasInput
             ? blockingReason
-            : "Your transfer will be reviewed on the next business day."}
+            : "HCB reviews transfers on the next business day, but can't catch every mistake."}
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleSubmit();
+        }}
+      />
     </>
   );
 }

@@ -26,7 +26,7 @@ export default function CopyableRow({
         {label}
       </Text>
       <View style={{ flex: 1, alignItems: "flex-end", paddingLeft: 16 }}>
-        <TouchableOpacity onPress={onCopy}>
+        <TouchableOpacity accessibilityRole="button" onPress={onCopy}>
           <Text
             style={{
               textAlign: "right",
