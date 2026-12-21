@@ -106,6 +106,7 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
         activating={isCreatingCard}
       />
       <TouchableHighlight
+        accessibilityRole="button"
         style={[
           {
             backgroundColor: themeColors.card,

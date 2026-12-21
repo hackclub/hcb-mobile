@@ -224,24 +224,27 @@ function ExpenseReceiptsSection({
         contentContainerStyle={{ gap: 8 }}
       >
         {receiptList.map((receipt, i) => (
-          <Pressable
-            key={receipt.id}
-            onPress={() => onOpenViewer(receiptList, i)}
-            onLongPress={
-              isDraft ? () => handleDeleteReceipt(receipt) : undefined
-            }
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <Image
-              source={{ uri: receipt.preview_url }}
-              style={{
-                width: 72,
-                height: 72,
-                borderRadius: 10,
-                backgroundColor: palette.muted + "30",
-              }}
-              contentFit="cover"
-            />
+          <View key={receipt.id}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`View receipt ${i + 1} of ${receiptList.length}`}
+              onPress={() => onOpenViewer(receiptList, i)}
+              onLongPress={
+                isDraft ? () => handleDeleteReceipt(receipt) : undefined
+              }
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+            >
+              <Image
+                source={{ uri: receipt.preview_url }}
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: 10,
+                  backgroundColor: palette.muted + "30",
+                }}
+                contentFit="cover"
+              />
+            </Pressable>
             {isDraft && (
               <Pressable
                 onPress={() => handleDeleteReceipt(receipt)}
@@ -256,16 +259,19 @@ function ExpenseReceiptsSection({
                   alignItems: "center",
                   justifyContent: "center",
                 }}
-                hitSlop={6}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete receipt ${i + 1}`}
               >
                 <Ionicons name="close" size={12} color="#fff" />
               </Pressable>
             )}
-          </Pressable>
+          </View>
         ))}
 
         {isDraft && (
           <Pressable
+            accessibilityRole="button"
             onPress={handleAddReceipt}
             disabled={uploading}
             style={({ pressed }) => ({
@@ -303,6 +309,7 @@ function ExpenseReceiptsSection({
 function DeleteAction({ onDelete }: { onDelete: () => void }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onDelete}
       style={{
         backgroundColor: "#ec3750",
@@ -334,7 +341,7 @@ function ExpenseRow({
   const { colors: themeColors } = useTheme();
   const swipeableRef = useRef<ComponentRef<typeof ReanimatedSwipeable>>(null);
   const expenseColor =
-    expense.status === "approved" ? "#33a854" : palette.muted;
+    expense.status === "approved" ? palette.success : palette.muted;
 
   const handleDelete = () => {
     Alert.alert("Delete expense?", expense.memo ?? "This expense", [
@@ -478,6 +485,7 @@ export default function ReportDetailPage() {
       headerRight: () => (
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Pressable
+            accessibilityRole="button"
             onPress={handleOpenSettings}
             style={({ pressed }) => ({
               padding: 8,
@@ -493,6 +501,7 @@ export default function ReportDetailPage() {
           </Pressable>
           {isDraft && (
             <Pressable
+              accessibilityRole="button"
               onPress={handleDeleteReport}
               style={({ pressed }) => ({
                 padding: 8,
@@ -678,6 +687,9 @@ export default function ReportDetailPage() {
         <View style={{ gap: 8 }}>
           <Badge color={statusColor}>{reportStatusText(report.status)}</Badge>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
             style={{
               color: themeColors.text,
               fontSize: 32,
@@ -956,6 +968,7 @@ export default function ReportDetailPage() {
                   }}
                 >
                   <Pressable
+                    accessibilityRole="button"
                     onPress={handleDeleteViewedReceipt}
                     style={({ pressed }) => ({
                       flexDirection: "row",

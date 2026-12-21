@@ -154,6 +154,7 @@ export default function TransfersPage() {
       >
         {options.map((option) => (
           <Pressable
+            accessibilityRole="button"
             key={option.id}
             onPress={() => {
               Haptics.selectionAsync();
@@ -220,6 +221,7 @@ export default function TransfersPage() {
       </View>
 
       <Pressable
+        accessibilityRole="button"
         onPress={() =>
           showAlert(
             "Which method should I use?",

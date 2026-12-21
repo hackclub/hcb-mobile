@@ -177,6 +177,8 @@ export default function Page() {
         <View style={{ gap: 12 }}>
           {iconList.map(({ key, value }) => (
             <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ selected: currentIcon === key }}
               key={key}
               style={{
                 backgroundColor: colors.card,

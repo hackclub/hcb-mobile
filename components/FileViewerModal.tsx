@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
 import { Text } from "@/components/Text";
-import { palette } from "@/styles/theme";
+import { palette, readableTextColor } from "@/styles/theme";
 
 const IMAGE_EXTENSION = /\.(jpeg|jpg|png|gif|webp|bmp|tiff|heic|heif)$/i;
 
@@ -83,7 +83,12 @@ export default function FileViewerModal({
             paddingVertical: 15,
           }}
         >
-          <TouchableOpacity onPress={onRequestClose}>
+          <TouchableOpacity
+            onPress={onRequestClose}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
             <Ionicons name="close" size={28} color="white" />
           </TouchableOpacity>
 
@@ -124,7 +129,8 @@ export default function FileViewerModal({
               <Text
                 style={{
                   marginTop: 10,
-                  color: palette.muted,
+                  // This overlay is white in both themes.
+                  color: readableTextColor(palette.muted, false),
                   fontSize: 16,
                 }}
               >

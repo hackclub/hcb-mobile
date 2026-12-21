@@ -40,6 +40,7 @@ export function SubOrganizationRow({
         />
       )}
       <Pressable
+        accessibilityRole="button"
         onPress={() =>
           router.push({
             pathname: "/(events)/[id]",

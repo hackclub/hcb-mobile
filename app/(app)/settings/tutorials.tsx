@@ -28,6 +28,7 @@ export default function Page() {
       <Stack.Screen options={{ headerLargeTitle: true, title: "Tutorials" }} />
       <View style={{ width: "100%" }}>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={handleTapToPayEducation}
           style={{
             backgroundColor: colors.card,

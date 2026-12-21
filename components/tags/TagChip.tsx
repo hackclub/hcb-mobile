@@ -2,6 +2,8 @@ import { View } from "react-native";
 
 import { Text } from "@/components/Text";
 import { TagColor } from "@/lib/types/Tag";
+import { useIsDark } from "@/lib/useColorScheme";
+import { readableTextColor } from "@/styles/theme";
 
 export const TAG_COLORS: Record<TagColor, string> = {
   muted: "#8492a6",
@@ -29,10 +31,11 @@ export default function TagChip({
   small = false,
   active = false,
 }: TagChipProps) {
+  const isDark = useIsDark();
   const hex = resolveTagColor(tag.color);
   const bg = active ? hex : hex + "26"; // solid when active, ~15% opacity otherwise
   const border = active ? hex : hex + "4D";
-  const textColor = active ? "#fff" : hex;
+  const textColor = active ? "#fff" : readableTextColor(hex, isDark);
   const dotColor = active ? "rgba(255,255,255,0.8)" : hex;
 
   return (

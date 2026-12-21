@@ -130,7 +130,9 @@ export default function TagsPage() {
                 <Pressable
                   onPress={() => handleDelete(tag)}
                   disabled={deletingId === tag.id}
-                  hitSlop={8}
+                  hitSlop={13}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete tag ${tag.label}`}
                   style={({ pressed }) => ({
                     opacity: pressed || deletingId === tag.id ? 0.4 : 1,
                   })}

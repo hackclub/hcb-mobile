@@ -1,6 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
-import { router, Stack } from "expo-router";
-import { Pressable } from "react-native";
+import { Stack } from "expo-router";
+
+import HeaderCloseButton from "@/components/HeaderCloseButton";
 
 export default function Layout() {
   return (
@@ -34,11 +34,7 @@ export default function Layout() {
           sheetAllowedDetents: [0.75, 1.0],
           sheetGrabberVisible: true,
           sheetCornerRadius: 20,
-          headerRight: () => (
-            <Pressable onPress={() => router.back()} hitSlop={8}>
-              <Ionicons name="close" size={28} color="#8e8e93" />
-            </Pressable>
-          ),
+          headerRight: () => <HeaderCloseButton />,
         }}
       />
       <Stack.Screen
@@ -58,11 +54,7 @@ export default function Layout() {
           sheetAllowedDetents: [0.75, 1.0],
           sheetGrabberVisible: true,
           sheetCornerRadius: 20,
-          headerRight: () => (
-            <Pressable onPress={() => router.back()} hitSlop={8}>
-              <Ionicons name="close" size={28} color="#8e8e93" />
-            </Pressable>
-          ),
+          headerRight: () => <HeaderCloseButton />,
         }}
       />
     </Stack>

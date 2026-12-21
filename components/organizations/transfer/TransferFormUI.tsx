@@ -156,6 +156,7 @@ export function SelectField({
         <Text style={styles.description}>{description}</Text>
       ) : null}
       <Pressable
+        accessibilityRole="button"
         onPress={onPress}
         style={({ pressed }) => ({
           flexDirection: "row",
@@ -261,6 +262,7 @@ export function AttachField({
           ) : null}
         </View>
         <Pressable
+          accessibilityRole="button"
           onPress={onPress}
           style={({ pressed }) => ({
             flexDirection: "row",
@@ -308,7 +310,12 @@ export function AttachField({
           >
             {fileName}
           </Text>
-          <Pressable onPress={onClear} hitSlop={8}>
+          <Pressable
+            onPress={onClear}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Remove file"
+          >
             <Ionicons name="close-circle" size={20} color={palette.muted} />
           </Pressable>
         </View>

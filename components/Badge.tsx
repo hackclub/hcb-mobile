@@ -3,7 +3,8 @@ import { PropsWithChildren } from "react";
 import { View, ViewStyle } from "react-native";
 
 import { Text } from "@/components/Text";
-import { palette } from "@/styles/theme";
+import { useIsDark } from "@/lib/useColorScheme";
+import { palette, readableTextColor } from "@/styles/theme";
 
 type Props = PropsWithChildren<
   {
@@ -22,6 +23,8 @@ export default function Badge({
   accessibilityLabel,
   accessibilityRole = "text",
 }: Props) {
+  const textColor = readableTextColor(color, useIsDark());
+
   return (
     <View
       style={{
@@ -37,15 +40,12 @@ export default function Badge({
       }}
       accessible={true}
       accessibilityRole={accessibilityRole}
-      accessibilityLabel={
-        accessibilityLabel ||
-        (typeof children === "string" ? children : "Badge")
-      }
+      accessibilityLabel={accessibilityLabel}
     >
-      {icon && <Ionicons name={icon} color={color} size={16} />}
+      {icon && <Ionicons name={icon} color={textColor} size={16} />}
       <Text
         style={{
-          color,
+          color: textColor,
           fontSize: 12,
           fontWeight: "500",
           letterSpacing: 0.1,
