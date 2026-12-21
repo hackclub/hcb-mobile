@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { ObserveInteractiveMarker } from "expo-observe";
 import { router } from "expo-router";
 import { useFocusEffect, useTheme } from "expo-router/react-navigation";
-import { useShareIntentContext } from "expo-share-intent";
 import * as WebBrowser from "expo-web-browser";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, RefreshControl, View } from "react-native";
@@ -25,7 +24,6 @@ import useReorderedOrgs from "@/lib/organization/useReorderedOrgs";
 import GrantCard from "@/lib/types/GrantCard";
 import Invitation from "@/lib/types/Invitation";
 import Organization from "@/lib/types/Organization";
-import ITransaction from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
@@ -76,19 +74,7 @@ const EventItem = memo(
 EventItem.displayName = "EventItem";
 
 export default function App() {
-  const { hasShareIntent, shareIntent, resetShareIntent } =
-    useShareIntentContext();
-
-  const {
-    data: missingReceiptData,
-    error: missingReceiptError,
-    mutate: refetchMissingReceipts,
-  } = useOfflineSWR<{
-    data: (ITransaction & { organization: Organization })[];
-  }>(hasShareIntent ? "user/transactions/missing_receipt" : null);
-
   const [refreshEnabled, setRefreshEnabled] = useState(true);
-  const [shareIntentProcessed, setShareIntentProcessed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const handleDragStart = useCallback(() => {
@@ -108,73 +94,6 @@ export default function App() {
       runOnJS(setRefreshEnabled)(true);
     }
   }, []);
-
-  useEffect(() => {
-    if (hasShareIntent && shareIntent && !shareIntentProcessed) {
-      const imageUrls =
-        (shareIntent as { files?: Array<{ path: string }> }).files?.map(
-          (file) => file.path,
-        ) || [];
-
-      if (imageUrls.length > 0) {
-        // If we have missing receipt data, show the modal with transactions
-        if (missingReceiptData?.data && missingReceiptData.data.length > 0) {
-          router.navigate({
-            pathname: "/share-intent",
-            params: {
-              images: JSON.stringify(imageUrls),
-              missingTransactions: JSON.stringify(missingReceiptData.data),
-            },
-          });
-          setShareIntentProcessed(true);
-          resetShareIntent();
-        } else if (!missingReceiptError && !missingReceiptData) {
-          // Wait for data to load before navigating
-        } else {
-          if (missingReceiptError) {
-            console.error(
-              "Error fetching missing receipts, retrying",
-              missingReceiptError,
-              { context: { action: "missing_receipts_fetch" } },
-            );
-            refetchMissingReceipts();
-          } else {
-            router.navigate({
-              pathname: "/share-intent",
-              params: {
-                images: JSON.stringify(imageUrls),
-                missingTransactions: JSON.stringify([]),
-              },
-            });
-            setShareIntentProcessed(true);
-            resetShareIntent();
-          }
-        }
-      }
-    }
-  }, [
-    hasShareIntent,
-    shareIntent,
-    missingReceiptData,
-    missingReceiptError,
-    resetShareIntent,
-    shareIntentProcessed,
-    refetchMissingReceipts,
-  ]);
-
-  useEffect(() => {
-    if (hasShareIntent) {
-      setShareIntentProcessed(false);
-    }
-  }, [hasShareIntent]);
-
-  useEffect(() => {
-    return () => {
-      if (hasShareIntent) {
-        resetShareIntent();
-      }
-    };
-  }, [hasShareIntent, resetShareIntent]);
 
   const {
     data: organizations,

@@ -11,7 +11,6 @@ import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { Dispatch, SetStateAction, useEffect, useRef, useState } from "react";
 import {
-  Button as NativeButton,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -25,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const ExpoTtpEdu = Platform.OS === "ios" ? require("expo-ttp-edu") : null;
 
 import Button from "@/components/Button";
+import HeaderTextButton from "@/components/HeaderTextButton";
 import {
   FooterNote,
   FormField,
@@ -47,14 +47,18 @@ import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { useStripeTerminalInit } from "@/lib/useStripeTerminalInit";
 import { cardBorderColor, palette, radii } from "@/styles/theme";
 import {
+  AmountKey,
+  amountToNumber,
+  MAX_DONATION_AMOUNT,
+  pressAmountKey,
+} from "@/utils/amountEntry";
+import {
   centsToAmountEntry,
   DonationPrefill,
   parseDonationPrefill,
 } from "@/utils/donationLink";
 import { renderMoney } from "@/utils/format";
 import { selectionAsync } from "@/utils/haptics";
-
-const MAX_DONATION_AMOUNT = 9999.99;
 
 // Comfortably longer than the 10s `waitForReader` poll below, so a slow-but-
 // working discovery still succeeds and only a genuinely wedged SDK trips this.
@@ -68,11 +72,6 @@ function sanitizePrefill(prefill: DonationPrefill): DonationPrefill {
     return { ...prefill, amountCents: undefined };
   }
   return prefill;
-}
-
-function amountToNumber(formatted: string): number {
-  const digits = formatted.replace(/\$/g, "");
-  return digits === "" ? 0 : parseFloat(digits);
 }
 
 // TODO: fetch the actual Stripe Terminal location from the organization's
@@ -111,6 +110,10 @@ export default function Page() {
     prefill.receivingGoods ?? false,
   );
 
+  // iOS doesn't re-measure text already on screen when the system text size
+  // changes, which clips it. Keying each step on the scale redraws it.
+  const { fontScale } = useWindowDimensions();
+
   const value = amountToNumber(amount);
 
   useEffect(() => {
@@ -129,9 +132,8 @@ export default function Page() {
                   />
                 </View>
               ) : (
-                <NativeButton
+                <HeaderTextButton
                   title="Back"
-                  color={colors.text}
                   onPress={() => setStep("amount")}
                 />
               )
@@ -248,11 +250,12 @@ export default function Page() {
   useEffect(() => {
     if (accessDenied) {
       showAlert(
-        "Access to location",
-        "To use the app, you need to allow the use of your device location.",
+        "Location access is off",
+        "Tap to Pay needs your location to accept donations. You can turn it on in Settings.",
         [
+          { text: "Not Now", style: "cancel" },
           {
-            text: "Activate",
+            text: "Open Settings",
             onPress: handleRequestLocation,
           },
         ],
@@ -649,10 +652,7 @@ export default function Page() {
   };
 
   const goToDetails = () => {
-    if (value <= 0) {
-      showAlert("Error creating donation", "Amount must be greater than 0.");
-      return;
-    }
+    if (value <= 0) return;
     setStep("details");
   };
 
@@ -681,7 +681,7 @@ export default function Page() {
 
   if (step === "amount") {
     return (
-      <View key="amount" style={{ flex: 1 }}>
+      <View key={`amount-${fontScale}`} style={{ flex: 1 }}>
         <AmountStep
           amount={amount}
           setAmount={setAmount}
@@ -694,7 +694,7 @@ export default function Page() {
   }
 
   return (
-    <View key="details" style={{ flex: 1 }}>
+    <View key={`details-${fontScale}`} style={{ flex: 1 }}>
       <DetailsStep
         amount={renderMoney(Math.round(value * 100))}
         organization={organization}
@@ -741,32 +741,17 @@ function AmountStep({
     setTimeout(() => setError(false), 200);
   };
 
-  const pressDigit = (digit: number) => {
-    if (
-      amountToNumber(amount + digit) > MAX_DONATION_AMOUNT ||
-      (amount === "$" && digit === 0) ||
-      amount[amount.length - 3] === "."
-    ) {
+  // Keys can be pressed again before React re-renders, so each press builds on
+  // the latest entry rather than the one from the last render.
+  const latestAmount = useRef(amount);
+  const pressKey = (key: AmountKey) => {
+    const next = pressAmountKey(latestAmount.current, key);
+    if (next === null) {
       flashError();
-    } else {
-      setAmount(amount + digit);
+      return;
     }
-  };
-
-  const pressDecimal = () => {
-    if (amount.includes(".") || amount === "$") {
-      flashError();
-    } else {
-      setAmount(amount + ".");
-    }
-  };
-
-  const pressBackspace = () => {
-    if (amount === "$") {
-      flashError();
-    } else {
-      setAmount(amount.slice(0, -1));
-    }
+    latestAmount.current = next;
+    setAmount(next);
   };
 
   return (
@@ -786,17 +771,14 @@ function AmountStep({
         compact={compact}
       />
 
-      <NumberPad
-        keySize={keySize}
-        onPressDigit={pressDigit}
-        onPressDecimal={pressDecimal}
-        onPressBackspace={pressBackspace}
-      />
+      <NumberPad keySize={keySize} onPressKey={pressKey} />
 
       <Button
         onPress={onContinue}
+        disabled={amountToNumber(amount) <= 0}
         style={{ width: "100%", paddingVertical: compact ? 13 : 16 }}
         fontSize={17}
+        maxFontSizeMultiplier={MAX_LABEL_SCALE}
       >
         Continue
       </Button>
@@ -842,11 +824,16 @@ function AmountDisplay({
         gap: 4,
       }}
     >
-      <Text style={{ color: palette.muted, fontSize: 13 }}>
+      <Text
+        maxFontSizeMultiplier={MAX_LABEL_SCALE}
+        style={{ color: palette.muted, fontSize: 13 }}
+      >
         Donation amount
       </Text>
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={MAX_DISPLAY_SCALE}
         style={{
           ...amountStyle,
           color: error ? palette.primary : colors.text,
@@ -864,7 +851,11 @@ function AmountDisplay({
         )}
       </Text>
       {organization ? (
-        <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 13 }}>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAX_LABEL_SCALE}
+          style={{ color: palette.muted, fontSize: 13 }}
+        >
           for {organization.name}
         </Text>
       ) : null}
@@ -873,39 +864,117 @@ function AmountDisplay({
 }
 
 const KEY_DIAMETER = 80;
+const MIN_KEY_DIAMETER = 44;
+const KEY_ROWS = 4;
+const MIN_KEY_ROW_GAP = 6;
+
+// The amount step can't scroll, so its text stops growing before it would push
+// the keypad under the Continue button. The amount and key labels are already
+// large, so they get less extra room than the small labels.
+const MAX_LABEL_SCALE = 1.6;
+const MAX_DISPLAY_SCALE = 1.2;
+
+const KEYPAD: AmountKey[][] = [
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9],
+  [".", 0, "backspace"],
+];
 
 function NumberPad({
-  keySize = KEY_DIAMETER,
-  onPressDigit,
-  onPressDecimal,
-  onPressBackspace,
+  keySize: preferredKeySize = KEY_DIAMETER,
+  onPressKey,
 }: {
   keySize?: number;
-  onPressDigit: (digit: number) => void;
-  onPressDecimal: () => void;
-  onPressBackspace: () => void;
+  onPressKey: (key: AmountKey) => void;
+}) {
+  // Shrink the keys when the space left over can't hold four full-size rows.
+  const [padHeight, setPadHeight] = useState<number | null>(null);
+  const keySize =
+    padHeight === null
+      ? preferredKeySize
+      : Math.max(
+          MIN_KEY_DIAMETER,
+          Math.min(
+            preferredKeySize,
+            Math.floor(padHeight / KEY_ROWS) - MIN_KEY_ROW_GAP,
+          ),
+        );
+
+  // The rows spread across whatever height is left between the amount card and
+  // the Continue button, so the pad never leaves a dead band above itself.
+  return (
+    <View
+      onLayout={(e) => setPadHeight(e.nativeEvent.layout.height)}
+      style={{
+        flex: 1,
+        width: "100%",
+        maxWidth: 330,
+        alignSelf: "center",
+        justifyContent: "space-evenly",
+      }}
+    >
+      {KEYPAD.map((row) => (
+        <View
+          key={row[0]}
+          style={{ flexDirection: "row", justifyContent: "space-between" }}
+        >
+          {row.map((key) => (
+            <NumberPadKey
+              key={key}
+              value={key}
+              size={keySize}
+              onPressKey={onPressKey}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// Keep this at module level. Defined inside NumberPad it would be a new
+// component on every render, so each press would replace all the keys and
+// cancel a touch already under way on the next one.
+function NumberPadKey({
+  value,
+  size,
+  onPressKey,
+}: {
+  value: AmountKey;
+  size: number;
+  onPressKey: (key: AmountKey) => void;
 }) {
   const { colors } = useTheme();
   const isDark = useIsDark();
 
-  const Key = ({
-    label,
-    icon,
-    onPress,
-  }: {
-    label?: string;
-    icon?: React.ComponentProps<typeof Ionicons>["name"];
-    onPress: () => void;
-  }) => (
+  const press = () => {
+    selectionAsync();
+    onPressKey(value);
+  };
+
+  return (
     <Pressable
-      onPress={() => {
-        selectionAsync();
-        onPress();
+      // Keys register on touch down, in the order they are touched. `onPress`
+      // follows one finger at a time, so it misses a key tapped before the
+      // previous finger has lifted.
+      onTouchStart={(e) => {
+        // Android reports every extra finger on the first finger's key.
+        if (Platform.OS === "android" && e.nativeEvent.touches.length > 1) {
+          return;
+        }
+        press();
       }}
+      // Screen readers and keyboards click without touching.
+      onPress={(e) => {
+        if (!e.nativeEvent.changedTouches) press();
+      }}
+      accessibilityRole="keyboardkey"
+      accessibilityLabel={value === "backspace" ? "Delete" : String(value)}
       style={({ pressed }) => ({
-        width: keySize,
-        height: keySize,
-        borderRadius: keySize / 2,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
         alignItems: "center",
         justifyContent: "center",
         borderWidth: 1,
@@ -917,56 +986,26 @@ function NumberPad({
           : colors.card,
       })}
     >
-      {icon ? (
-        <Ionicons name={icon} size={keySize * 0.32} color={palette.muted} />
+      {value === "backspace" ? (
+        <Ionicons
+          name="backspace-outline"
+          size={size * 0.32}
+          color={palette.muted}
+        />
       ) : (
         <Text
+          maxFontSizeMultiplier={MAX_DISPLAY_SCALE}
           style={{
             color: colors.text,
-            fontSize: keySize * 0.37,
+            fontSize: size * 0.37,
             textAlign: "center",
             fontFamily: "JetBrainsMono-Regular",
           }}
         >
-          {label}
+          {value}
         </Text>
       )}
     </Pressable>
-  );
-
-  // The rows spread across whatever height is left between the amount card and
-  // the Continue button, so the pad never leaves a dead band above itself.
-  return (
-    <View
-      style={{
-        flex: 1,
-        width: "100%",
-        maxWidth: 330,
-        alignSelf: "center",
-        justifyContent: "space-evenly",
-      }}
-    >
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Key label="1" onPress={() => onPressDigit(1)} />
-        <Key label="2" onPress={() => onPressDigit(2)} />
-        <Key label="3" onPress={() => onPressDigit(3)} />
-      </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Key label="4" onPress={() => onPressDigit(4)} />
-        <Key label="5" onPress={() => onPressDigit(5)} />
-        <Key label="6" onPress={() => onPressDigit(6)} />
-      </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Key label="7" onPress={() => onPressDigit(7)} />
-        <Key label="8" onPress={() => onPressDigit(8)} />
-        <Key label="9" onPress={() => onPressDigit(9)} />
-      </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Key label="." onPress={onPressDecimal} />
-        <Key label="0" onPress={() => onPressDigit(0)} />
-        <Key icon="backspace-outline" onPress={onPressBackspace} />
-      </View>
-    </View>
   );
 }
 

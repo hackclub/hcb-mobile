@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Href, router } from "expo-router";
 
 /**
  * Prevents duplicate screens from stacking up when a button is tapped multiple
@@ -17,6 +17,19 @@ const GUARD_WINDOW_MS = 800;
 let lastNavAt = 0;
 
 let installed = false;
+
+// Bound before the patch below, so it always reaches the real `navigate`.
+const unguardedNavigate = router.navigate.bind(router);
+
+/**
+ * For navigations the app starts itself, such as opening files shared from
+ * another app. They are never a double-tap, and nothing would retry them if
+ * they were swallowed.
+ */
+export function navigateUnguarded(href: Href) {
+  lastNavAt = Date.now();
+  unguardedNavigate(href);
+}
 
 export function installNavigationGuard() {
   if (installed) return;

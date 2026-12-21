@@ -134,6 +134,12 @@ export default function useTransactions(
     await mutate();
   }, [setSize, mutate]);
 
+  // Refetches every loaded page without dropping any, so the list keeps its
+  // length and scroll position.
+  const revalidate = useCallback(async () => {
+    await mutate();
+  }, [mutate]);
+
   return useMemo(
     () => ({
       transactions,
@@ -143,6 +149,7 @@ export default function useTransactions(
       error,
       loadMore,
       mutate: refresh,
+      revalidate,
     }),
     [
       transactions,
@@ -152,6 +159,7 @@ export default function useTransactions(
       error,
       loadMore,
       refresh,
+      revalidate,
     ],
   );
 }

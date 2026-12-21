@@ -58,7 +58,9 @@ export default function Page() {
   const [, setExpandedOrganizations] = useState<
     Record<string, OrganizationExpanded>
   >({});
-  const { data: cardDesigns } = useOfflineSWR<CardDesign[]>(
+  const { data: cardDesigns, isLoading: designsLoading } = useOfflineSWR<
+    CardDesign[]
+  >(
     organizationId
       ? `cards/card_designs?event_id=${organizationId}`
       : `cards/card_designs`,
@@ -149,7 +151,7 @@ export default function Page() {
       addressLine2,
       zipCode,
       stateProvince,
-      cardDesign?.id || "",
+      cardDesign?.id ?? null,
       hcb,
       user,
       setIsLoading,
@@ -431,7 +433,8 @@ export default function Page() {
                 gap: 12,
               }}
             >
-              {cardDesigns?.map((design) => {
+              {/* While loading, cardDesigns still holds the previous organization's. */}
+              {(designsLoading ? undefined : cardDesigns)?.map((design) => {
                 const isSelected = cardDesign?.id === design.id;
                 return (
                   <TouchableOpacity

@@ -22,6 +22,7 @@ import * as TaskManager from "expo-task-manager";
 import * as Updates from "expo-updates";
 import React, { createContext, useContext, useEffect } from "react";
 import {
+  AppState,
   ColorSchemeName,
   Pressable,
   Text,
@@ -69,7 +70,11 @@ export const setupBackgroundUpdates = async () => {
       const update = await Updates.checkForUpdateAsync();
       if (update.isAvailable) {
         await Updates.fetchUpdateAsync();
-        await Updates.reloadAsync();
+        // If the user opened the app meanwhile, don't restart it under them;
+        // the update applies on the next launch.
+        if (AppState.currentState === "background") {
+          await Updates.reloadAsync();
+        }
       }
     } catch (error) {
       log.warn("Background update check failed", {
