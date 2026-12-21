@@ -364,7 +364,7 @@ export const handleCreateCard = async (
   addressLine2: string,
   zipCode: string,
   stateProvince: string,
-  cardDesignId: string,
+  cardDesignId: number | null,
   hcb: KyInstance,
   user: User,
   setIsLoading: (isLoading: boolean) => void,
@@ -397,7 +397,8 @@ export const handleCreateCard = async (
             shipping_address_postal_code: zipCode,
             shipping_address_state: stateProvince,
             shipping_address_country: "US",
-            card_personalization_design_id: null,
+            // HCB uses its default design when this is null.
+            card_personalization_design_id: cardDesignId,
           }),
         },
       },
