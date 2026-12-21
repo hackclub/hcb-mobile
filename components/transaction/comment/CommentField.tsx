@@ -140,6 +140,8 @@ export default function CommentField({
 
       {(user?.admin || user?.auditor) && (
         <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: adminOnly }}
           onPress={() => setAdminOnly(!adminOnly)}
           style={{
             flexDirection: "row",
@@ -174,6 +176,7 @@ export default function CommentField({
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable
+          accessibilityRole="button"
           style={({ pressed }) => ({
             borderWidth: 1,
             borderColor: palette.info,

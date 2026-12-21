@@ -26,7 +26,12 @@ export function Navbar({
         paddingHorizontal: 10,
       }}
     >
-      <Pressable onPress={() => router.back()} style={{ padding: 16 }}>
+      <Pressable
+        onPress={() => router.back()}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        style={{ padding: 16 }}
+      >
         <Ionicons name="chevron-back" size={24} color={colors.text} />
       </Pressable>
       <Text

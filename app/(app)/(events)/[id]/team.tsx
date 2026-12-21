@@ -111,6 +111,8 @@ function MemberCard({
         {canRemove && (
           <Pressable
             onPress={() => onRemove(position)}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${user.name}`}
             hitSlop={8}
             style={({ pressed }) => ({
               width: 30,
@@ -204,6 +206,8 @@ function InvitationCard({
         </View>
         <Pressable
           onPress={() => onCancel(invite.id)}
+          accessibilityRole="button"
+          accessibilityLabel={`Cancel invitation for ${invite.invitee.name || invite.invitee.email}`}
           hitSlop={8}
           style={({ pressed }) => ({
             width: 30,
@@ -518,7 +522,12 @@ export default function Page() {
                   }}
                 />
                 {search.length > 0 && (
-                  <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                  <Pressable
+                    onPress={() => setSearch("")}
+                    hitSlop={13}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                  >
                     <Ionicons
                       name="close-circle"
                       size={18}
@@ -531,6 +540,8 @@ export default function Page() {
               <View style={{ flexDirection: "row", gap: 6 }}>
                 {TABS.map((tab) => (
                   <Pressable
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: activeTab === tab.key }}
                     key={tab.key}
                     onPress={() => setActiveTab(tab.key)}
                     style={({ pressed }) => ({

@@ -324,6 +324,8 @@ export default function SettingsPage() {
           >
             {themeOptions.map((opt, idx) => (
               <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ selected: theme === opt.key }}
                 key={opt.key}
                 style={[
                   {
@@ -452,6 +454,7 @@ export default function SettingsPage() {
           {supportsAlternateIcons && Platform.OS != "android" && (
             <>
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -486,6 +489,7 @@ export default function SettingsPage() {
           )}
 
           <Pressable
+            accessibilityRole="button"
             style={{ flexDirection: "row", alignItems: "center", padding: 18 }}
             onPress={() => router.push("/settings/deep-linking")}
           >
@@ -516,6 +520,7 @@ export default function SettingsPage() {
                 }}
               />
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -569,6 +574,7 @@ export default function SettingsPage() {
           }}
         >
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -627,6 +633,7 @@ export default function SettingsPage() {
             }}
           />
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -659,6 +666,7 @@ export default function SettingsPage() {
                 }}
               />
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -724,6 +732,7 @@ export default function SettingsPage() {
           }}
         >
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -756,6 +765,7 @@ export default function SettingsPage() {
             }}
           />
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",

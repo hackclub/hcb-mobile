@@ -48,6 +48,7 @@ function ImagePickerZone({
         {label}
       </Text>
       <Pressable
+        accessibilityRole="button"
         onPress={onPick}
         style={({ pressed }) => ({
           height: 120,

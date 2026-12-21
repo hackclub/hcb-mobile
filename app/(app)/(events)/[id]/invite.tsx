@@ -53,6 +53,8 @@ function RoleToggle({
     >
       {ROLES.map((r) => (
         <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected: value === r }}
           key={r}
           onPress={() => onChange(r)}
           style={{

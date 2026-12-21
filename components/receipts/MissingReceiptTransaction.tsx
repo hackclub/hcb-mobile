@@ -49,12 +49,7 @@ function MissingReceiptTransaction({
   });
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={() => {
-        Haptics.selectionAsync();
-        onPress(transaction);
-      }}
+    <View
       style={{
         backgroundColor: themeColors.card,
         borderRadius: 8,
@@ -66,10 +61,20 @@ function MissingReceiptTransaction({
         style={{
           flexDirection: "row",
           alignItems: "center",
-          padding: 16,
+          paddingRight: 12,
         }}
       >
-        <View style={{ flex: 1 }}>
+        {/* A sibling of the buttons, not their parent: screen readers treat a
+            touchable as one element and can't reach buttons nested in it. */}
+        <TouchableOpacity
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          onPress={() => {
+            Haptics.selectionAsync();
+            onPress(transaction);
+          }}
+          style={{ flex: 1, padding: 16, paddingRight: 12 }}
+        >
           <Text
             style={{
               color: themeColors.text,
@@ -102,21 +107,24 @@ function MissingReceiptTransaction({
               {deadline.label}
             </Text>
           )}
-        </View>
+        </TouchableOpacity>
 
-        <View style={{ flexDirection: "row", gap: 12, marginLeft: 16 }}>
+        <View style={{ flexDirection: "row", gap: 8 }}>
           <TouchableOpacity
             ref={uploadButtonRef}
+            hitSlop={2}
+            accessibilityRole="button"
+            accessibilityLabel={`Upload receipt for ${transaction.memo}`}
+            accessibilityState={{ busy: loading }}
             style={{
-              backgroundColor: p.sky["500"],
-              borderRadius: 20,
-              width: 36,
-              height: 36,
+              backgroundColor: p.sky["600"],
+              borderRadius: 22,
+              width: 44,
+              height: 44,
               alignItems: "center",
               justifyContent: "center",
             }}
-            onPress={(e) => {
-              e.stopPropagation();
+            onPress={() => {
               Haptics.selectionAsync();
               handleActionSheet(uploadButtonRef);
             }}
@@ -132,14 +140,16 @@ function MissingReceiptTransaction({
           <TouchableOpacity
             style={{
               backgroundColor: p.rose["500"],
-              borderRadius: 20,
-              width: 36,
-              height: 36,
+              borderRadius: 22,
+              width: 44,
+              height: 44,
               alignItems: "center",
               justifyContent: "center",
             }}
-            onPress={(e) => {
-              e.stopPropagation();
+            hitSlop={2}
+            accessibilityRole="button"
+            accessibilityLabel={`Choose a receipt from your bin for ${transaction.memo}`}
+            onPress={() => {
               Haptics.selectionAsync();
               onSelect(transaction);
             }}
@@ -149,7 +159,7 @@ function MissingReceiptTransaction({
           </TouchableOpacity>
         </View>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 }
 

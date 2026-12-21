@@ -326,6 +326,8 @@ function ReceiptSelection() {
         <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
           <TouchableOpacity
             onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
             style={{
               marginRight: 16,
               padding: 8,
@@ -373,6 +375,7 @@ function ReceiptSelection() {
         </Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={selectAllReceipts}
             style={{
               backgroundColor: palette.info,
@@ -386,6 +389,7 @@ function ReceiptSelection() {
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={clearSelection}
             style={{
               backgroundColor: palette.muted,
@@ -417,6 +421,8 @@ function ReceiptSelection() {
 
             return (
               <TouchableOpacity
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isSelected }}
                 key={receipt.id}
                 onPress={() => toggleReceiptSelection(receipt.id)}
                 disabled={isUploading || isDeleting}

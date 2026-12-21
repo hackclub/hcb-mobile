@@ -159,6 +159,8 @@ export default function CardPage() {
             <ShareHeaderButton url={shareUrl.card(id)} />
             <TouchableOpacity
               onPress={() => setShowWalletModal(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Add to wallet"
               style={{ padding: 8 }}
             >
               <Ionicons
