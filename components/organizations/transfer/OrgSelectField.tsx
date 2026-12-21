@@ -71,6 +71,7 @@ export function OrgSelectField({
       ) : null}
 
       <Pressable
+        accessibilityRole="button"
         onPress={onPress}
         style={({ pressed }) => ({
           flexDirection: "row",

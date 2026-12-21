@@ -35,6 +35,7 @@ export default function ExpensePayoutTransaction({
             label: "Associated Report",
             value: (
               <TouchableHighlight
+                accessibilityRole="button"
                 onPress={() =>
                   Linking.openURL(
                     `https://hcb.hackclub.com/reimbursement_reports/${expense_payout.report_id.replace("rmr_", "")}`,

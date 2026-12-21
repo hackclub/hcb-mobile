@@ -236,6 +236,7 @@ export function ErrorBoundary({
         {error.message || "The app hit an unexpected error."}
       </Text>
       <Pressable
+        accessibilityRole="button"
         onPress={retry}
         style={{
           width: "100%",
@@ -251,6 +252,7 @@ export function ErrorBoundary({
         </Text>
       </Pressable>
       <Pressable
+        accessibilityRole="button"
         onPress={() => openOnWebsite("/")}
         style={{
           width: "100%",

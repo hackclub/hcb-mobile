@@ -311,6 +311,7 @@ export default function EditReportPage() {
           <View>
             <Text style={labelStyle}>Assigned reviewer</Text>
             <Pressable
+              accessibilityRole="button"
               onPress={handlePickReviewer}
               style={({ pressed }) => ({
                 ...cardStyle,
@@ -401,6 +402,7 @@ export default function EditReportPage() {
           <View>
             <Text style={labelStyle}>Organization</Text>
             <Pressable
+              accessibilityRole="button"
               onPress={handlePickOrg}
               disabled={!userOrgs?.length}
               style={({ pressed }) => ({

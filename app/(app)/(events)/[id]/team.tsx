@@ -507,6 +507,8 @@ export default function Page() {
               <View style={{ flexDirection: "row", gap: 6 }}>
                 {TABS.map((tab) => (
                   <Pressable
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: activeTab === tab.key }}
                     key={tab.key}
                     onPress={() => setActiveTab(tab.key)}
                     style={({ pressed }) => ({

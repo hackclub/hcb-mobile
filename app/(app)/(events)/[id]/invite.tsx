@@ -39,6 +39,8 @@ function RoleToggle({
     >
       {(["member", "manager"] as const).map((r) => (
         <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected: value === r }}
           key={r}
           onPress={() => onChange(r)}
           style={{

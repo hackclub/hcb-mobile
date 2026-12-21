@@ -72,6 +72,9 @@ function StatCard({
         Total
       </Text>
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
         style={{ color: themeColors.text, fontSize: 28, fontWeight: "700" }}
       >
         {loading && totalCents === undefined
@@ -96,6 +99,7 @@ function DonationRow({
   return (
     <View style={{ paddingHorizontal: 20 }}>
       <Pressable
+        accessibilityRole="button"
         onPress={() =>
           router.push({
             pathname: "/(events)/[id]/donations/[donationId]",
@@ -342,6 +346,8 @@ export default function DonationsPage() {
             const active = filters.status === f.value;
             return (
               <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 key={f.label}
                 onPress={() => setFilters({ status: f.value })}
                 style={({ pressed }) => ({

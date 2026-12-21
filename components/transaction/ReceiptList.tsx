@@ -296,6 +296,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
         />
 
         <Pressable
+          accessibilityRole="button"
           ref={addReceiptButtonRef}
           onPress={() => handleActionSheet(addReceiptButtonRef)}
           disabled={!actionSheetIsOnline}
@@ -332,6 +333,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
       {missingReceipt && !lostReceipt && (
         <Pressable
+          accessibilityRole="button"
           onPress={handleMarkLostReceipt}
           disabled={isMarkingLostReceipt || !isOnline}
           style={({ pressed }) => ({

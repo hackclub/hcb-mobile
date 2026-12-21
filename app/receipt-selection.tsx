@@ -367,6 +367,7 @@ function ReceiptSelection() {
         </Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={selectAllReceipts}
             style={{
               backgroundColor: palette.info,
@@ -380,6 +381,7 @@ function ReceiptSelection() {
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={clearSelection}
             style={{
               backgroundColor: palette.muted,
@@ -411,6 +413,8 @@ function ReceiptSelection() {
 
             return (
               <TouchableOpacity
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isSelected }}
                 key={receipt.id}
                 onPress={() => toggleReceiptSelection(receipt.id)}
                 disabled={isUploading || isDeleting}

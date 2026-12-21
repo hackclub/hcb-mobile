@@ -199,6 +199,8 @@ export default function Page() {
           }}
         >
           <TouchableOpacity
+            accessibilityRole="radio"
+            accessibilityState={{ selected: cardType === "virtual" }}
             style={{
               backgroundColor: isDark ? "#2A424E" : "#E7F2F9",
               borderRadius: 8,
@@ -242,6 +244,8 @@ export default function Page() {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="radio"
+            accessibilityState={{ selected: cardType === "plastic" }}
             style={{
               backgroundColor: isDark ? "#2A424E" : "#E7F2F9",
               borderRadius: 8,
@@ -435,6 +439,8 @@ export default function Page() {
                 const isSelected = cardDesign?.id === design.id;
                 return (
                   <TouchableOpacity
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected }}
                     key={design.id}
                     style={{
                       backgroundColor: design.unlisted

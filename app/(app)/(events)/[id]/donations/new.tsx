@@ -1023,7 +1023,7 @@ function DetailsStep({
             {organization ? (
               <ReadOnlyField label="To" value={organization.name} />
             ) : null}
-            <Pressable onPress={onEditAmount}>
+            <Pressable accessibilityRole="button" onPress={onEditAmount}>
               <ReadOnlyField label="Amount" value={amount} secondary="Edit" />
             </Pressable>
           </FormSection>

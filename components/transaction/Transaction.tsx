@@ -2,7 +2,7 @@ import Icon from "@thedev132/hackclub-icons-rn";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "expo-router/react-navigation";
 import { memo } from "react";
-import { StyleSheet, View, ViewProps } from "react-native";
+import { StyleSheet, useWindowDimensions, View, ViewProps } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { match } from "ts-pattern";
 
@@ -79,6 +79,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     flex: 1,
   },
+  // With large system text, the name moves to its own line instead of being
+  // squeezed between the badges and the amount.
+  largeTextRow: {
+    flexWrap: "wrap",
+    rowGap: 4,
+  },
+  largeTextMemo: {
+    minWidth: "50%",
+  },
+  largeTextAmount: {
+    marginLeft: "auto",
+  },
   missingReceiptBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -119,6 +131,7 @@ function Transaction({
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
+  const largeText = useWindowDimensions().fontScale >= 1.4;
 
   const networkId =
     transaction.code === TransactionType.StripeCard
@@ -164,6 +177,7 @@ function Transaction({
       style={StyleSheet.compose(
         [
           styles.row,
+          largeText && styles.largeTextRow,
           {
             backgroundColor,
             borderTopLeftRadius: top ? 8 : 0,
@@ -246,7 +260,14 @@ function Transaction({
             </Text>
           </View>
         )}
-      <Text numberOfLines={1} style={[styles.memoText, { color: textColor }]}>
+      <Text
+        numberOfLines={largeText ? 3 : 1}
+        style={[
+          styles.memoText,
+          largeText && styles.largeTextMemo,
+          { color: textColor },
+        ]}
+      >
         {match(transaction)
           .with(
             { appearance: "hackathon_grant", has_custom_memo: false },
@@ -276,7 +297,9 @@ function Transaction({
           <Text style={styles.missingReceiptText}>0</Text>
         </View>
       )}
-      <Text style={{ color: amountColor }}>
+      <Text
+        style={[{ color: amountColor }, largeText && styles.largeTextAmount]}
+      >
         {renderMoney(transaction.amount_cents)}
       </Text>
     </View>

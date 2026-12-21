@@ -270,6 +270,7 @@ function ExpenseReceiptsSection({
 
         {isDraft && (
           <Pressable
+            accessibilityRole="button"
             onPress={handleAddReceipt}
             disabled={uploading}
             style={({ pressed }) => ({
@@ -307,6 +308,7 @@ function ExpenseReceiptsSection({
 function DeleteAction({ onDelete }: { onDelete: () => void }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onDelete}
       style={{
         backgroundColor: "#ec3750",
@@ -481,6 +483,7 @@ export default function ReportDetailPage() {
       headerRight: () => (
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Pressable
+            accessibilityRole="button"
             onPress={handleOpenSettings}
             style={({ pressed }) => ({
               padding: 8,
@@ -496,6 +499,7 @@ export default function ReportDetailPage() {
           </Pressable>
           {isDraft && (
             <Pressable
+              accessibilityRole="button"
               onPress={handleDeleteReport}
               style={({ pressed }) => ({
                 padding: 8,
@@ -681,6 +685,9 @@ export default function ReportDetailPage() {
         <View style={{ gap: 8 }}>
           <Badge color={statusColor}>{reportStatusText(report.status)}</Badge>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
             style={{
               color: themeColors.text,
               fontSize: 32,
@@ -959,6 +966,7 @@ export default function ReportDetailPage() {
                   }}
                 >
                   <Pressable
+                    accessibilityRole="button"
                     onPress={handleDeleteViewedReceipt}
                     style={({ pressed }) => ({
                       flexDirection: "row",

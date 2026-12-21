@@ -220,6 +220,9 @@ function _ReimbursementsPage() {
                   Total
                 </Text>
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
                   style={{
                     color: themeColors.text,
                     fontSize: 17,
@@ -249,6 +252,9 @@ function _ReimbursementsPage() {
                   Reimbursed
                 </Text>
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
                   style={{
                     fontSize: 17,
                     fontWeight: "700",
@@ -277,6 +283,9 @@ function _ReimbursementsPage() {
                   Pending
                 </Text>
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
                   style={{
                     fontSize: 17,
                     fontWeight: "700",
@@ -357,6 +366,7 @@ function _ReimbursementsPage() {
                       />
                     )}
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() =>
                         router.push({
                           pathname: "/(events)/[id]/reimbursements/[reportId]",

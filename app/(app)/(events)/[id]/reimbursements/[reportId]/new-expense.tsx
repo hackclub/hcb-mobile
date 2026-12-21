@@ -205,6 +205,7 @@ export default function NewExpensePage() {
         <View>
           <Text style={labelStyle}>Receipt</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={pickReceipt}
             style={({ pressed }) => ({
               height: 140,
@@ -331,6 +332,7 @@ export default function NewExpensePage() {
         <View>
           <Text style={labelStyle}>Category</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={pickCategory}
             style={({ pressed }) => ({
               ...cardStyle,

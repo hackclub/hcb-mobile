@@ -148,6 +148,9 @@ export default function CheckDepositDetailPage() {
       <View style={{ gap: 8 }}>
         <Badge color={statusColor(deposit.status)}>{statusLabel}</Badge>
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
           style={{ fontSize: 32, fontWeight: "700", color: themeColors.text }}
         >
           {renderMoney(deposit.amount_cents)}

@@ -156,6 +156,7 @@ export function SelectField({
         <Text style={styles.description}>{description}</Text>
       ) : null}
       <Pressable
+        accessibilityRole="button"
         onPress={onPress}
         style={({ pressed }) => ({
           flexDirection: "row",
@@ -261,6 +262,7 @@ export function AttachField({
           ) : null}
         </View>
         <Pressable
+          accessibilityRole="button"
           onPress={onPress}
           style={({ pressed }) => ({
             flexDirection: "row",

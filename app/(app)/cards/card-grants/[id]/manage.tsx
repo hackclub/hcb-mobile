@@ -50,6 +50,9 @@ function AmountStat({ label, value }: { label: string; value: number }) {
         {label}
       </Text>
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
         style={{ fontSize: 26, fontWeight: "700", color: themeColors.text }}
       >
         {renderMoney(value)}
@@ -75,6 +78,7 @@ function TintButton({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={loading}
       style={({ pressed }) => ({
@@ -157,6 +161,7 @@ function InlineForm({
       />
       <View style={{ flexDirection: "row", gap: 12 }}>
         <Pressable
+          accessibilityRole="button"
           onPress={onCancel}
           disabled={loading}
           style={({ pressed }) => [
@@ -176,6 +181,7 @@ function InlineForm({
           </Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           onPress={onConfirm}
           disabled={loading || confirmDisabled}
           style={({ pressed }) => [
@@ -517,6 +523,7 @@ export default function ManageGrantPage() {
                 </View>
               ) : (
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => {
                     setPurposeText(grantCard.purpose ?? "");
                     setExpanded("purpose");

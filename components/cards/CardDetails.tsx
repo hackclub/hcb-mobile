@@ -253,6 +253,7 @@ export default function CardDetails({
             <Animated.View style={createSkeletonStyle(120, 22)} />
           ) : detailsRevealed && details ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={{ flexShrink: 1 }}
               onPress={() => handleCopy(details.number, "Card number")}
             >
@@ -319,6 +320,7 @@ export default function CardDetails({
             <Animated.View style={createSkeletonStyle(70, 22)} />
           ) : detailsRevealed && details ? (
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() =>
                 handleCopy(
                   `${String(details.exp_month).padStart(2, "0")}/${details.exp_year}`,
@@ -373,7 +375,10 @@ export default function CardDetails({
           (detailsRevealed && !details) ? (
             <Animated.View style={createSkeletonStyle(50, 22)} />
           ) : detailsRevealed && details ? (
-            <TouchableOpacity onPress={() => handleCopy(details.cvc, "CVC")}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => handleCopy(details.cvc, "CVC")}
+            >
               <Text
                 style={{
                   color: palette.muted,

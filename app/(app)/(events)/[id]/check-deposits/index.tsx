@@ -96,6 +96,7 @@ export default function CheckDepositsPage() {
                 />
               )}
               <Pressable
+                accessibilityRole="button"
                 onPress={() =>
                   router.push({
                     pathname: "/(events)/[id]/check-deposits/[depositId]",

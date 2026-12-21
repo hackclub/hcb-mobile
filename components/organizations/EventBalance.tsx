@@ -13,6 +13,9 @@ export default function EventBalance({
 
   return balance_cents !== undefined ? (
     <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.5}
       style={{
         color: isDark ? "#7a8494" : palette.slate,
         fontSize: 15,

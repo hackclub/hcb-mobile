@@ -46,6 +46,7 @@ const CardItem = memo(function CardItem({
   const cardPattern = useCardPattern(item, item.type === "virtual");
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={() => onPress(item)}
       onLongPress={() => {
         Haptics.dragStartAsync();
@@ -173,6 +174,8 @@ export default function Page() {
             }}
           >
             <Ionicons.Button
+              accessibilityRole="button"
+              accessibilityLabel="Card list options"
               name="ellipsis-horizontal"
               backgroundColor="transparent"
               size={24}
@@ -181,6 +184,8 @@ export default function Page() {
             />
           </MenuView>
           <Ionicons.Button
+            accessibilityRole="button"
+            accessibilityLabel="Order a card"
             name="add"
             backgroundColor="transparent"
             size={24}
