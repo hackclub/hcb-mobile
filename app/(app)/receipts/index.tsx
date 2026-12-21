@@ -346,7 +346,11 @@ export default function Page() {
               ) || []
             }
             renderItem={({ item: receipt }) => (
-              <Animated.View key={receipt.id} entering={ZoomAndFadeIn}>
+              <Animated.View
+                key={receipt.id}
+                entering={ZoomAndFadeIn}
+                style={{ width: 150 }}
+              >
                 <TouchableOpacity
                   key={receipt.id}
                   accessibilityRole="button"

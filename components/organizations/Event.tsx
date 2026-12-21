@@ -10,6 +10,7 @@ import EventBalance from "./EventBalance";
 import { Text } from "@/components/Text";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import { useIsDark } from "@/lib/useColorScheme";
+import { useLargeText } from "@/lib/useLargeText";
 import { cardBorderColor, palette } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 import { orgColor } from "@/utils/org";
@@ -39,6 +40,7 @@ const Event = memo(
 
     const color = orgColor(event.id);
     const isDark = useIsDark();
+    const largeText = useLargeText();
 
     const contentView = (
       <>
@@ -80,7 +82,7 @@ const Event = memo(
               }}
             >
               <Text
-                numberOfLines={1}
+                numberOfLines={largeText ? undefined : 1}
                 style={{
                   color: themeColors.text,
                   fontSize: 16,

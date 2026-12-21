@@ -32,15 +32,23 @@ export default function SectionCard({
       <View
         style={{
           flexDirection: "row",
+          flexWrap: "wrap",
           justifyContent: "space-between",
           alignItems: "center",
+          columnGap: 12,
+          rowGap: 4,
           paddingHorizontal: 16,
           paddingTop: 16,
           paddingBottom: 12,
         }}
       >
         <Text
-          style={{ fontSize: 17, fontWeight: "700", color: themeColors.text }}
+          style={{
+            flexShrink: 1,
+            fontSize: 17,
+            fontWeight: "700",
+            color: themeColors.text,
+          }}
         >
           {title}
         </Text>
