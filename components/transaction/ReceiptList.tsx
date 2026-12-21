@@ -21,6 +21,7 @@ import { invalidateReceiptCaches } from "@/lib/receipts";
 import { toast } from "@/lib/toast";
 import Receipt from "@/lib/types/Receipt";
 import Transaction from "@/lib/types/Transaction";
+import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
 import { cardBorderColor, palette } from "@/styles/theme";
@@ -83,9 +84,10 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
   );
 
   const { mutate: mutateCache } = useSWRConfig();
+  const { data: user } = useSWR<User>("user");
   const deadline =
     missingReceipt && !lostReceipt && !receipts?.length
-      ? getReceiptDeadline({ ...transaction, missing_receipt: true })
+      ? getReceiptDeadline({ ...transaction, missing_receipt: true }, user)
       : null;
 
   const hcb = useClient();

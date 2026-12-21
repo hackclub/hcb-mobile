@@ -48,10 +48,12 @@ function describeDueDate(dueAt: Date, now: Date): string {
  *
  * The API doesn't send `receipt_due_at` yet, so until it does this counts from
  * when the card was used. HCB counts from settlement, which is never earlier, so
- * the estimate can ask for a receipt early but never late.
+ * the estimate can ask for a receipt early but never late. Nothing is estimated
+ * while HCB has card locking switched off (`user.card_locking` is missing).
  */
 export function getReceiptDeadline(
   transaction: Transaction,
+  user: User | undefined,
   now = new Date(),
 ): ReceiptDeadline | null {
   if (!transaction.missing_receipt || transaction.declined) return null;
@@ -63,7 +65,7 @@ export function getReceiptDeadline(
   if (exact !== undefined) {
     dueAt = parseISO(exact);
   } else {
-    if (!isCardCharge(transaction)) return null;
+    if (!user?.card_locking || !isCardCharge(transaction)) return null;
     dueAt = addDays(
       parseISO(transaction.card_charge.spent_at),
       RECEIPT_DUE_DAYS,
@@ -91,10 +93,11 @@ export function getReceiptDeadline(
 /** Soonest deadline first, then everything without one in its original order. */
 export function sortByReceiptDeadline<T extends Transaction>(
   transactions: T[],
+  user: User | undefined,
   now = new Date(),
 ): T[] {
   const dueTime = (transaction: T) =>
-    getReceiptDeadline(transaction, now)?.dueAt.getTime() ?? Infinity;
+    getReceiptDeadline(transaction, user, now)?.dueAt.getTime() ?? Infinity;
 
   return transactions
     .map((transaction) => ({ transaction, due: dueTime(transaction) }))
@@ -144,7 +147,7 @@ export function getCardLockNotice(
   }
 
   const urgent = (missingReceipts ?? []).filter(
-    (transaction) => getReceiptDeadline(transaction, now)?.urgent,
+    (transaction) => getReceiptDeadline(transaction, user, now)?.urgent,
   );
   if (urgent.length === 0) return null;
 

@@ -39,6 +39,7 @@ import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Receipt, { ReceiptWithSuggestion } from "@/lib/types/Receipt";
 import { TransactionCardCharge } from "@/lib/types/Transaction";
+import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import p from "@/styles/palette";
@@ -122,6 +123,7 @@ export default function Page() {
   const { data, mutate, isLoading } = useOfflineSWR<{
     data: (TransactionCardCharge & { organization: Organization })[];
   }>(MISSING_RECEIPTS_KEY);
+  const { data: user } = useOfflineSWR<User>("user");
   const {
     data: receipts,
     mutate: refreshReceipts,
@@ -149,7 +151,7 @@ export default function Page() {
     if (!data?.data) return [];
 
     // Groups keep this order too, so the most urgent organization comes first.
-    const groups = sortByReceiptDeadline(data.data).reduce(
+    const groups = sortByReceiptDeadline(data.data, user).reduce(
       (acc, transaction) => {
         const orgId = transaction.organization.id;
         if (!acc[orgId]) {
@@ -173,7 +175,7 @@ export default function Page() {
     );
 
     return Object.values(groups);
-  }, [data?.data]);
+  }, [data?.data, user]);
 
   const onRefresh = useCallback(
     async (showIndicator = true) => {
