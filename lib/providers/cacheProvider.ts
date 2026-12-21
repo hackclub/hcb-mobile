@@ -49,6 +49,9 @@ export class CacheProvider implements Cache<CacheValue> {
               value === undefined
             )
               return;
+            // Older versions could save an empty response as "". Screens expect
+            // a list or an object and can crash on it at every launch.
+            if (value.data === "") return;
             // Never overwrite an entry written since startup. `initialize()` is a
             // floating async call while get/set are synchronous, so a fetch that
             // lands first (e.g. a receipt upload revalidating) would otherwise be

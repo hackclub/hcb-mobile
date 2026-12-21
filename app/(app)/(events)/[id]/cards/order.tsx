@@ -18,6 +18,7 @@ import CardIcon from "@/components/cards/CardIcon";
 import RepIcon from "@/components/cards/RepIcon";
 import { OrgSelectField } from "@/components/organizations/transfer/OrgSelectField";
 import { Text } from "@/components/Text";
+import { asArray } from "@/lib/asArray";
 import useClient from "@/lib/client";
 import { consumePendingOrg } from "@/lib/orgPickerStore";
 import CardDesign from "@/lib/types/CardDesign";
@@ -69,8 +70,10 @@ export default function Page() {
   const currentUserId = user?.id;
 
   const orgPreselected = Boolean(params?.id);
-  const selectableOrganizations =
-    organizations?.filter((org) => org.playground_mode === false) ?? [];
+  const selectableOrganizations = asArray(
+    organizations,
+    "user/organizations",
+  ).filter((org) => org.playground_mode === false);
   const selectedOrganization = selectableOrganizations.find(
     (org) => org.id === organizationId,
   );

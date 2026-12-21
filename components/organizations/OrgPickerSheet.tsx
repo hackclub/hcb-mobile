@@ -6,6 +6,7 @@ import useSWR from "swr";
 
 import { OrgAvatar } from "@/components/organizations/transfer/OrgSelectField";
 import { Text } from "@/components/Text";
+import { asArray } from "@/lib/asArray";
 import { setPendingOrg } from "@/lib/orgPickerStore";
 import Organization from "@/lib/types/Organization";
 import { palette } from "@/styles/theme";
@@ -26,7 +27,7 @@ export default function OrgPickerSheet() {
   const { colors: themeColors } = useTheme();
   const { data: organizations } = useSWR<Organization[]>("user/organizations");
 
-  const eligibleOrgs = (organizations ?? [])
+  const eligibleOrgs = asArray(organizations, "user/organizations")
     .filter((org) => org.playground_mode === false)
     .filter((org) => org.id !== exclude);
 

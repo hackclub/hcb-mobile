@@ -20,6 +20,7 @@ import CardListSkeleton from "@/components/cards/CardListSkeleton";
 import { NoCardsEmptyState } from "@/components/cards/NoCardsEmptyState";
 import PaymentCard from "@/components/PaymentCard";
 import { Text } from "@/components/Text";
+import { asArray } from "@/lib/asArray";
 import Card from "@/lib/types/Card";
 import GrantCard from "@/lib/types/GrantCard";
 import Organization from "@/lib/types/Organization";
@@ -107,11 +108,11 @@ export default function Page() {
     if (!cards) return undefined;
 
     const grantCardMap = new Map<string, string>();
-    (grantCards ?? []).forEach((g) => {
+    asArray(grantCards, "user/card_grants").forEach((g) => {
       if (g.card_id) grantCardMap.set(g.card_id, g.id);
     });
 
-    return cards
+    return asArray(cards, "user/cards")
       .filter(
         (card): card is Card & Required<Pick<Card, "last4">> => !!card.last4,
       )
