@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { ObserveInteractiveMarker } from "expo-observe";
 import { router } from "expo-router";
 import { useFocusEffect, useTheme } from "expo-router/react-navigation";
-import { useShareIntentContext } from "expo-share-intent";
 import * as WebBrowser from "expo-web-browser";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, RefreshControl, View } from "react-native";
@@ -11,8 +10,9 @@ import { runOnJS } from "react-native-reanimated";
 import ReorderableList, {
   useReorderableDrag,
 } from "react-native-reorderable-list";
-import { preload, useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 
+import ErrorHandoff from "@/components/ErrorHandoff";
 import Event from "@/components/organizations/Event";
 import GrantInvite from "@/components/organizations/GrantInvite";
 import { HomeLoadingSkeleton } from "@/components/organizations/HomeLoadingSkeleton";
@@ -22,15 +22,17 @@ import { Text } from "@/components/Text";
 import { asArray } from "@/lib/asArray";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import useReorderedOrgs from "@/lib/organization/useReorderedOrgs";
+import { preloadData } from "@/lib/preloadData";
 import GrantCard from "@/lib/types/GrantCard";
 import Invitation from "@/lib/types/Invitation";
 import Organization from "@/lib/types/Organization";
-import ITransaction from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, palette } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
+import { BASE } from "@/utils/shareUrl";
 
 const ItemSeparator = () => <View style={{ height: 16 }} />;
 
@@ -74,19 +76,7 @@ const EventItem = memo(
 EventItem.displayName = "EventItem";
 
 export default function App() {
-  const { hasShareIntent, shareIntent, resetShareIntent } =
-    useShareIntentContext();
-
-  const {
-    data: missingReceiptData,
-    error: missingReceiptError,
-    mutate: refetchMissingReceipts,
-  } = useOfflineSWR<{
-    data: (ITransaction & { organization: Organization })[];
-  }>(hasShareIntent ? "user/transactions/missing_receipt" : null);
-
   const [refreshEnabled, setRefreshEnabled] = useState(true);
-  const [shareIntentProcessed, setShareIntentProcessed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const handleDragStart = useCallback(() => {
@@ -107,73 +97,6 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    if (hasShareIntent && shareIntent && !shareIntentProcessed) {
-      const imageUrls =
-        (shareIntent as { files?: Array<{ path: string }> }).files?.map(
-          (file) => file.path,
-        ) || [];
-
-      if (imageUrls.length > 0) {
-        // If we have missing receipt data, show the modal with transactions
-        if (missingReceiptData?.data && missingReceiptData.data.length > 0) {
-          router.navigate({
-            pathname: "/share-intent",
-            params: {
-              images: JSON.stringify(imageUrls),
-              missingTransactions: JSON.stringify(missingReceiptData.data),
-            },
-          });
-          setShareIntentProcessed(true);
-          resetShareIntent();
-        } else if (!missingReceiptError && !missingReceiptData) {
-          // Wait for data to load before navigating
-        } else {
-          if (missingReceiptError) {
-            console.error(
-              "Error fetching missing receipts, retrying",
-              missingReceiptError,
-              { context: { action: "missing_receipts_fetch" } },
-            );
-            refetchMissingReceipts();
-          } else {
-            router.navigate({
-              pathname: "/share-intent",
-              params: {
-                images: JSON.stringify(imageUrls),
-                missingTransactions: JSON.stringify([]),
-              },
-            });
-            setShareIntentProcessed(true);
-            resetShareIntent();
-          }
-        }
-      }
-    }
-  }, [
-    hasShareIntent,
-    shareIntent,
-    missingReceiptData,
-    missingReceiptError,
-    resetShareIntent,
-    shareIntentProcessed,
-    refetchMissingReceipts,
-  ]);
-
-  useEffect(() => {
-    if (hasShareIntent) {
-      setShareIntentProcessed(false);
-    }
-  }, [hasShareIntent]);
-
-  useEffect(() => {
-    return () => {
-      if (hasShareIntent) {
-        resetShareIntent();
-      }
-    };
-  }, [hasShareIntent, resetShareIntent]);
-
   const {
     data: rawOrganizations,
     error,
@@ -187,6 +110,8 @@ export default function App() {
     () => asArray(rawOrganizations, "user/organizations"),
     [rawOrganizations],
   );
+
+  const { isOnline } = useOffline();
 
   const [sortedOrgs, moveOrg] = useReorderedOrgs(organizations);
 
@@ -232,20 +157,24 @@ export default function App() {
     }).then(() => {
       mutate("user/organizations");
       mutate("user/invitations");
+      // Home's list, whose key asks for more fields.
+      mutate(
+        (key) => typeof key === "string" && key.startsWith("user/invitations?"),
+      );
     });
   }, [mutate]);
 
   useEffect(() => {
     if (!organizations.length) return;
 
-    preload("user", fetcher!);
-    preload("user/cards", fetcher!);
+    preloadData("user", fetcher!);
+    preloadData("user/cards", fetcher!);
 
     organizations.forEach((org) => {
-      preload(`organizations/${org.id}`, fetcher!);
-      preload(organizationPlanKey(org.id), fetcher!);
-      preload(`organizations/${org.id}/transactions?limit=35`, fetcher!);
-      preload(`organizations/${org.id}/balance_by_date`, fetcher!);
+      preloadData(`organizations/${org.id}`, fetcher!);
+      preloadData(organizationPlanKey(org.id), fetcher!);
+      preloadData(`organizations/${org.id}/transactions?limit=35`, fetcher!);
+      preloadData(`organizations/${org.id}/balance_by_date`, fetcher!);
     });
   }, [organizations, fetcher]);
 
@@ -396,24 +325,35 @@ export default function App() {
     );
   }, [orgCount, openApply, themeColors.card, isDark]);
 
-  if (error && !organizations.length) {
+  // While offline nothing is requested, so there is no `error` to go by. Without
+  // this check, someone with nothing saved is told they have no organizations.
+  if (!isOnline && orgCount === 0) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <>
         <ObserveInteractiveMarker params={{ offline: true }} />
-        <Ionicons
-          name="cloud-offline-outline"
-          color={palette.muted}
-          size={60}
+        <ErrorHandoff
+          icon="cloud-offline"
+          title="You're offline"
+          message="Your organizations will load when you're back online."
         />
-        <Text style={{ color: palette.muted }}>Offline mode</Text>
-        <Text style={{ color: palette.muted, marginTop: 10 }}>
-          Using cached data
-        </Text>
-      </View>
+      </>
     );
   }
 
-  if (organizationsLoading) {
+  if (error && orgCount === 0 && !refreshing) {
+    return (
+      <>
+        <ObserveInteractiveMarker params={{ offline: false }} />
+        <ErrorHandoff
+          message="We couldn't load your organizations."
+          onRetry={onRefresh}
+          websiteUrl={BASE}
+        />
+      </>
+    );
+  }
+
+  if (organizationsLoading || (error && orgCount === 0)) {
     return <HomeLoadingSkeleton />;
   }
 

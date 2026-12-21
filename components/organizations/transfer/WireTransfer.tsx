@@ -16,6 +16,10 @@ import {
   SelectField,
   TransferSubmitButton,
 } from "./TransferFormUI";
+import TransferReview, {
+  reviewAmount,
+  TransferReviewDetails,
+} from "./TransferReview";
 
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
@@ -35,6 +39,7 @@ import {
   WIRE_CURRENCIES,
 } from "@/lib/wireCountryFields";
 import { palette } from "@/styles/theme";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
 
 type WireTransferScreenProps = {
@@ -73,9 +78,16 @@ export default function WireTransferScreen({
     Record<string, string>
   >({});
   const [submitting, setSubmitting] = useState(false);
+  const [review, setReview] = useState<TransferReviewDetails | null>(null);
+  const amountCents = parseAmountCents(amount);
 
   const countryCode = recipientCountry.trim().toUpperCase();
   const isUS = countryCode === "US";
+  // IBANs are printed in groups of four, but the format checks and HCB expect
+  // them without spaces.
+  const recipientAccount = IBAN_FORMATS[countryCode]
+    ? accountNumber.replace(/\s/g, "").toUpperCase()
+    : accountNumber.trim();
   const selectedCountry = WIRE_COUNTRIES.find((c) => c.code === countryCode);
   // Column requires different recipient details depending on the recipient's
   // bank country — e.g. a legal ID for BR/CO/IN, a local bank code for
@@ -178,11 +190,11 @@ export default function WireTransferScreen({
     if (countryCode.length !== 2) return "Select the recipient's bank country.";
     if (isUS)
       return "Domestic US wires aren't supported — send an ACH transfer instead.";
-    if (!accountNumber.trim())
+    if (!recipientAccount)
       return "Enter the recipient's account number or IBAN.";
     if (
       IBAN_FORMATS[countryCode] &&
-      !IBAN_FORMATS[countryCode].test(accountNumber.trim())
+      !IBAN_FORMATS[countryCode].test(recipientAccount)
     )
       return "The account number / IBAN doesn't match the format for this country.";
     if (!bicCode.trim()) return "Enter the BIC / SWIFT code.";
@@ -199,10 +211,9 @@ export default function WireTransferScreen({
       if (!recipientInformation[field.key]?.trim())
         return `Fill in "${field.label}".`;
     }
-    const parsed = parseFloat(amount);
-    if (!amount || isNaN(parsed) || parsed <= 0)
+    if (amount.trim() && amountCents === null) return AMOUNT_FORMAT_HINT;
+    if (amountCents === null || amountCents <= 0)
       return "Enter an amount greater than 0.";
-    const amountCents = Math.round(parsed * 100);
     if (currency === "USD" && amountCents < WIRE_MINIMUM_CENTS)
       return `Wires have a ${renderMoney(WIRE_MINIMUM_CENTS)} minimum.`;
     if (currency === "USD" && amountCents > organization.balance_cents)
@@ -215,7 +226,7 @@ export default function WireTransferScreen({
     recipientEmail,
     countryCode,
     isUS,
-    accountNumber,
+    recipientAccount,
     bicCode,
     addressLine1,
     city,
@@ -223,6 +234,7 @@ export default function WireTransferScreen({
     countryFields,
     recipientInformation,
     amount,
+    amountCents,
     currency,
     memo,
     paymentFor,
@@ -241,8 +253,8 @@ export default function WireTransferScreen({
   );
 
   const handleSubmit = withOfflineCheck(async () => {
-    if (blockingReason) {
-      showAlert("Can't send yet", blockingReason);
+    if (blockingReason || amountCents === null) {
+      showAlert("Can't send yet", blockingReason ?? AMOUNT_FORMAT_HINT);
       return;
     }
     setSubmitting(true);
@@ -257,7 +269,7 @@ export default function WireTransferScreen({
         "wire[recipient_country]",
         recipientCountry.trim().toUpperCase(),
       );
-      body.append("wire[account_number]", accountNumber.trim());
+      body.append("wire[account_number]", recipientAccount);
       body.append("wire[bic_code]", bicCode.trim().toUpperCase());
       body.append("wire[address_line1]", addressLine1.trim());
       if (addressLine2.trim()) {
@@ -271,10 +283,7 @@ export default function WireTransferScreen({
         body.append("wire[address_postal_code]", postalCode.trim());
       }
       body.append("wire[currency]", currency);
-      body.append(
-        "wire[amount_cents]",
-        String(Math.round(parseFloat(amount) * 100)),
-      );
+      body.append("wire[amount_cents]", String(amountCents));
       body.append("wire[memo]", memo.trim());
       body.append("wire[payment_for]", paymentFor.trim());
       body.append("wire[send_email_notification]", "true");
@@ -326,6 +335,28 @@ export default function WireTransferScreen({
     } finally {
       setSubmitting(false);
     }
+  });
+
+  const openReview = withOfflineCheck(() => {
+    if (blockingReason || amountCents === null) return;
+    setReview({
+      title: "Review wire transfer",
+      amount: reviewAmount(amountCents, currency),
+      recipient: recipientName.trim(),
+      accountNumber: recipientAccount,
+      rows: [
+        { label: "BIC / SWIFT code", value: bicCode.trim().toUpperCase() },
+        {
+          label: "Bank country",
+          value: selectedCountry?.name ?? countryCode,
+        },
+        { label: "Recipient email", value: recipientEmail.trim() },
+        { label: "From", value: organization.name },
+        { label: "For", value: paymentFor.trim() },
+      ],
+      note: "Your wire will be reviewed on the next business day.",
+      confirmLabel: "Send wire",
+    });
   });
 
   return (
@@ -539,9 +570,10 @@ export default function WireTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          onPress={handleSubmit}
+          icon="view-forward"
+          onPress={openReview}
         >
-          Send wire
+          Review wire
         </TransferSubmitButton>
 
         <FooterNote>
@@ -550,6 +582,15 @@ export default function WireTransferScreen({
             : "Your wire will be reviewed on the next business day."}
         </FooterNote>
       </View>
+
+      <TransferReview
+        review={review}
+        onCancel={() => setReview(null)}
+        onConfirm={() => {
+          setReview(null);
+          handleSubmit();
+        }}
+      />
     </>
   );
 }

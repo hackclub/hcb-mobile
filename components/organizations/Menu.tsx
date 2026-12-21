@@ -153,6 +153,8 @@ export default function Menu({
       }}
     >
       <Ionicons.Button
+        accessibilityRole="button"
+        accessibilityLabel="Organization options"
         name="ellipsis-horizontal-circle-outline"
         backgroundColor="transparent"
         size={24}

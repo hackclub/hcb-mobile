@@ -1,8 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ObserveInteractiveMarker } from "expo-observe";
-import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import {
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
+} from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -10,7 +15,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { preload, useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 
 import ErrorHandoff from "@/components/ErrorHandoff";
 import AccessDenied from "@/components/organizations/AccessDenied";
@@ -28,6 +33,7 @@ import TransactionWrapper from "@/components/organizations/TransactionWrapper";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import { OrgPolicy } from "@/lib/policies";
+import { preloadData } from "@/lib/preloadData";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import ITransaction from "@/lib/types/Transaction";
@@ -163,7 +169,7 @@ export default function Page() {
 
   useEffect(() => {
     if (!params.id || !fetcher) return;
-    preload(organizationPlanKey(params.id), fetcher);
+    preloadData(organizationPlanKey(params.id), fetcher);
   }, [params.id, fetcher]);
 
   const onRefresh = useCallback(async () => {
@@ -179,6 +185,22 @@ export default function Page() {
       setRefreshing(false);
     }
   }, [refreshing, mutate, params.id]);
+
+  // This screen stays mounted under the ones it opens, so after a transfer, a
+  // rename or any other change it still has the old balance and transactions.
+  const hasFocusedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      mutate(
+        (k) =>
+          typeof k === "string" && k.startsWith(`organizations/${params.id}`),
+      );
+    }, [mutate, params.id]),
+  );
 
   const recentTransactions = useMemo(
     () =>

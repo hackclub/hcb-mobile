@@ -58,6 +58,9 @@ export default function Header({
             Account Balance
           </Text>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
             style={{
               color: themeColors.text,
               fontSize: 38,

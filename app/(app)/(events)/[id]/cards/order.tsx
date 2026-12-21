@@ -59,7 +59,9 @@ export default function Page() {
   const [, setExpandedOrganizations] = useState<
     Record<string, OrganizationExpanded>
   >({});
-  const { data: cardDesigns } = useOfflineSWR<CardDesign[]>(
+  const { data: cardDesigns, isLoading: designsLoading } = useOfflineSWR<
+    CardDesign[]
+  >(
     organizationId
       ? `cards/card_designs?event_id=${organizationId}`
       : `cards/card_designs`,
@@ -152,7 +154,7 @@ export default function Page() {
       addressLine2,
       zipCode,
       stateProvince,
-      cardDesign?.id || "",
+      cardDesign?.id ?? null,
       hcb,
       user,
       setIsLoading,
@@ -202,6 +204,8 @@ export default function Page() {
           }}
         >
           <TouchableOpacity
+            accessibilityRole="radio"
+            accessibilityState={{ selected: cardType === "virtual" }}
             style={{
               backgroundColor: isDark ? "#2A424E" : "#E7F2F9",
               borderRadius: 8,
@@ -245,6 +249,8 @@ export default function Page() {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="radio"
+            accessibilityState={{ selected: cardType === "plastic" }}
             style={{
               backgroundColor: isDark ? "#2A424E" : "#E7F2F9",
               borderRadius: 8,
@@ -434,10 +440,13 @@ export default function Page() {
                 gap: 12,
               }}
             >
-              {cardDesigns?.map((design) => {
+              {/* While loading, cardDesigns still holds the previous organization's. */}
+              {(designsLoading ? undefined : cardDesigns)?.map((design) => {
                 const isSelected = cardDesign?.id === design.id;
                 return (
                   <TouchableOpacity
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected }}
                     key={design.id}
                     style={{
                       backgroundColor: design.unlisted

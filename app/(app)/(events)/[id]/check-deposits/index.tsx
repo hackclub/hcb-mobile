@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import Badge from "@/components/Badge";
+import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
@@ -28,7 +29,11 @@ export default function CheckDepositsPage() {
   const { colors: themeColors } = useTheme();
   const navigation = useNavigation();
   const headerInset = useHeaderInset();
-  const { data: deposits, isLoading } = useOfflineSWR<CheckDepositSummary[]>(
+  const {
+    data: deposits,
+    isLoading,
+    mutate,
+  } = useOfflineSWR<CheckDepositSummary[]>(
     `check_deposits?organization_id=${id}`,
   );
 
@@ -68,6 +73,9 @@ export default function CheckDepositsPage() {
           <ActivityIndicator />
         </View>
       )}
+      {!isLoading && !deposits && (
+        <LoadFailed what="your check deposits" onRetry={() => mutate()} />
+      )}
       {!isLoading && deposits && deposits?.length === 0 && (
         <View style={{ alignItems: "center", paddingTop: 40, gap: 8 }}>
           <Ionicons name="document-outline" size={40} color={palette.muted} />
@@ -96,6 +104,7 @@ export default function CheckDepositsPage() {
                 />
               )}
               <Pressable
+                accessibilityRole="button"
                 onPress={() =>
                   router.push({
                     pathname: "/(events)/[id]/check-deposits/[depositId]",

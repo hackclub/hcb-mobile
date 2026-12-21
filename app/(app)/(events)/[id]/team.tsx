@@ -5,6 +5,7 @@ import { useFocusEffect, useTheme } from "expo-router/react-navigation";
 import { capitalize } from "lodash";
 import { useCallback, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
@@ -16,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
+import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
 import UserAvatar from "@/components/UserAvatar";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
@@ -23,7 +25,9 @@ import useClient from "@/lib/client";
 import { OrganizerPositionPolicy, OrgPolicy } from "@/lib/policies";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
 import { OrganizationExpanded } from "@/lib/types/Organization";
-import OrganizerPosition from "@/lib/types/OrganizerPosition";
+import OrganizerPosition, {
+  OrganizerPositionRole,
+} from "@/lib/types/OrganizerPosition";
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
@@ -33,7 +37,7 @@ import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
 interface OrgInvitation {
   id: string;
   organization_id: string;
-  role?: "member" | "manager";
+  role?: OrganizerPositionRole;
   accepted: boolean;
   created_at: string;
   invitee: User;
@@ -107,6 +111,8 @@ function MemberCard({
         {canRemove && (
           <Pressable
             onPress={() => onRemove(position)}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${user.name}`}
             hitSlop={8}
             style={({ pressed }) => ({
               width: 30,
@@ -200,6 +206,8 @@ function InvitationCard({
         </View>
         <Pressable
           onPress={() => onCancel(invite.id)}
+          accessibilityRole="button"
+          accessibilityLabel={`Cancel invitation for ${invite.invitee.name || invite.invitee.email}`}
           hitSlop={8}
           style={({ pressed }) => ({
             width: 30,
@@ -241,16 +249,24 @@ export default function Page() {
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
 
-  const { data: organization, mutate: reloadOrganization } =
-    useOfflineSWR<OrganizationExpanded>(`organizations/${id}?avatar_size=50`, {
+  const {
+    data: organization,
+    isLoading: organizationLoading,
+    mutate: reloadOrganization,
+  } = useOfflineSWR<OrganizationExpanded>(
+    `organizations/${id}?avatar_size=50`,
+    {
       fallbackData: cache.get(`organizations/${id}`)?.data,
-    });
+    },
+  );
 
   const { data: currentUser } = useOfflineSWR<User>("user");
 
-  const { data: positionsPage, mutate: reloadPositions } = useOfflineSWR<
-    PaginatedResponse<OrganizerPosition>
-  >(
+  const {
+    data: positionsPage,
+    isLoading: positionsLoading,
+    mutate: reloadPositions,
+  } = useOfflineSWR<PaginatedResponse<OrganizerPosition>>(
     `organizer_positions?organization_id=${id}&expand=user&avatar_size=50&limit=100`,
   );
 
@@ -359,11 +375,28 @@ export default function Page() {
   const inputBg = isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)";
   const tabActiveBg = isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
 
-  if (!organization) return null;
+  if (!organization) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        {organizationLoading ? (
+          <ActivityIndicator />
+        ) : (
+          <LoadFailed what="the team" onRetry={onRefresh} />
+        )}
+      </View>
+    );
+  }
+
+  const noMatchesText = search.trim()
+    ? `No ${activeTab === "all" ? "one" : `${activeTab}s`} matching “${search.trim()}”`
+    : activeTab === "all"
+      ? "No team members yet"
+      : `No ${activeTab}s on this team`;
 
   type ListItem =
     | { type: "header" }
     | { type: "member"; position: OrganizerPosition }
+    | { type: "no-members" }
     | { type: "invitations-header" }
     | { type: "invitation"; invite: OrgInvitation };
 
@@ -371,6 +404,10 @@ export default function Page() {
 
   for (const position of filteredPositions) {
     listData.push({ type: "member", position });
+  }
+
+  if (filteredPositions.length === 0) {
+    listData.push({ type: "no-members" });
   }
 
   const pendingInvitations = (invitations ?? []).filter(
@@ -485,7 +522,12 @@ export default function Page() {
                   }}
                 />
                 {search.length > 0 && (
-                  <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                  <Pressable
+                    onPress={() => setSearch("")}
+                    hitSlop={13}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                  >
                     <Ionicons
                       name="close-circle"
                       size={18}
@@ -498,6 +540,8 @@ export default function Page() {
               <View style={{ flexDirection: "row", gap: 6 }}>
                 {TABS.map((tab) => (
                   <Pressable
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: activeTab === tab.key }}
                     key={tab.key}
                     onPress={() => setActiveTab(tab.key)}
                     style={({ pressed }) => ({
@@ -539,6 +583,34 @@ export default function Page() {
               ).canRequestRemoval()}
               onRemove={requestRemoval}
             />
+          );
+        }
+
+        if (item.type === "no-members") {
+          if (positions) {
+            return (
+              <View style={{ alignItems: "center", padding: 32, gap: 8 }}>
+                <Ionicons
+                  name={search.trim() ? "search" : "people-outline"}
+                  size={40}
+                  color={palette.muted}
+                />
+                <Text
+                  style={{
+                    color: palette.muted,
+                    fontSize: 15,
+                    textAlign: "center",
+                  }}
+                >
+                  {noMatchesText}
+                </Text>
+              </View>
+            );
+          }
+          return positionsLoading ? (
+            <ActivityIndicator style={{ padding: 32 }} />
+          ) : (
+            <LoadFailed what="the team" onRetry={onRefresh} />
           );
         }
 

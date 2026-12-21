@@ -31,6 +31,7 @@ export interface ButtonProps {
     | "700"
     | "800"
     | "900";
+  maxFontSizeMultiplier?: number;
   loading?: boolean;
   disabled?: boolean;
   icon?: React.ComponentProps<typeof Icon>["glyph"];
@@ -203,7 +204,7 @@ export default function Button(
       accessibilityRole="button"
       accessibilityLabel={
         props.accessibilityLabel ||
-        (typeof props.children === "string" ? props.children : "Button")
+        (typeof props.children === "string" ? props.children : undefined)
       }
       accessibilityHint={props.accessibilityHint}
       accessibilityState={{
@@ -231,7 +232,12 @@ export default function Button(
           />
         </View>
       )}
-      <Text style={getTextStyles()}>{props.children}</Text>
+      <Text
+        style={getTextStyles()}
+        maxFontSizeMultiplier={props.maxFontSizeMultiplier}
+      >
+        {props.children}
+      </Text>
       {props.icon && iconPosition === "right" && (
         <View
           style={{

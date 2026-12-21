@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import TagChip, { TAG_COLORS } from "@/components/tags/TagChip";
@@ -19,6 +19,7 @@ import useClient from "@/lib/client";
 import { TagColor } from "@/lib/types/Tag";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { palette } from "@/styles/theme";
+import { capitalize } from "@/utils/format";
 
 const COLORS = Object.keys(TAG_COLORS) as TagColor[];
 
@@ -27,6 +28,7 @@ export default function NewTagPage() {
   const { colors: themeColors } = useTheme();
   const headerInset = useHeaderInset();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
 
   const [label, setLabel] = useState("");
   const [color, setColor] = useState<TagColor>("blue");
@@ -144,6 +146,10 @@ export default function NewTagPage() {
               <Pressable
                 key={c}
                 onPress={() => setColor(c)}
+                hitSlop={5}
+                accessibilityRole="button"
+                accessibilityLabel={c === "muted" ? "Gray" : capitalize(c)}
+                accessibilityState={{ selected: color === c }}
                 style={({ pressed }) => ({
                   width: 38,
                   height: 38,

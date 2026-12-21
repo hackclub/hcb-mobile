@@ -31,6 +31,7 @@ import User from "@/lib/types/User";
 import useAddToWallet from "@/lib/useAddToWallet";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import useSkeletonAnimation from "@/lib/useSkeletonAnimation";
 import useStripeCardDetails from "@/lib/useStripeCardDetails";
@@ -71,7 +72,6 @@ export default function CardPage() {
   } = useOfflineSWR<Card>(`cards/${id}?expand=last_frozen_by`, {
     onError: (err) => {
       console.error("Error fetching card", err, { context: { cardId: id } });
-      setCardError("Unable to load card details. Please try again later.");
     },
   });
   const { data: user } = useOfflineSWR<User>(`user?expand=billing_address`);
@@ -95,7 +95,12 @@ export default function CardPage() {
     : null;
   const isVirtualCard = card?.type === "virtual";
   const [refreshing, setRefreshing] = useState(false);
-  const [cardError, setCardError] = useState<string | null>(null);
+  const { isOnline } = useOffline();
+  const cardError = cardFetchError
+    ? "Unable to load card details. Please try again later."
+    : !card && !isOnline
+      ? "You're offline. This card will load when you're back online."
+      : null;
   const [transactionError, setTransactionError] = useState<string | null>(null);
   const [cardExpanded, setCardExpanded] = useState(false);
   const fadeAnim = useState(new Animated.Value(0))[0];
@@ -130,14 +135,6 @@ export default function CardPage() {
   }, []);
 
   useEffect(() => {
-    if ((cardFetchError || !card) && errorDisplayReady) {
-      setCardError("Unable to load card details. Please try again later.");
-    } else if (!cardFetchError) {
-      setCardError(null);
-    }
-  }, [cardFetchError, errorDisplayReady, card]);
-
-  useEffect(() => {
     Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 600,
@@ -161,6 +158,8 @@ export default function CardPage() {
             <ShareHeaderButton url={shareUrl.card(id)} />
             <TouchableOpacity
               onPress={() => setShowWalletModal(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Add to wallet"
               style={{ padding: 8 }}
             >
               <Ionicons
@@ -249,7 +248,6 @@ export default function CardPage() {
     try {
       await mutateCard();
       await mutateTransactions();
-      setCardError(null);
       setTransactionError(null);
     } catch (err) {
       console.error("Refresh error", err, { context: { cardId: card?.id } });
@@ -270,6 +268,8 @@ export default function CardPage() {
     cardPolicy?.ephemeralKeys();
 
   const needsActivation = !isVirtualCard && card?.status === "inactive";
+  const canActivate =
+    needsActivation && isCardholder && !!cardPolicy?.activate();
   const canFreeze =
     !needsActivation && (cardPolicy?.freeze() || cardPolicy?.defrost());
   const canBurn = cardPolicy?.cancel();
@@ -311,7 +311,12 @@ export default function CardPage() {
         }}
         scrollEventThrottle={400}
       >
-        {cardError && <CardError error={cardError} onRetry={onRefresh} />}
+        {cardError && (
+          <CardError
+            error={cardError}
+            onRetry={isOnline ? onRefresh : undefined}
+          />
+        )}
 
         {card && (
           <CardDisplay
@@ -328,9 +333,9 @@ export default function CardPage() {
         )}
 
         {card?.status != "canceled" &&
-          (needsActivation || canFreeze || canBurn) && (
+          (canActivate || canFreeze || canBurn) && (
             <View style={{ flexDirection: "row", gap: 12, marginBottom: 20 }}>
-              {needsActivation && (
+              {canActivate && (
                 <CardActionButton
                   icon="rep"
                   label="Activate Card"

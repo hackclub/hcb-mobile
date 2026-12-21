@@ -35,6 +35,7 @@ export default function CardDisplay({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       style={{ alignItems: "center", marginBottom: 20 }}
       activeOpacity={0.9}
       onPress={() => setCardExpanded(!cardExpanded)}
@@ -60,6 +61,9 @@ export default function CardDisplay({
             Available Balance
           </Text>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
             style={{
               fontSize: 24,
               fontWeight: "bold",

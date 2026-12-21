@@ -100,6 +100,7 @@ export default function CountryPickerSheet() {
           const isSelected = item.code === selected;
           return (
             <Pressable
+              accessibilityRole="button"
               onPress={() => handleSelect(item.code)}
               style={({ pressed }) => ({
                 flexDirection: "row",

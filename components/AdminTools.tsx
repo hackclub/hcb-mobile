@@ -21,7 +21,7 @@ export default function AdminTools(
   if (!user?.auditor) return null;
 
   return (
-    <Pressable onPress={props.onPress}>
+    <Pressable accessibilityRole="button" onPress={props.onPress}>
       <View
         style={{
           ...AdminToolsStyle,

@@ -53,9 +53,10 @@ export function AuthProvider({
         setCodeVerifierState(newCodeVerifier);
       }
     } else {
+      // The subscription above empties the state as soon as the session is
+      // cleared. Doing it here too would run after the server revoke, and could
+      // wipe a new login that landed in the meantime.
       await tokenManager.logout();
-      setTokenResponseState(null);
-      setCodeVerifierState(undefined);
     }
   };
 

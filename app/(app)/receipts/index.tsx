@@ -10,7 +10,6 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  Pressable,
   RefreshControl,
   TouchableOpacity,
   View,
@@ -19,17 +18,19 @@ import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import FileViewerModal from "@/components/FileViewerModal";
+import LoadFailed from "@/components/LoadFailed";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
+import DeleteReceiptButton from "@/components/receipts/DeleteReceiptButton";
 import MissingReceiptTransaction from "@/components/receipts/MissingReceiptTransaction";
 import { Text } from "@/components/Text";
 import { ZoomAndFadeIn } from "@/components/transaction/ReceiptList";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
+import { encodeJsonParam, SharedFile } from "@/lib/shareIntent";
 import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Receipt from "@/lib/types/Receipt";
 import { TransactionCardCharge } from "@/lib/types/Transaction";
-import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import p from "@/styles/palette";
@@ -121,7 +122,6 @@ export default function Page() {
   const [deletingReceiptId, setDeletingReceiptId] = useState<string | null>(
     null,
   );
-  const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const hcb = useClient();
   const uploadButtonRef = useRef(null);
@@ -246,8 +246,16 @@ export default function Page() {
         router.push({
           pathname: "/share-intent",
           params: {
-            images: JSON.stringify(result.assets.map((asset) => asset.uri)),
-            missingTransactions: JSON.stringify([transaction]),
+            files: encodeJsonParam(
+              result.assets.map(
+                (asset): SharedFile => ({
+                  uri: asset.uri,
+                  mimeType: asset.mimeType,
+                  fileName: asset.fileName ?? undefined,
+                }),
+              ),
+            ),
+            missingTransactions: encodeJsonParam([transaction]),
           },
         });
       }
@@ -310,10 +318,12 @@ export default function Page() {
     { type: "upload", data: null },
     { type: "transactions", data: groupedTransactions },
     { type: "empty-state", data: null },
+    { type: "load-failed", data: null },
   ].filter((item) => {
     if (item.type === "receipts") return receipts && receipts.length > 0;
     if (item.type === "transactions") return groupedTransactions.length > 0;
-    if (item.type === "empty-state") return groupedTransactions.length === 0;
+    if (item.type === "empty-state") return data?.data?.length === 0;
+    if (item.type === "load-failed") return !data?.data;
     return true;
   });
 
@@ -339,6 +349,8 @@ export default function Page() {
               <Animated.View key={receipt.id} entering={ZoomAndFadeIn}>
                 <TouchableOpacity
                   key={receipt.id}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens the receipt"
                   onPress={() => {
                     setSelectedReceipt(receipt);
                     setIsImageViewerVisible(true);
@@ -370,25 +382,6 @@ export default function Page() {
                           <Icon glyph="photo" size={52} color={palette.muted} />
                         </View>
                       )}
-                      <Pressable
-                        style={({ pressed }) => ({
-                          position: "absolute",
-                          top: 6,
-                          right: 6,
-                          padding: 4,
-                          borderRadius: 100,
-                          backgroundColor: isDark ? "#26181F" : "#ECE0E2",
-                          opacity: pressed ? 0.6 : 0.8,
-                        })}
-                        onPress={() => handleDeleteReceipt(receipt.id)}
-                        disabled={deletingReceiptId === receipt.id}
-                      >
-                        {deletingReceiptId === receipt.id ? (
-                          <ActivityIndicator size={20} color="red" />
-                        ) : (
-                          <Icon glyph="view-close" size={20} color="red" />
-                        )}
-                      </Pressable>
                     </View>
                     <Text
                       style={{
@@ -403,6 +396,10 @@ export default function Page() {
                     </Text>
                   </View>
                 </TouchableOpacity>
+                <DeleteReceiptButton
+                  onPress={() => handleDeleteReceipt(receipt.id)}
+                  deleting={deletingReceiptId === receipt.id}
+                />
               </Animated.View>
             )}
             keyExtractor={(receipt) => receipt.id}
@@ -552,6 +549,9 @@ export default function Page() {
             </Text>
           </View>
         );
+
+      case "load-failed":
+        return <LoadFailed what="your receipts" onRetry={() => onRefresh()} />;
 
       default:
         return null;

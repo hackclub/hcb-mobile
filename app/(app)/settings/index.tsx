@@ -25,16 +25,19 @@ import {
   useColorScheme as useSystemColorScheme,
   View,
 } from "react-native";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import FeedbackModal from "@/components/FeedbackModal";
+import FaceIdIcon from "@/components/icons/FaceIdIcon";
 import { Text } from "@/components/Text";
+import { showDestructiveAlert } from "@/lib/alertUtils";
 import AuthContext from "@/lib/auth/auth";
 import { tryIntercom } from "@/lib/intercom";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
 import { toast } from "@/lib/toast";
 import User from "@/lib/types/User";
+import { useBiometricMethod } from "@/lib/useBiometricMethod";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
@@ -79,6 +82,7 @@ function isTapToPaySupported() {
 
 export default function SettingsPage() {
   const { tokenResponse, setTokenResponse } = useContext(AuthContext);
+  const { mutate } = useSWRConfig();
   const { data: user } = useOfflineSWR<User>("user");
   const { data: intercomToken } = useOfflineSWR<{ token: string }>(
     "user/intercom_token",
@@ -92,6 +96,7 @@ export default function SettingsPage() {
   const borderColor = cardBorderColor(isDark);
   const [biometricsRequired, setBiometricsRequired] = useState(false);
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
+  const biometricMethod = useBiometricMethod();
   const [feedbackModalVisible, setFeedbackModalVisible] = useState(false);
   const [storeReviewAvailable, setStoreReviewAvailable] = useState(false);
 
@@ -160,7 +165,7 @@ export default function SettingsPage() {
   useFocusEffect(
     useCallback(() => {
       mutate("user");
-    }, []),
+    }, [mutate]),
   );
 
   const handleThemeChange = async (value: "light" | "dark" | "system") => {
@@ -217,7 +222,6 @@ export default function SettingsPage() {
 
   const handleSignOut = async () => {
     try {
-      mutate(() => true, undefined, { revalidate: false });
       if (user?.id) {
         await AsyncStorage.setItem("last_logged_in_user_id", String(user.id));
       }
@@ -340,6 +344,8 @@ export default function SettingsPage() {
           >
             {themeOptions.map((opt, idx) => (
               <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ selected: theme === opt.key }}
                 key={opt.key}
                 style={[
                   {
@@ -420,15 +426,21 @@ export default function SettingsPage() {
                     flex: 1,
                   }}
                 >
-                  <Ionicons
-                    name="finger-print"
-                    size={22}
-                    color={palette.muted}
-                    style={{ marginRight: 12 }}
-                  />
+                  {biometricMethod.kind === "face" ? (
+                    <View style={{ marginRight: 12 }}>
+                      <FaceIdIcon size={22} color={palette.muted} />
+                    </View>
+                  ) : (
+                    <Ionicons
+                      name="finger-print"
+                      size={22}
+                      color={palette.muted}
+                      style={{ marginRight: 12 }}
+                    />
+                  )}
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: colors.text, fontSize: 16 }}>
-                      Require Biometrics
+                      Require {biometricMethod.name ?? "biometrics"}
                     </Text>
                     <Text
                       style={{
@@ -437,7 +449,8 @@ export default function SettingsPage() {
                         marginTop: 2,
                       }}
                     >
-                      Use Face ID or Touch ID to{"\n"} unlock the app
+                      Ask for {biometricMethod.name ?? "biometrics"} when you
+                      open the app
                     </Text>
                   </View>
                 </View>
@@ -461,6 +474,7 @@ export default function SettingsPage() {
           {supportsAlternateIcons && Platform.OS != "android" && (
             <>
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -495,6 +509,7 @@ export default function SettingsPage() {
           )}
 
           <Pressable
+            accessibilityRole="button"
             style={{ flexDirection: "row", alignItems: "center", padding: 18 }}
             onPress={() => router.push("/settings/deep-linking")}
           >
@@ -525,6 +540,7 @@ export default function SettingsPage() {
                 }}
               />
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -578,6 +594,7 @@ export default function SettingsPage() {
           }}
         >
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -636,6 +653,7 @@ export default function SettingsPage() {
             }}
           />
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -668,6 +686,7 @@ export default function SettingsPage() {
                 }}
               />
               <Pressable
+                accessibilityRole="button"
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -733,6 +752,7 @@ export default function SettingsPage() {
           }}
         >
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -765,6 +785,7 @@ export default function SettingsPage() {
             }}
           />
           <Pressable
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -800,7 +821,14 @@ export default function SettingsPage() {
             paddingVertical: 16,
             alignItems: "center",
           }}
-          onPress={() => handleSignOut()}
+          onPress={() =>
+            showDestructiveAlert(
+              "Sign out?",
+              "You'll need to sign in again to use HCB.",
+              "Sign Out",
+              handleSignOut,
+            )
+          }
         >
           Sign Out
         </Button>

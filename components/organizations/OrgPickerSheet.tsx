@@ -74,6 +74,7 @@ export default function OrgPickerSheet() {
           const isSelected = org.id === selected;
           return (
             <Pressable
+              accessibilityRole="button"
               key={org.id}
               onPress={() => handleSelect(org.id)}
               style={({ pressed }) => ({

@@ -119,6 +119,7 @@ export default function Comment({ comment }: { comment: IComment }) {
 
         {comment.file && (
           <Pressable
+            accessibilityRole="button"
             style={({ pressed }) => ({
               flexDirection: "row",
               alignItems: "center",

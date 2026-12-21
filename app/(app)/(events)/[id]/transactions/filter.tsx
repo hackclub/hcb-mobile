@@ -1,10 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
+import DateField from "@/components/DateField";
 import TagChip from "@/components/tags/TagChip";
 import { Text } from "@/components/Text";
 import { filterCallbackStore } from "@/lib/filterCallbackStore";
@@ -13,6 +13,7 @@ import Tag from "@/lib/types/Tag";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, subTextColor } from "@/styles/theme";
+import { fromDateParam, normalizeAmount } from "@/utils/transactionFilters";
 
 export default function TransactionFilterScreen() {
   const { colors: themeColors } = useTheme();
@@ -34,6 +35,8 @@ export default function TransactionFilterScreen() {
     : {};
   const [draft, setDraft] = useState<TransactionFilters>(initialFilters);
 
+  const [openDate, setOpenDate] = useState<"start" | "end" | null>(null);
+
   const { data: tags } = useOfflineSWR<Tag[]>(
     `tags?organization_id=${params.id}`,
   );
@@ -42,7 +45,11 @@ export default function TransactionFilterScreen() {
     setDraft((d) => ({ ...d, ...patch }));
 
   const handleApply = () => {
-    filterCallbackStore.apply(draft);
+    filterCallbackStore.apply({
+      ...draft,
+      minimumAmount: normalizeAmount(draft.minimumAmount),
+      maximumAmount: normalizeAmount(draft.maximumAmount),
+    });
     router.dismiss();
   };
 
@@ -80,32 +87,6 @@ export default function TransactionFilterScreen() {
       }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Search */}
-      <View>
-        <Text style={labelStyle}>Search</Text>
-        <View
-          style={{
-            ...cardStyle,
-            flexDirection: "row",
-            alignItems: "center",
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            gap: 10,
-          }}
-        >
-          <Ionicons name="search-outline" size={16} color={subColor} />
-          <TextInput
-            value={draft.search ?? ""}
-            onChangeText={(v) => set({ search: v || undefined })}
-            placeholder="Memo, merchant, amount..."
-            placeholderTextColor={subColor}
-            style={inputStyle}
-            returnKeyType="search"
-            clearButtonMode="while-editing"
-          />
-        </View>
-      </View>
-
       {/* Type */}
       <View>
         <Text style={labelStyle}>Type</Text>
@@ -128,6 +109,8 @@ export default function TransactionFilterScreen() {
             return (
               <Pressable
                 key={label}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
                 onPress={() => set({ type: value })}
                 style={{
                   flex: 1,
@@ -160,22 +143,16 @@ export default function TransactionFilterScreen() {
       <View>
         <Text style={labelStyle}>Date range</Text>
         <View style={{ ...cardStyle, overflow: "hidden" }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-            }}
-          >
-            <TextInput
-              value={draft.startDate ?? ""}
-              onChangeText={(v) => set({ startDate: v || undefined })}
-              placeholder="From YYYY-MM-DD"
-              placeholderTextColor={subColor}
-              style={inputStyle}
-            />
-          </View>
+          <DateField
+            label="From"
+            value={draft.startDate}
+            onChange={(startDate) => set({ startDate })}
+            maximumDate={
+              draft.endDate ? fromDateParam(draft.endDate) : new Date()
+            }
+            open={openDate === "start"}
+            onOpenChange={(open) => setOpenDate(open ? "start" : null)}
+          />
           <View
             style={{
               height: 1,
@@ -183,22 +160,17 @@ export default function TransactionFilterScreen() {
               marginHorizontal: 14,
             }}
           />
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-            }}
-          >
-            <TextInput
-              value={draft.endDate ?? ""}
-              onChangeText={(v) => set({ endDate: v || undefined })}
-              placeholder="To YYYY-MM-DD"
-              placeholderTextColor={subColor}
-              style={inputStyle}
-            />
-          </View>
+          <DateField
+            label="To"
+            value={draft.endDate}
+            onChange={(endDate) => set({ endDate })}
+            minimumDate={
+              draft.startDate ? fromDateParam(draft.startDate) : undefined
+            }
+            maximumDate={new Date()}
+            open={openDate === "end"}
+            onOpenChange={(open) => setOpenDate(open ? "end" : null)}
+          />
         </View>
       </View>
 
@@ -270,6 +242,8 @@ export default function TransactionFilterScreen() {
             {tags.map((tag) => (
               <Pressable
                 key={tag.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: draft.tagId === tag.id }}
                 onPress={() =>
                   set({ tagId: draft.tagId === tag.id ? undefined : tag.id })
                 }
@@ -287,6 +261,7 @@ export default function TransactionFilterScreen() {
 
       {/* Clear */}
       <Pressable
+        accessibilityRole="button"
         onPress={handleClear}
         style={({ pressed }) => ({
           alignItems: "center",
