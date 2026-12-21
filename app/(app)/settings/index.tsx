@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import Intercom from "@intercom/intercom-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Sentry from "@sentry/react-native";
 import { SendFeedbackParams } from "@sentry/react-native";
@@ -32,7 +31,6 @@ import FaceIdIcon from "@/components/icons/FaceIdIcon";
 import { Text } from "@/components/Text";
 import { showDestructiveAlert } from "@/lib/alertUtils";
 import AuthContext from "@/lib/auth/auth";
-import { tryIntercom } from "@/lib/intercom";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
 import { toast } from "@/lib/toast";
 import User from "@/lib/types/User";
@@ -41,6 +39,7 @@ import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, palette } from "@/styles/theme";
+import { contactSupport, SUPPORT_EMAIL } from "@/utils/contactSupport";
 import * as Haptics from "@/utils/haptics";
 
 const PRIVACY_URL = "https://hack.club/hcb-privacy-policy";
@@ -77,9 +76,6 @@ export default function SettingsPage() {
   const { setTokenResponse } = useContext(AuthContext);
   const { mutate } = useSWRConfig();
   const { data: user } = useOfflineSWR<User>("user");
-  const { data: intercomToken } = useOfflineSWR<{ token: string }>(
-    "user/intercom_token",
-  );
   const { colors } = useTheme();
   const { theme, setTheme } = useThemeContext();
   const animation = useRef(new Animated.Value(0)).current;
@@ -581,33 +577,7 @@ export default function SettingsPage() {
               paddingVertical: 18,
               paddingHorizontal: 18,
             }}
-            onPress={async () => {
-              if (user && intercomToken) {
-                const identified = await tryIntercom("login", async () => {
-                  await Intercom.logout();
-                  await Intercom.setUserJwt(intercomToken.token);
-                  await Intercom.loginUserWithUserAttributes({
-                    email: user.email,
-                  });
-                  return true;
-                });
-
-                if (!identified) {
-                  await tryIntercom("loginUnidentifiedUser", () =>
-                    Intercom.loginUnidentifiedUser(),
-                  );
-                }
-
-                await tryIntercom("present", () => Intercom.present());
-              } else {
-                toast.show({
-                  type: "warning",
-                  title: "Unable to open support",
-                  message:
-                    "User information is not available. Please try again later.",
-                });
-              }
-            }}
+            onPress={contactSupport}
           >
             <Ionicons
               name="chatbox-ellipses-outline"
@@ -615,9 +585,14 @@ export default function SettingsPage() {
               color={palette.muted}
               style={{ marginRight: 12 }}
             />
-            <Text style={{ color: colors.text, fontSize: 16 }}>
-              Contact Support
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontSize: 16 }}>
+                Contact Support
+              </Text>
+              <Text style={{ color: palette.muted, fontSize: 14 }}>
+                {SUPPORT_EMAIL}
+              </Text>
+            </View>
             <Ionicons
               name="chevron-forward"
               size={20}
