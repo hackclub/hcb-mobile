@@ -16,7 +16,7 @@ import Button from "@/components/Button";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
-import { invalidateReceiptCaches } from "@/lib/receipts";
+import { attachReceipt, invalidateReceiptCaches } from "@/lib/receipts";
 import { toast } from "@/lib/toast";
 import Receipt from "@/lib/types/Receipt";
 import { useOffline } from "@/lib/useOffline";
@@ -110,6 +110,8 @@ function ReceiptSelection() {
     // leaving already-uploaded receipts sitting in the bin and reporting the
     // whole batch as failed.
     const attached: string[] = [];
+    // Copies uploaded to the transaction, whose originals are still in the bin
+    const uploadedCopies: string[] = [];
     let lastError: unknown = null;
 
     try {
@@ -122,7 +124,13 @@ function ReceiptSelection() {
           });
         }
         try {
-          await uploadFile(chosen[i]);
+          // Servers that can attach a receipt from the bin send this field
+          if (chosen[i].suggested_transaction_id !== undefined) {
+            await attachReceipt(hcb, chosen[i].id, transaction.id);
+          } else {
+            await uploadFile(chosen[i]);
+            uploadedCopies.push(chosen[i].id);
+          }
           attached.push(chosen[i].id);
         } catch (error) {
           lastError = error;
@@ -136,9 +144,9 @@ function ReceiptSelection() {
       }
 
       // Only remove from the bin what actually made it onto the transaction.
-      if (attached.length) {
-        setDeletingReceipts(new Set(attached));
-        for (const receiptId of attached) {
+      if (uploadedCopies.length) {
+        setDeletingReceipts(new Set(uploadedCopies));
+        for (const receiptId of uploadedCopies) {
           try {
             await deleteReceipt(receiptId);
           } catch (error) {
