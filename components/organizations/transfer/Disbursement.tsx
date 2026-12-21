@@ -17,12 +17,14 @@ import TransferReview, {
   TransferReviewDetails,
 } from "./TransferReview";
 
+import ErrorHandoff from "@/components/ErrorHandoff";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import AuthContext from "@/lib/auth/auth";
 import { getAccessToken } from "@/lib/auth/tokenUtils";
 import { consumePendingOrg } from "@/lib/orgPickerStore";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useOffline } from "@/lib/useOffline";
+import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
 
 type DisbursementScreenProps = {
@@ -36,8 +38,11 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [review, setReview] = useState<TransferReviewDetails | null>(null);
   const { colors: themeColors } = useTheme();
-  const { data: organizations } =
-    useSWR<OrganizationExpanded[]>("user/organizations");
+  const {
+    data: organizations,
+    error: organizationsError,
+    mutate: reloadOrganizations,
+  } = useSWR<OrganizationExpanded[]>("user/organizations");
   const { tokenResponse } = useContext(AuthContext);
 
   const accessToken = getAccessToken(tokenResponse);
@@ -64,29 +69,27 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
     });
   };
 
-  const validateInputs = () => {
-    const numericAmount = parseFloat(amount);
-    if (!chosenOrg) {
-      showAlert("Error", "Please select an organization to transfer to.");
-      return false;
-    }
-    if (isNaN(numericAmount) || numericAmount <= 0) {
-      showAlert("Error", "Please enter a valid amount greater than $0.");
-      return false;
-    }
-    if (Math.round(numericAmount * 100) > organization.balance_cents) {
-      showAlert("Error", "Insufficient balance for this transfer.");
-      return false;
-    }
-    if (!reason.trim()) {
-      showAlert("Error", "Please provide a reason for the transfer.");
-      return false;
-    }
-    return true;
-  };
+  // Single source of truth for "is this sendable" — drives both the button's
+  // enabled state and the reason shown under it, so they can't disagree.
+  const amountCents = parseAmountCents(amount);
+  const blockingReason = ((): string | null => {
+    if (!selectedOrg) return "Select an organization to transfer to.";
+    if (amount.trim() && amountCents === null) return AMOUNT_FORMAT_HINT;
+    if (amountCents === null || amountCents <= 0)
+      return "Enter an amount greater than $0.";
+    if (amountCents > organization.balance_cents)
+      return `This exceeds your available balance of ${renderMoney(organization.balance_cents)}.`;
+    if (!reason.trim()) return "Describe what this transfer is for.";
+    return null;
+  })();
+
+  const hasInput = Boolean(chosenOrg || amount || reason);
 
   const handleTransfer = withOfflineCheck(async () => {
-    if (!validateInputs()) return;
+    if (blockingReason) {
+      showAlert("Can't send yet", blockingReason);
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -102,7 +105,7 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
           body: JSON.stringify({
             event_id: organization.id,
             to_organization_id: chosenOrg,
-            amount_cents: Math.round(parseFloat(amount) * 100),
+            amount_cents: amountCents,
             name: reason,
           }),
         },
@@ -137,10 +140,10 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
   });
 
   const openReview = withOfflineCheck(() => {
-    if (!validateInputs() || !selectedOrg) return;
+    if (blockingReason || !selectedOrg || amountCents === null) return;
     setReview({
       title: "Review HCB transfer",
-      amount: reviewAmount(Math.round(parseFloat(amount) * 100)),
+      amount: reviewAmount(amountCents),
       recipient: selectedOrg.name,
       rows: [
         { label: "From", value: organization.name },
@@ -150,6 +153,16 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
       confirmLabel: "Send transfer",
     });
   });
+
+  if (!organizations && organizationsError) {
+    return (
+      <ErrorHandoff
+        title="Couldn't load this form"
+        message="We couldn't load your organizations. Please try again."
+        onRetry={() => reloadOrganizations()}
+      />
+    );
+  }
 
   if (!organizations) {
     return (
@@ -200,6 +213,7 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
 
         <TransferSubmitButton
           loading={isLoading}
+          disabled={!!blockingReason}
           onPress={openReview}
           icon="view-forward"
         >
@@ -207,7 +221,9 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
         </TransferSubmitButton>
 
         <FooterNote>
-          Transfers between HCB organizations are instant.
+          {blockingReason && hasInput
+            ? blockingReason
+            : "Transfers between HCB organizations are instant."}
         </FooterNote>
       </View>
 

@@ -18,6 +18,7 @@ import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
+import { parseAmountCents } from "@/utils/amount";
 
 function RoleToggle({
   value,
@@ -115,8 +116,7 @@ export default function InvitePage() {
     }
 
     if (role === "member" && spendingControls) {
-      const val = parseFloat(initialAmount);
-      if (isNaN(val) || val < 0) {
+      if (parseAmountCents(initialAmount) === null) {
         setAmountError("Enter a valid amount (0 or more).");
         valid = false;
       } else {
@@ -135,8 +135,7 @@ export default function InvitePage() {
       const body: Record<string, unknown> = { email: email.trim(), role };
       if (role === "member" && spendingControls) {
         body.enable_spending_controls = true;
-        const cents = Math.round(parseFloat(initialAmount) * 100);
-        body.initial_control_allowance_amount = cents >= 0 ? cents : 0;
+        body.initial_control_allowance_amount = parseAmountCents(initialAmount);
       }
       return hcb.post(`organizations/${id}/invitations`, { json: body }).json();
     },
