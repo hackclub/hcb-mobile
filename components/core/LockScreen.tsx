@@ -1,13 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image, ImageBackground } from "expo-image";
 import { StatusBar } from "expo-status-bar";
-import {
-  Alert,
-  Image,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useSWR from "swr";
 
@@ -39,8 +33,9 @@ function MethodIcon({ kind }: { kind: BiometricMethod["kind"] }) {
 }
 
 /**
- * Shown when the biometric check fails or is canceled. It shows whose account
- * is open, so it doesn't look like you've been signed out.
+ * Shown when the biometric check fails or is canceled. It mirrors the login
+ * screen's layout, but shows whose account is open so it doesn't look like
+ * you've been signed out.
  */
 export default function LockScreen({
   onLayout,
@@ -63,68 +58,67 @@ export default function LockScreen({
   };
 
   return (
-    <View
-      style={[
-        styles.fill,
-        { backgroundColor: isDark ? palette.background : palette.snow },
-      ]}
+    <ImageBackground
+      source={
+        isDark
+          ? require("../../assets/login-bg.png")
+          : require("../../assets/login-bg-light.png")
+      }
+      style={styles.fill}
       onLayout={onLayout}
     >
       <StatusBar style={isDark ? "light" : "dark"} />
-      <SafeAreaView style={styles.fill}>
-        <View style={styles.header}>
+      <SafeAreaView style={styles.content}>
+        {user ? (
+          <UserAvatar user={user} size={72} />
+        ) : (
+          <Image
+            source={
+              isDark
+                ? require("../../assets/icon.png")
+                : require("../../assets/icon-light.png")
+            }
+            style={styles.icon}
+          />
+        )}
+
+        <View>
+          <Text style={[styles.title, { color: textColor }]} bold>
+            Welcome back{firstName ? ",\n" : " to "}
+            <Text style={styles.titleAccent} bold>
+              {firstName ?? "HCB"}.
+            </Text>
+          </Text>
+          <Text style={[styles.subtitle, { color: mutedColor }]}>
+            You're still signed in. Unlock to pick up where you left off.
+          </Text>
+        </View>
+
+        <View style={styles.actions}>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
+              onUnlock();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={unlockLabel}
+            style={({ pressed }) => [styles.unlock, pressed && styles.pressed]}
+          >
+            <MethodIcon kind={method.kind} />
+            <Text style={styles.unlockText}>{unlockLabel}</Text>
+          </Pressable>
           <Pressable
             onPress={confirmSignOut}
             accessibilityRole="button"
-            hitSlop={8}
             style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
           >
-            <Text style={{ color: mutedColor }}>Sign out</Text>
+            <Text style={[styles.signOutText, { color: mutedColor }]}>
+              Sign out
+            </Text>
           </Pressable>
         </View>
-
-        <View style={styles.account}>
-          {user && firstName ? (
-            <>
-              <UserAvatar user={user} size={88} />
-              <Text style={[styles.greeting, { color: mutedColor }]}>
-                Welcome back
-              </Text>
-              <Text style={[styles.name, { color: textColor }]} bold>
-                {firstName}
-              </Text>
-            </>
-          ) : (
-            <>
-              <Image
-                source={
-                  isDark
-                    ? require("../../assets/icon.png")
-                    : require("../../assets/icon-light.png")
-                }
-                style={styles.icon}
-              />
-              <Text style={[styles.greeting, { color: mutedColor }]}>
-                Welcome back
-              </Text>
-            </>
-          )}
-        </View>
-
-        <Pressable
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
-            onUnlock();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={unlockLabel}
-          style={({ pressed }) => [styles.unlock, pressed && styles.pressed]}
-        >
-          <MethodIcon kind={method.kind} />
-          <Text style={styles.unlockText}>{unlockLabel}</Text>
-        </Pressable>
       </SafeAreaView>
-    </View>
+    </ImageBackground>
   );
 }
 
@@ -135,54 +129,57 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.6,
   },
-  header: {
-    alignItems: "flex-end",
-    paddingHorizontal: 12,
-  },
-  signOut: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 12,
-  },
-  account: {
+  content: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-    paddingBottom: 44,
+    justifyContent: "flex-end",
+    gap: 24,
+    paddingHorizontal: 24,
+    paddingBottom: Platform.OS === "android" ? 20 : 8,
   },
   icon: {
-    width: 88,
-    height: 88,
-    borderRadius: 24,
+    width: 72,
+    height: 72,
+    borderRadius: 20,
   },
-  greeting: {
-    fontSize: 17,
-    marginTop: 20,
-    textAlign: "center",
+  title: {
+    fontSize: 34,
+    letterSpacing: -1,
+    marginBottom: 8,
   },
-  name: {
-    fontSize: 32,
-    letterSpacing: -0.5,
-    marginTop: 2,
-    textAlign: "center",
+  titleAccent: {
+    color: palette.primary,
+    fontSize: 34,
+  },
+  subtitle: {
+    fontSize: 20,
+    lineHeight: 27,
+    letterSpacing: -0.2,
+  },
+  actions: {
+    gap: 4,
   },
   unlock: {
-    minHeight: 54,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    marginHorizontal: 20,
-    marginBottom: Platform.OS === "android" ? 20 : 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 6,
     backgroundColor: palette.primary,
   },
   unlockText: {
     color: "#FFFFFF",
-    fontSize: 17,
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  signOut: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  signOutText: {
     fontWeight: "600",
   },
 });
