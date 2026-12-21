@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
+import { capitalize } from "lodash";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -13,18 +14,30 @@ import {
 import useSWRMutation from "swr/mutation";
 
 import Button from "@/components/Button";
+import KeyboardDoneBar from "@/components/KeyboardDoneBar";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
+import { OrganizerPositionRole } from "@/lib/types/OrganizerPosition";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
+
+const ALLOWANCE_ACCESSORY_ID = "invite-allowance";
+
+const ROLES: OrganizerPositionRole[] = ["reader", "member", "manager"];
+
+const ROLE_DESCRIPTIONS: Record<OrganizerPositionRole, string> = {
+  reader: "Can view the organization, but not change anything.",
+  member: "Can view finances and use cards, but not transfer money.",
+  manager: "Can do everything in the organization.",
+};
 
 function RoleToggle({
   value,
   onChange,
 }: {
-  value: "member" | "manager";
-  onChange: (v: "member" | "manager") => void;
+  value: OrganizerPositionRole;
+  onChange: (v: OrganizerPositionRole) => void;
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
@@ -37,7 +50,7 @@ function RoleToggle({
         padding: 3,
       }}
     >
-      {(["member", "manager"] as const).map((r) => (
+      {ROLES.map((r) => (
         <Pressable
           key={r}
           onPress={() => onChange(r)}
@@ -61,7 +74,7 @@ function RoleToggle({
               fontSize: 14,
             }}
           >
-            {r === "member" ? "Member" : "Manager"}
+            {capitalize(r)}
           </Text>
         </Pressable>
       ))}
@@ -94,7 +107,7 @@ export default function InvitePage() {
 
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
-  const [role, setRole] = useState<"member" | "manager">("member");
+  const [role, setRole] = useState<OrganizerPositionRole>("member");
   const [spendingControls, setSpendingControls] = useState(false);
   const [initialAmount, setInitialAmount] = useState("0.00");
   const [amountError, setAmountError] = useState("");
@@ -135,8 +148,10 @@ export default function InvitePage() {
       const body: Record<string, unknown> = { email: email.trim(), role };
       if (role === "member" && spendingControls) {
         body.enable_spending_controls = true;
-        const cents = Math.round(parseFloat(initialAmount) * 100);
-        body.initial_control_allowance_amount = cents >= 0 ? cents : 0;
+        // Dollars, not cents: the API parses this one as a money string, so
+        // sending 5000 for $50 would grant $5,000.
+        body.initial_control_allowance_amount =
+          parseFloat(initialAmount).toFixed(2);
       }
       return hcb.post(`organizations/${id}/invitations`, { json: body }).json();
     },
@@ -223,6 +238,9 @@ export default function InvitePage() {
         <View style={{ gap: 8 }}>
           <FieldLabel>Role</FieldLabel>
           <RoleToggle value={role} onChange={setRole} />
+          <Text style={{ color: palette.muted, fontSize: 13 }}>
+            {ROLE_DESCRIPTIONS[role]}
+          </Text>
         </View>
 
         {role === "member" && (
@@ -313,6 +331,7 @@ export default function InvitePage() {
                           if (amountError) setAmountError("");
                         }}
                         keyboardType="decimal-pad"
+                        inputAccessoryViewID={ALLOWANCE_ACCESSORY_ID}
                         style={{
                           color: amountError
                             ? palette.primary
@@ -335,6 +354,7 @@ export default function InvitePage() {
           icon="send"
           iconSize={24}
           loading={isMutating}
+          disabled={!email.trim()}
           onPress={() => {
             if (validate()) sendInvite();
           }}
@@ -342,6 +362,7 @@ export default function InvitePage() {
           Send Invite
         </Button>
       </ScrollView>
+      <KeyboardDoneBar nativeID={ALLOWANCE_ACCESSORY_ID} />
     </KeyboardAvoidingView>
   );
 }
