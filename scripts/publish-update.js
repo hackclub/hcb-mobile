@@ -17,6 +17,28 @@ const environment =
 const appConfigPath = path.join(__dirname, "..", "app.config.js");
 const backupPath = path.join(__dirname, "..", "app.config.backup.js");
 
+// Without these, Sentry reads crashes in this update using the source map from
+// the store build and points at the wrong code. The update is already live by
+// now, so a failure here only warns.
+function uploadSourceMaps() {
+  if (!process.env.SENTRY_AUTH_TOKEN) {
+    console.warn(
+      "⚠️ SENTRY_AUTH_TOKEN is not set. Skipping the source map upload.",
+    );
+    return;
+  }
+
+  console.log("\n🗺  Uploading source maps to Sentry...\n");
+  try {
+    execFileSync("npx", ["sentry-expo-upload-sourcemaps", "dist"], {
+      stdio: "inherit",
+      env: { ...process.env },
+    });
+  } catch (error) {
+    console.warn("⚠️ Could not upload source maps:", error.message);
+  }
+}
+
 try {
   // Bundle yellowpages data before publishing update
   console.log("📦 Bundling yellow_pages data...");
@@ -68,6 +90,8 @@ try {
   );
 
   console.log("\n✅ Update published successfully!");
+
+  uploadSourceMaps();
 } catch (error) {
   console.error("❌ Error:", error.message);
   process.exit(1);
