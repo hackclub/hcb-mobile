@@ -127,6 +127,8 @@ export default function CardGrantScreen({
         },
         { label: "One-time use", value: oneTimeUse ? "Yes" : undefined },
         { label: "Purpose", value: purpose.trim() },
+        { label: "Invitation message", value: inviteMessage.trim() },
+        { label: "Instructions", value: instructions.trim() },
         { label: "From", value: organization.name },
       ],
       note: "The recipient will be emailed as soon as the grant is sent.",

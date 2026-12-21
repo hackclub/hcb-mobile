@@ -363,6 +363,7 @@ export default function WireTransferScreen({
           label: "Bank country",
           value: selectedCountry?.name ?? countryCode,
         },
+        { label: "Recipient email", value: recipientEmail.trim() },
         { label: "From", value: organization.name },
         { label: "For", value: paymentFor.trim() },
       ],

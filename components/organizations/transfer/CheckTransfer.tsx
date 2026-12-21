@@ -152,6 +152,7 @@ export default function CheckTransferScreen({
             .join("\n"),
         },
         { label: "Memo", value: memo.trim() },
+        { label: "Recipient email", value: recipientEmail.trim() },
         { label: "From", value: organization.name },
         { label: "For", value: paymentFor.trim() },
       ],

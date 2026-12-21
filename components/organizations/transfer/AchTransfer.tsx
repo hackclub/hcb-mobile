@@ -136,6 +136,7 @@ export default function AchTransferScreen({
       rows: [
         { label: "Routing number", value: routingNumber },
         { label: "Bank", value: bankName.trim() },
+        { label: "Recipient email", value: recipientEmail.trim() },
         { label: "From", value: organization.name },
         { label: "For", value: paymentFor.trim() },
       ],
