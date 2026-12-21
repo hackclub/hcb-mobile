@@ -27,6 +27,7 @@ import useSWR from "swr";
 import { SWRCacheProvider } from "../_layout";
 
 import AppSplash from "@/components/core/AppSplash";
+import NotificationTapHandler from "@/components/core/NotificationTapHandler";
 import ObserveUserBridge from "@/components/core/ObserveUserBridge";
 import SentryUserBridge from "@/components/core/SentryUserBridge";
 import UserChangeDetector from "@/components/core/UserChangeDetector";
@@ -38,6 +39,7 @@ import log from "@/lib/log";
 import { useLinkingPref } from "@/lib/providers/LinkingContext";
 import { useShareIntentContext } from "@/lib/providers/ShareIntentContext";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
+import { registerPushDevice } from "@/lib/pushDevice";
 import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
 import Invitation from "@/lib/types/Invitation";
@@ -380,6 +382,9 @@ export default function Layout() {
   }, [tokenResponse?.accessToken, setTokenResponse, tokens]);
 
   useEffect(() => {
+    // The next person to sign in needs this device registered to them
+    if (!tokens?.accessToken) pushNotificationsRegistered.current = false;
+
     if (
       tokens?.accessToken &&
       isAuthenticated &&
@@ -388,11 +393,14 @@ export default function Layout() {
     ) {
       pushNotificationsRegistered.current = true;
       registerPushNotifications()
-        .then((result) => {
+        .then(async (result) => {
           if (result.nativePushToken) {
-            return tryIntercom("sendTokenToIntercom", () =>
+            await tryIntercom("sendTokenToIntercom", () =>
               Intercom.sendTokenToIntercom(result.nativePushToken!),
             );
+          }
+          if (result.expoPushToken) {
+            await registerPushDevice(hcb, result.expoPushToken);
           }
         })
         .catch((error) => {
@@ -405,6 +413,7 @@ export default function Layout() {
     tokens?.accessToken,
     isAuthenticated,
     appIsReady,
+    hcb,
     registerPushNotifications,
   ]);
 
@@ -511,6 +520,7 @@ export default function Layout() {
               <ActionSheetProvider>
                 <ThemeProvider value={navTheme}>
                   <Navigation />
+                  <NotificationTapHandler />
                 </ThemeProvider>
               </ActionSheetProvider>
             </GestureHandlerRootView>

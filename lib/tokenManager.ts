@@ -7,6 +7,8 @@ import {
 } from "expo-auth-session";
 import * as SecureStore from "expo-secure-store";
 
+import { unregisterPushDevice } from "./pushDevice";
+
 const TOKEN_RESPONSE_KEY = "auth_token_response";
 const CODE_VERIFIER_KEY = "auth_code_verifier";
 
@@ -328,6 +330,11 @@ export class TokenManager {
   }
 
   async logout(reason?: string): Promise<void> {
+    // A reason means HCB already rejected these tokens, so this would fail too
+    if (!reason && this.tokenResponse?.accessToken) {
+      await unregisterPushDevice(this.tokenResponse.accessToken);
+    }
+
     if (this.tokenResponse?.refreshToken) {
       try {
         await revokeAsync(
