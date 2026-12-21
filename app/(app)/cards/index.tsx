@@ -17,7 +17,9 @@ import ReorderableList, {
 } from "react-native-reorderable-list";
 
 import CardListSkeleton from "@/components/cards/CardListSkeleton";
+import HiddenCardsEmptyState from "@/components/cards/HiddenCardsEmptyState";
 import { NoCardsEmptyState } from "@/components/cards/NoCardsEmptyState";
+import ErrorHandoff from "@/components/ErrorHandoff";
 import PaymentCard from "@/components/PaymentCard";
 import { Text } from "@/components/Text";
 import Card from "@/lib/types/Card";
@@ -25,10 +27,12 @@ import GrantCard from "@/lib/types/GrantCard";
 import Organization from "@/lib/types/Organization";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette } from "@/styles/theme";
 import { useCardPattern } from "@/utils/cardPattern";
 import * as Haptics from "@/utils/haptics";
+import { BASE } from "@/utils/shareUrl";
 
 type CardWithGrant = Card &
   Required<Pick<Card, "last4">> & { grant_id?: string };
@@ -78,8 +82,12 @@ const CardItem = memo(function CardItem({
 
 export default function Page() {
   const navigation = useNavigation();
-  const { data: cards, mutate: reloadCards } =
-    useOfflineSWR<(Card & Required<Pick<Card, "last4">>)[]>("user/cards");
+  const {
+    data: cards,
+    error: cardsError,
+    mutate: reloadCards,
+  } = useOfflineSWR<(Card & Required<Pick<Card, "last4">>)[]>("user/cards");
+  const { isOnline } = useOffline();
   const { data: grantCards, mutate: reloadGrantCards } =
     useOfflineSWR<GrantCard[]>("user/card_grants");
   const { data: user } = useOfflineSWR<User>("user");
@@ -148,6 +156,15 @@ export default function Page() {
       reloadGrantCards();
     }, [reloadCards, reloadGrantCards]),
   );
+
+  const showAllCards = useCallback(() => {
+    setCanceledCardsShown(true);
+    setFrozenCardsShown(true);
+    AsyncStorage.multiSet([
+      ["canceledCardsShown", "true"],
+      ["frozenCardsShown", "true"],
+    ]);
+  }, []);
 
   const handleOrderCard = useCallback(() => {
     router.push("/cards/order");
@@ -325,6 +342,25 @@ export default function Page() {
     [filteredCards, sortedCards, saveCardOrder],
   );
 
+  if (!sortedCards && !isOnline) {
+    return (
+      <ErrorHandoff
+        title="You're offline"
+        message="Your cards will load when you're back online."
+      />
+    );
+  }
+
+  if (!sortedCards && cardsError && !refreshing) {
+    return (
+      <ErrorHandoff
+        message="We couldn't load your cards."
+        onRetry={onRefresh}
+        websiteUrl={`${BASE}/my/cards`}
+      />
+    );
+  }
+
   if (!sortedCards) {
     return (
       <View style={{ flex: 1, paddingTop: headerInset }}>
@@ -337,7 +373,11 @@ export default function Page() {
     return (
       <>
         <ObserveInteractiveMarker params={{ cardCount: 0 }} />
-        <NoCardsEmptyState onOrderCard={handleOrderCard} />
+        {sortedCards.length > 0 ? (
+          <HiddenCardsEmptyState onShowCards={showAllCards} />
+        ) : (
+          <NoCardsEmptyState onOrderCard={handleOrderCard} />
+        )}
       </>
     );
   }

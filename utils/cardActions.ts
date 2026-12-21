@@ -23,29 +23,45 @@ export const toggleCardFrozen = (
     return;
   }
 
-  setIsUpdatingStatus(true);
   const newStatus = card.status === "active" ? "frozen" : "active";
 
-  hcb
-    .patch(`cards/${card.id}`, {
-      json: { status: newStatus },
-    })
-    .then(() => {
-      onSuccessfulStatusChange(newStatus);
-    })
-    .catch((err) => {
-      console.error("Error updating card status", err, {
-        cardId: card.id,
-        newStatus,
+  const updateStatus = () => {
+    setIsUpdatingStatus(true);
+    hcb
+      .patch(`cards/${card.id}`, {
+        json: { status: newStatus },
+      })
+      .then(() => {
+        onSuccessfulStatusChange(newStatus);
+      })
+      .catch((err) => {
+        console.error("Error updating card status", err, {
+          cardId: card.id,
+          newStatus,
+        });
+        setIsUpdatingStatus(false);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        showAlert(
+          "Error",
+          "Failed to update card status. Please try again later.",
+          [{ text: "OK" }],
+        );
       });
-      setIsUpdatingStatus(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showAlert(
-        "Error",
-        "Failed to update card status. Please try again later.",
-        [{ text: "OK" }],
-      );
-    });
+  };
+
+  if (newStatus === "active") {
+    updateStatus();
+    return;
+  }
+
+  showAlert(
+    "Freeze this card?",
+    "Purchases on this card will be declined until it's defrosted.",
+    [
+      { text: "Cancel", style: "cancel" },
+      { text: "Freeze Card", onPress: updateStatus },
+    ],
+  );
 };
 
 export const toggleCardDetails = async (
