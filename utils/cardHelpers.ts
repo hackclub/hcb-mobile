@@ -19,6 +19,14 @@ export function getCardName(card: Card | undefined, fallback = ""): string {
   return fallback;
 }
 
+/**
+ * HCB leaves out `last4` until a card is activated, so a new plastic card has
+ * none. It still belongs in card lists, since that's where it gets activated.
+ */
+export function isListedCard(card: Card): boolean {
+  return !!card.last4 || card.status === "inactive";
+}
+
 /** Show a validation error alert and trigger error haptics. */
 function validationError(message: string): false {
   Alert.alert("Error", message);

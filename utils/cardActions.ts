@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { KyInstance } from "ky";
+import { HTTPError, KyInstance } from "ky";
 
 import { parseApiError, showAlert } from "../lib/alertUtils";
 import Card from "../lib/types/Card";
@@ -24,29 +24,45 @@ export const toggleCardFrozen = (
     return;
   }
 
-  setIsUpdatingStatus(true);
   const newStatus = card.status === "active" ? "frozen" : "active";
 
-  hcb
-    .patch(`cards/${card.id}`, {
-      json: { status: newStatus },
-    })
-    .then(() => {
-      onSuccessfulStatusChange(newStatus);
-    })
-    .catch((err) => {
-      console.error("Error updating card status", err, {
-        cardId: card.id,
-        newStatus,
+  const updateStatus = () => {
+    setIsUpdatingStatus(true);
+    hcb
+      .patch(`cards/${card.id}`, {
+        json: { status: newStatus },
+      })
+      .then(() => {
+        onSuccessfulStatusChange(newStatus);
+      })
+      .catch((err) => {
+        console.error("Error updating card status", err, {
+          cardId: card.id,
+          newStatus,
+        });
+        setIsUpdatingStatus(false);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        showAlert(
+          "Error",
+          "Failed to update card status. Please try again later.",
+          [{ text: "OK" }],
+        );
       });
-      setIsUpdatingStatus(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showAlert(
-        "Error",
-        "Failed to update card status. Please try again later.",
-        [{ text: "OK" }],
-      );
-    });
+  };
+
+  if (newStatus === "active") {
+    updateStatus();
+    return;
+  }
+
+  showAlert(
+    "Freeze this card?",
+    "Purchases on this card will be declined until it's defrosted.",
+    [
+      { text: "Cancel", style: "cancel" },
+      { text: "Freeze Card", onPress: updateStatus },
+    ],
+  );
 };
 
 export const toggleCardDetails = async (
@@ -349,7 +365,15 @@ export const handleActivate = async (
     }
   } catch (err) {
     console.error("Error activating card", err, { cardId: card?.id });
-    showAlert("Error", "Failed to activate card. Please try again later.");
+    let message = "Failed to activate card. Please try again later.";
+    // HCB explains a rejected activation, such as wrong digits, in `error`.
+    if (err instanceof HTTPError && err.response.status === 422) {
+      const data = (await err.response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      message = data?.error || message;
+    }
+    showAlert("Error", message);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   } finally {
     setActivating(false);
@@ -365,7 +389,7 @@ export const handleCreateCard = async (
   addressLine2: string,
   zipCode: string,
   stateProvince: string,
-  cardDesignId: string,
+  cardDesignId: number | null,
   hcb: KyInstance,
   user: User,
   setIsLoading: (isLoading: boolean) => void,
@@ -398,7 +422,8 @@ export const handleCreateCard = async (
             shipping_address_postal_code: zipCode,
             shipping_address_state: stateProvince,
             shipping_address_country: "US",
-            card_personalization_design_id: null,
+            // HCB uses its default design when this is null.
+            card_personalization_design_id: cardDesignId,
           }),
         },
       },

@@ -5,7 +5,7 @@ import Button from "@/components/Button";
 
 interface CardErrorProps {
   error: string;
-  onRetry: () => void;
+  onRetry?: () => void;
 }
 
 export default function CardError({ error, onRetry }: CardErrorProps) {
@@ -29,7 +29,7 @@ export default function CardError({ error, onRetry }: CardErrorProps) {
       >
         {error}
       </Text>
-      <Button onPress={onRetry}>Retry</Button>
+      {onRetry && <Button onPress={onRetry}>Retry</Button>}
     </View>
   );
 }

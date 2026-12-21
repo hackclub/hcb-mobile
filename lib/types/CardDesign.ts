@@ -1,5 +1,5 @@
 export default interface CardDesign {
-  id: string;
+  id: number;
   name: string;
   color: string;
   status: string;
