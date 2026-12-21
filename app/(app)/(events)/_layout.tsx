@@ -1,8 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router, Stack } from "expo-router";
 import { ComponentProps, useContext, useEffect } from "react";
-import { Pressable } from "react-native";
 
+import HeaderCloseButton from "@/components/HeaderCloseButton";
 import AuthContext from "@/lib/auth/auth";
 
 // Anchor the stack to the org list so a deep link isn't the bottom of the
@@ -24,11 +23,7 @@ const MANAGE_GRANT_OPTIONS: ComponentProps<typeof Stack.Screen>["options"] = {
   sheetAllowedDetents: [0.75, 1.0],
   sheetGrabberVisible: true,
   sheetCornerRadius: 20,
-  headerRight: () => (
-    <Pressable onPress={() => router.back()} hitSlop={8}>
-      <Ionicons name="close" size={28} color="#8e8e93" />
-    </Pressable>
-  ),
+  headerRight: () => <HeaderCloseButton />,
 };
 
 function AuthRedirect() {
@@ -88,11 +83,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.75, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -106,11 +97,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.75, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -150,11 +137,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.5, 0.85],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -168,11 +151,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.75, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -186,11 +165,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.5, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -204,11 +179,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.6, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -222,11 +193,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.6, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -261,11 +228,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.75, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -299,11 +262,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.6, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen
@@ -317,11 +276,7 @@ export default function Layout() {
             sheetAllowedDetents: [0.85, 1.0],
             sheetGrabberVisible: true,
             sheetCornerRadius: 20,
-            headerRight: () => (
-              <Pressable onPress={() => router.back()} hitSlop={8}>
-                <Ionicons name="close" size={28} color="#8e8e93" />
-              </Pressable>
-            ),
+            headerRight: () => <HeaderCloseButton />,
           }}
         />
         <Stack.Screen

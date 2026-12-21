@@ -48,11 +48,7 @@ export const EmptyState = ({ isOnline }: EmptyStateProps) => {
               }),
             }}
           >
-            <Ionicons
-              name="cloud-offline"
-              size={36}
-              color={isDark ? "#6b7280" : palette.muted}
-            />
+            <Ionicons name="cloud-offline" size={36} color={palette.muted} />
           </View>
           <Text
             style={{
@@ -67,7 +63,7 @@ export const EmptyState = ({ isOnline }: EmptyStateProps) => {
           </Text>
           <Text
             style={{
-              color: isDark ? "#6b7280" : palette.muted,
+              color: palette.muted,
               textAlign: "center",
               fontSize: 15,
               lineHeight: 22,
@@ -95,11 +91,7 @@ export const EmptyState = ({ isOnline }: EmptyStateProps) => {
               }),
             }}
           >
-            <Icon
-              glyph="payment-docs"
-              color={isDark ? "#6b7280" : palette.muted}
-              size={36}
-            />
+            <Icon glyph="payment-docs" color={palette.muted} size={36} />
           </View>
           <Text
             style={{
@@ -114,7 +106,7 @@ export const EmptyState = ({ isOnline }: EmptyStateProps) => {
           </Text>
           <Text
             style={{
-              color: isDark ? "#6b7280" : palette.muted,
+              color: palette.muted,
               textAlign: "center",
               fontSize: 15,
               lineHeight: 22,

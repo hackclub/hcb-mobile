@@ -130,7 +130,12 @@ export default function FeedbackModal({
                     Feedback
                   </Text>
                 </View>
-                <Pressable onPress={handleClose}>
+                <Pressable
+                  onPress={handleClose}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                >
                   <Ionicons name="close" size={28} color={palette.muted} />
                 </Pressable>
               </View>

@@ -19,6 +19,7 @@ import useClient from "@/lib/client";
 import { TagColor } from "@/lib/types/Tag";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { palette } from "@/styles/theme";
+import { capitalize } from "@/utils/format";
 
 const COLORS = Object.keys(TAG_COLORS) as TagColor[];
 
@@ -144,6 +145,10 @@ export default function NewTagPage() {
               <Pressable
                 key={c}
                 onPress={() => setColor(c)}
+                hitSlop={5}
+                accessibilityRole="button"
+                accessibilityLabel={c === "muted" ? "Gray" : capitalize(c)}
+                accessibilityState={{ selected: color === c }}
                 style={({ pressed }) => ({
                   width: 38,
                   height: 38,

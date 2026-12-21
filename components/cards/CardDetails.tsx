@@ -279,7 +279,11 @@ export default function CardDetails({
             <TouchableOpacity
               onPress={onToggleDetails}
               disabled={detailsLoading || cardDetailsLoading}
-              hitSlop={8}
+              hitSlop={11}
+              accessibilityRole="button"
+              accessibilityLabel={
+                detailsRevealed ? "Hide card details" : "Show card details"
+              }
             >
               <Icon
                 key={detailsRevealed ? "private-fill" : "view-fill"}

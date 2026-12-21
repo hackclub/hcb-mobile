@@ -15,7 +15,7 @@ import {
 } from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useMerchantIcon } from "@/lib/useMerchantIcon";
-import { palette } from "@/styles/theme";
+import { palette, readableTextColor } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 
 // Semantic colors for transaction states (dark / light pairs).
@@ -257,6 +257,8 @@ function Transaction({
       </Text>
       {transaction.missing_receipt && !hideMissingReceipt && (
         <View
+          accessible
+          accessibilityLabel="Missing receipt"
           style={[
             styles.missingReceiptBadge,
             {
@@ -266,7 +268,11 @@ function Transaction({
             },
           ]}
         >
-          <Icon glyph="payment-docs" color={palette.warning} size={18} />
+          <Icon
+            glyph="payment-docs"
+            color={readableTextColor(palette.warning, isDark)}
+            size={18}
+          />
           <Text style={styles.missingReceiptText}>0</Text>
         </View>
       )}

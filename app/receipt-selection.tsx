@@ -318,6 +318,8 @@ function ReceiptSelection() {
         <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
           <TouchableOpacity
             onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
             style={{
               marginRight: 16,
               padding: 8,

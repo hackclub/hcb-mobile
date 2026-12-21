@@ -203,7 +203,7 @@ export default function Button(
       accessibilityRole="button"
       accessibilityLabel={
         props.accessibilityLabel ||
-        (typeof props.children === "string" ? props.children : "Button")
+        (typeof props.children === "string" ? props.children : undefined)
       }
       accessibilityHint={props.accessibilityHint}
       accessibilityState={{

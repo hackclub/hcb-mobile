@@ -23,7 +23,7 @@ export default function ComingSoon({
   const iconBgColor = isDark
     ? "rgba(255, 255, 255, 0.05)"
     : "rgba(0, 0, 0, 0.03)";
-  const mutedColor = isDark ? "#6b7280" : palette.muted;
+  const mutedColor = palette.muted;
 
   return (
     <View

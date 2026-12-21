@@ -223,24 +223,27 @@ function ExpenseReceiptsSection({
         contentContainerStyle={{ gap: 8 }}
       >
         {receiptList.map((receipt, i) => (
-          <Pressable
-            key={receipt.id}
-            onPress={() => onOpenViewer(receiptList, i)}
-            onLongPress={
-              isDraft ? () => handleDeleteReceipt(receipt) : undefined
-            }
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <Image
-              source={{ uri: receipt.preview_url }}
-              style={{
-                width: 72,
-                height: 72,
-                borderRadius: 10,
-                backgroundColor: palette.muted + "30",
-              }}
-              contentFit="cover"
-            />
+          <View key={receipt.id}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`View receipt ${i + 1} of ${receiptList.length}`}
+              onPress={() => onOpenViewer(receiptList, i)}
+              onLongPress={
+                isDraft ? () => handleDeleteReceipt(receipt) : undefined
+              }
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+            >
+              <Image
+                source={{ uri: receipt.preview_url }}
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: 10,
+                  backgroundColor: palette.muted + "30",
+                }}
+                contentFit="cover"
+              />
+            </Pressable>
             {isDraft && (
               <Pressable
                 onPress={() => handleDeleteReceipt(receipt)}
@@ -255,12 +258,14 @@ function ExpenseReceiptsSection({
                   alignItems: "center",
                   justifyContent: "center",
                 }}
-                hitSlop={6}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete receipt ${i + 1}`}
               >
                 <Ionicons name="close" size={12} color="#fff" />
               </Pressable>
             )}
-          </Pressable>
+          </View>
         ))}
 
         {isDraft && (
@@ -333,7 +338,7 @@ function ExpenseRow({
   const { colors: themeColors } = useTheme();
   const swipeableRef = useRef<ComponentRef<typeof ReanimatedSwipeable>>(null);
   const expenseColor =
-    expense.status === "approved" ? "#33a854" : palette.muted;
+    expense.status === "approved" ? palette.success : palette.muted;
 
   const handleDelete = () => {
     Alert.alert("Delete expense?", expense.memo ?? "This expense", [

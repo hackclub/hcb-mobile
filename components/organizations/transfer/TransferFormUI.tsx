@@ -308,7 +308,12 @@ export function AttachField({
           >
             {fileName}
           </Text>
-          <Pressable onPress={onClear} hitSlop={8}>
+          <Pressable
+            onPress={onClear}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Remove file"
+          >
             <Ionicons name="close-circle" size={20} color={palette.muted} />
           </Pressable>
         </View>

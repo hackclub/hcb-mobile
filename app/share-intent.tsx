@@ -405,6 +405,8 @@ function ShareIntent() {
           {Platform.OS === "android" && (
             <TouchableOpacity
               onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
               style={{
                 marginRight: 16,
                 padding: 8,

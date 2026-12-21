@@ -1,7 +1,8 @@
-import { Linking, TouchableHighlight, View, Text } from "react-native";
+import { Linking, TouchableHighlight, View } from "react-native";
 
 import { TransactionViewProps } from "./TransactionViewProps";
 
+import { Text } from "@/components/Text";
 import ReceiptList from "@/components/transaction/ReceiptList";
 import TransactionDetails, {
   descriptionDetail,
@@ -43,6 +44,7 @@ export default function ExpensePayoutTransaction({
                 <Text
                   style={{
                     color: palette.muted,
+                    fontSize: 14,
                     textAlign: "right",
                     flex: 1,
                     textDecorationLine: "underline",

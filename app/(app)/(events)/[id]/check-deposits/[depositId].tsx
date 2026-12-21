@@ -191,6 +191,8 @@ export default function CheckDepositDetailPage() {
               </Text>
               <Pressable
                 onPress={() => setViewerIndex(0)}
+                accessibilityRole="button"
+                accessibilityLabel="View front of check"
                 style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
               >
                 <Image
@@ -221,6 +223,8 @@ export default function CheckDepositDetailPage() {
               </Text>
               <Pressable
                 onPress={() => setViewerIndex(deposit.front_url ? 1 : 0)}
+                accessibilityRole="button"
+                accessibilityLabel="View back of check"
                 style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
               >
                 <Image

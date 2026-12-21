@@ -12,6 +12,7 @@ import useSWR from "swr";
 
 import FileViewerModal from "@/components/FileViewerModal";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
+import DeleteReceiptButton from "@/components/receipts/DeleteReceiptButton";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -231,68 +232,57 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
         }}
       >
         {receipts?.map((receipt) => (
-          <Pressable
-            key={receipt.id}
-            onPress={() => {
-              setSelectedReceipt(receipt);
-              setIsImageViewerVisible(true);
-            }}
-            style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
-          >
-            <Animated.View key={receipt.id} entering={ZoomAndFadeIn}>
-              <View style={{ position: "relative" }}>
-                {receipt.preview_url ? (
-                  <Image
-                    source={{ uri: receipt.preview_url }}
-                    style={{
-                      width: 150,
-                      height: 200,
-                      backgroundColor: themeColors.card,
-                      borderRadius: 14,
-                    }}
-                  />
-                ) : (
-                  <View
-                    style={{
-                      width: 150,
-                      height: 200,
-                      backgroundColor: themeColors.card,
-                      borderRadius: 14,
-                      justifyContent: "center",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Icon glyph="photo" size={52} color={palette.muted} />
-                  </View>
-                )}
-                <Pressable
-                  style={({ pressed }) => ({
-                    position: "absolute",
-                    top: 6,
-                    right: 6,
-                    padding: 4,
-                    borderRadius: 100,
-                    backgroundColor: isDark ? "#26181F" : "#ECE0E2",
-                    opacity: pressed ? 0.6 : 0.8,
-                  })}
-                  onPress={() => handleDeleteReceipt(receipt)}
-                  disabled={deletingReceiptId === receipt.id || !isOnline}
-                >
-                  {deletingReceiptId === receipt.id ? (
-                    <ActivityIndicator size={20} color="red" />
+          <View key={receipt.id}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Opens the receipt"
+              onPress={() => {
+                setSelectedReceipt(receipt);
+                setIsImageViewerVisible(true);
+              }}
+              style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+            >
+              <Animated.View key={receipt.id} entering={ZoomAndFadeIn}>
+                <View style={{ position: "relative" }}>
+                  {receipt.preview_url ? (
+                    <Image
+                      source={{ uri: receipt.preview_url }}
+                      style={{
+                        width: 150,
+                        height: 200,
+                        backgroundColor: themeColors.card,
+                        borderRadius: 14,
+                      }}
+                    />
                   ) : (
-                    <Icon glyph="view-close" size={20} color="red" />
+                    <View
+                      style={{
+                        width: 150,
+                        height: 200,
+                        backgroundColor: themeColors.card,
+                        borderRadius: 14,
+                        justifyContent: "center",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Icon glyph="photo" size={52} color={palette.muted} />
+                    </View>
                   )}
-                </Pressable>
-              </View>
-              <Text
-                style={{ color: palette.muted, fontSize: 12, marginTop: 5 }}
-              >
-                Added {formatDistanceToNowStrict(parseISO(receipt.created_at))}{" "}
-                ago
-              </Text>
-            </Animated.View>
-          </Pressable>
+                </View>
+                <Text
+                  style={{ color: palette.muted, fontSize: 12, marginTop: 5 }}
+                >
+                  Added{" "}
+                  {formatDistanceToNowStrict(parseISO(receipt.created_at))} ago
+                </Text>
+              </Animated.View>
+            </Pressable>
+            <DeleteReceiptButton
+              onPress={() => handleDeleteReceipt(receipt)}
+              deleting={deletingReceiptId === receipt.id}
+              disabled={deletingReceiptId === receipt.id || !isOnline}
+            />
+          </View>
         ))}
 
         <FileViewerModal

@@ -370,7 +370,12 @@ export default function EditReportPage() {
                 style={{ color: themeColors.text, fontSize: 15, flex: 1 }}
               />
               {maxAmount.trim() !== "" && (
-                <Pressable onPress={() => setMaxAmount("")} hitSlop={8}>
+                <Pressable
+                  onPress={() => setMaxAmount("")}
+                  hitSlop={13}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear maximum amount"
+                >
                   <Ionicons name="close-circle" size={18} color={subColor} />
                 </Pressable>
               )}

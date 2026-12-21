@@ -1,9 +1,10 @@
 import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
-import { ScrollView, View, Text } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import Button from "@/components/Button";
 import GrantTermsModal from "@/components/grants/GrantTermsModal";
+import { Text } from "@/components/Text";
 import GrantCard from "@/lib/types/GrantCard";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";

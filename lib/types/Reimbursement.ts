@@ -1,6 +1,8 @@
 import Organization from "./Organization";
 import User from "./User";
 
+import { palette } from "@/styles/theme";
+
 // The reimbursement API serializes embedded users with `full_name`
 // (see Receipt.uploader) while expand=user yields the standard `name`.
 export type ReimbursementUser = User & { full_name?: string };
@@ -98,17 +100,17 @@ export function reportStatusColor(
 ): string {
   switch (status) {
     case "draft":
-      return "#8c8c8c";
+      return palette.muted;
     case "submitted":
-      return "#338eda";
+      return palette.info;
     case "reimbursement_requested":
-      return "#9a5fd4";
+      return palette.purple;
     case "reimbursement_approved":
     case "reimbursed":
-      return "#33a854";
+      return palette.success;
     case "rejected":
-      return "#ec3750";
+      return palette.red;
     case "reversed":
-      return "#f5a623";
+      return palette.orange;
   }
 }

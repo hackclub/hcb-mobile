@@ -902,6 +902,8 @@ function NumberPad({
         selectionAsync();
         onPress();
       }}
+      accessibilityRole="keyboardkey"
+      accessibilityLabel={icon ? "Delete" : label}
       style={({ pressed }) => ({
         width: keySize,
         height: keySize,

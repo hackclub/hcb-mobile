@@ -10,7 +10,6 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  Pressable,
   RefreshControl,
   TouchableOpacity,
   View,
@@ -20,6 +19,7 @@ import Animated from "react-native-reanimated";
 import Button from "@/components/Button";
 import FileViewerModal from "@/components/FileViewerModal";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
+import DeleteReceiptButton from "@/components/receipts/DeleteReceiptButton";
 import MissingReceiptTransaction from "@/components/receipts/MissingReceiptTransaction";
 import { Text } from "@/components/Text";
 import { ZoomAndFadeIn } from "@/components/transaction/ReceiptList";
@@ -29,7 +29,6 @@ import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Receipt from "@/lib/types/Receipt";
 import { TransactionCardCharge } from "@/lib/types/Transaction";
-import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import p from "@/styles/palette";
@@ -121,7 +120,6 @@ export default function Page() {
   const [deletingReceiptId, setDeletingReceiptId] = useState<string | null>(
     null,
   );
-  const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const hcb = useClient();
   const uploadButtonRef = useRef(null);
@@ -339,6 +337,8 @@ export default function Page() {
               <Animated.View key={receipt.id} entering={ZoomAndFadeIn}>
                 <TouchableOpacity
                   key={receipt.id}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens the receipt"
                   onPress={() => {
                     setSelectedReceipt(receipt);
                     setIsImageViewerVisible(true);
@@ -370,25 +370,6 @@ export default function Page() {
                           <Icon glyph="photo" size={52} color={palette.muted} />
                         </View>
                       )}
-                      <Pressable
-                        style={({ pressed }) => ({
-                          position: "absolute",
-                          top: 6,
-                          right: 6,
-                          padding: 4,
-                          borderRadius: 100,
-                          backgroundColor: isDark ? "#26181F" : "#ECE0E2",
-                          opacity: pressed ? 0.6 : 0.8,
-                        })}
-                        onPress={() => handleDeleteReceipt(receipt.id)}
-                        disabled={deletingReceiptId === receipt.id}
-                      >
-                        {deletingReceiptId === receipt.id ? (
-                          <ActivityIndicator size={20} color="red" />
-                        ) : (
-                          <Icon glyph="view-close" size={20} color="red" />
-                        )}
-                      </Pressable>
                     </View>
                     <Text
                       style={{
@@ -403,6 +384,10 @@ export default function Page() {
                     </Text>
                   </View>
                 </TouchableOpacity>
+                <DeleteReceiptButton
+                  onPress={() => handleDeleteReceipt(receipt.id)}
+                  deleting={deletingReceiptId === receipt.id}
+                />
               </Animated.View>
             )}
             keyExtractor={(receipt) => receipt.id}
