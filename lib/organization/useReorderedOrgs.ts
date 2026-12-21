@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { asArray } from "../asArray";
 import Organization from "../types/Organization";
 
 const STORAGE_KEY = "organizationOrder";
@@ -19,7 +20,9 @@ export default function useReorderedOrgs(
   }, []);
 
   const orderedOrgs = useMemo(() => {
-    const orgs = (organizations ?? []).filter((org) => !!org?.id);
+    const orgs = asArray(organizations, "user/organizations").filter(
+      (org) => !!org?.id,
+    );
     if (Object.keys(orderMap).length === 0) return orgs;
     return orgs.sort((a, b) => {
       const aIndex = orderMap[a.id] ?? Number.MAX_SAFE_INTEGER;

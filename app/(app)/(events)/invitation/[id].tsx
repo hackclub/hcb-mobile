@@ -11,6 +11,8 @@ import { Text } from "@/components/Text";
 import UserAvatar from "@/components/UserAvatar";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
+import log from "@/lib/log";
+import { redactString } from "@/lib/sentry/redact";
 import Invitation from "@/lib/types/Invitation";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
@@ -94,6 +96,8 @@ export default function Page() {
     `user/invitations`,
     () => hcb.post(`user/invitations/${inviteId}/accept`).json(),
     {
+      // `onError` handles failures, so don't also reject.
+      throwOnError: false,
       populateCache: (_, invitations) =>
         invitations?.filter((i) => i.id != inviteId) || [],
       onSuccess: () => {
@@ -117,14 +121,25 @@ export default function Page() {
         }
       },
       onError: async (err) => {
-        showAlert(
-          "Failed to Accept Invitation",
-          await parseApiError(
-            err,
-            "You may have to sign the contract. Please contact HCB support if you believe this is an error.",
-          ),
-          [{ text: "OK" }],
+        const status = (err as { response?: Response } | null)?.response
+          ?.status;
+        const reason = await parseApiError(
+          err,
+          status
+            ? "You may have to sign the contract. You can finish joining on the website."
+            : "Please check your connection and try again.",
         );
+        log.warn("Couldn't accept invitation", {
+          reason: redactString(reason),
+          status,
+        });
+        showAlert("Failed to Accept Invitation", reason, [
+          { text: "Not Now", style: "cancel" },
+          {
+            text: "Continue on Website",
+            onPress: () => openOnWebsite(shareUrl.invite(String(inviteId))),
+          },
+        ]);
       },
     },
   );
@@ -139,6 +154,7 @@ export default function Page() {
     `user/invitations`,
     () => hcb.post(`user/invitations/${inviteId}/reject`).json(),
     {
+      throwOnError: false,
       populateCache: (_, invitations) =>
         invitations?.filter((i) => i.id != inviteId) || [],
       onSuccess: () => {

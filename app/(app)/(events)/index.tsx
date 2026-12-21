@@ -20,6 +20,7 @@ import { HomeLoadingSkeleton } from "@/components/organizations/HomeLoadingSkele
 import InvitationCard from "@/components/organizations/InvitationCard";
 import { NoOrganizationsEmptyState } from "@/components/organizations/NoOrganizationsEmptyState";
 import { Text } from "@/components/Text";
+import { asArray } from "@/lib/asArray";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import useReorderedOrgs from "@/lib/organization/useReorderedOrgs";
 import { preloadData } from "@/lib/preloadData";
@@ -98,13 +99,18 @@ export default function App() {
   }, []);
 
   const {
-    data: organizations,
+    data: rawOrganizations,
     error,
     mutate: reloadOrganizations,
     isLoading: organizationsLoading,
   } = useOfflineSWR<Organization[]>("user/organizations", {
     fallbackData: [],
   });
+
+  const organizations = useMemo(
+    () => asArray(rawOrganizations, "user/organizations"),
+    [rawOrganizations],
+  );
 
   const { isOnline } = useOffline();
 
@@ -123,13 +129,13 @@ export default function App() {
   });
 
   const invitations = useMemo(
-    () => (rawInvitations ?? []).filter(Boolean),
+    () => asArray(rawInvitations, "user/invitations").filter(Boolean),
     [rawInvitations],
   );
 
   const grantInvites = useMemo(
     () =>
-      (grantCards ?? []).filter(
+      asArray(grantCards, "user/card_grants").filter(
         (grant) => grant && grant.status === "active" && !grant.card_id,
       ),
     [grantCards],
@@ -160,7 +166,7 @@ export default function App() {
   }, [mutate]);
 
   useEffect(() => {
-    if (!organizations?.length) return;
+    if (!organizations.length) return;
 
     preloadData("user", fetcher!);
     preloadData("user/cards", fetcher!);
@@ -197,7 +203,7 @@ export default function App() {
     }, [mutate]),
   );
 
-  const orgCount = organizations?.length ?? 0;
+  const orgCount = organizations.length;
 
   const renderItem = useCallback(
     ({ item: organization }: { item: Organization }) => (

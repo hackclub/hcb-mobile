@@ -23,6 +23,7 @@ import TransferReview, {
 
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
+import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
 import { consumePendingCountry } from "@/lib/countryPickerStore";
 import { OrganizationExpanded } from "@/lib/types/Organization";
@@ -143,31 +144,17 @@ export default function WireTransferScreen({
         title: "Attach a receipt or invoice",
       },
       async (index) => {
-        const result =
-          index === 0
-            ? await (async () => {
-                const { status } =
-                  await ImagePicker.requestCameraPermissionsAsync();
-                if (status !== "granted") {
-                  showAlert(
-                    "Permission needed",
-                    "Camera access is required to take photos.",
-                  );
-                  return null;
-                }
-                return ImagePicker.launchCameraAsync({
-                  mediaTypes: ["images"],
-                  quality: 0.85,
-                });
-              })()
-            : index === 1
-              ? await ImagePicker.launchImageLibraryAsync({
-                  mediaTypes: ["images"],
-                  quality: 0.85,
-                })
-              : null;
-        if (result && !result.canceled) {
-          const asset = result.assets[0];
+        let asset: ImagePicker.ImagePickerAsset | null = null;
+        if (index === 0) {
+          asset = await takePhoto({ quality: 0.85 });
+        } else if (index === 1) {
+          const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            quality: 0.85,
+          });
+          asset = result.canceled ? null : result.assets[0];
+        }
+        if (asset) {
           setFile({
             uri: asset.uri,
             fileName: asset.fileName ?? "attachment.jpg",

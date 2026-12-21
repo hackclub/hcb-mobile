@@ -12,6 +12,13 @@ interface HTTPError extends Error {
   response?: { status?: number };
 }
 
+class EmptyResponseError extends Error {
+  constructor() {
+    super("The API returned an empty response");
+    this.name = "EmptyResponseError";
+  }
+}
+
 /**
  * The app's single `SWRConfig`.
  *
@@ -37,8 +44,13 @@ export default function AppSWRConfig({
     <SWRConfig
       value={{
         provider: () => cache,
-        fetcher: (url: string, options?: RequestInit) =>
-          getClient()(url, options).json(),
+        fetcher: async (url: string, options?: RequestInit) => {
+          const data = await getClient()(url, options).json();
+          // An empty response reads as "". Fail instead of storing it, so the
+          // last good data stays on screen and the request is retried.
+          if (data === "") throw new EmptyResponseError();
+          return data;
+        },
         revalidateOnFocus: false,
         revalidateOnReconnect: true,
         revalidateIfStale: true,
