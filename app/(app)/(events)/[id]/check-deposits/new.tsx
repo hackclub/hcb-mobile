@@ -6,7 +6,14 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
+import {
+  Dimensions,
+  Keyboard,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from "react-native";
 
 import Button from "@/components/Button";
 import KeyboardDoneBar from "@/components/KeyboardDoneBar";
@@ -117,12 +124,20 @@ export default function NewCheckDepositPage() {
   const scrollRef = useRef<ScrollView>(null);
 
   // Amount is the only text field and Submit sits right below it, so bring both
-  // above the keyboard.
+  // above the keyboard. iOS can grow the keyboard after showing it, when the
+  // Done bar is added, so follow frame changes too, except the one that hides it.
   useEffect(() => {
-    const subscription = Keyboard.addListener("keyboardDidShow", () =>
-      scrollRef.current?.scrollToEnd({ animated: true }),
-    );
-    return () => subscription.remove();
+    const scrollToSubmit = () =>
+      scrollRef.current?.scrollToEnd({ animated: true });
+    const subscriptions = [
+      Keyboard.addListener("keyboardDidShow", scrollToSubmit),
+      Keyboard.addListener("keyboardDidChangeFrame", ({ endCoordinates }) => {
+        if (endCoordinates.screenY < Dimensions.get("screen").height) {
+          scrollToSubmit();
+        }
+      }),
+    ];
+    return () => subscriptions.forEach((s) => s.remove());
   }, []);
 
   const pickImage = (onSelect: (img: CheckImage) => void) => {
