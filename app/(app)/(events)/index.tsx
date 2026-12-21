@@ -151,6 +151,10 @@ export default function App() {
     }).then(() => {
       mutate("user/organizations");
       mutate("user/invitations");
+      // Home's list, whose key asks for more fields.
+      mutate(
+        (key) => typeof key === "string" && key.startsWith("user/invitations?"),
+      );
     });
   }, [mutate]);
 

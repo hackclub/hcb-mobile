@@ -1,8 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ObserveInteractiveMarker } from "expo-observe";
-import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import {
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
+} from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -180,6 +185,22 @@ export default function Page() {
       setRefreshing(false);
     }
   }, [refreshing, mutate, params.id]);
+
+  // This screen stays mounted under the ones it opens, so after a transfer, a
+  // rename or any other change it still has the old balance and transactions.
+  const hasFocusedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return;
+      }
+      mutate(
+        (k) =>
+          typeof k === "string" && k.startsWith(`organizations/${params.id}`),
+      );
+    }, [mutate, params.id]),
+  );
 
   const recentTransactions = useMemo(
     () =>

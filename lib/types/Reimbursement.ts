@@ -112,3 +112,7 @@ export function reportStatusColor(
       return "#f5a623";
   }
 }
+
+/** Key of an organization's report list, shared so that refreshes match it. */
+export const reimbursementReportsKey = (organizationId: string) =>
+  `reimbursement_reports?organization_id=${organizationId}&expand=user`;

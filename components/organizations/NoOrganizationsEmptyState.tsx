@@ -22,6 +22,10 @@ export const NoOrganizationsEmptyState = () => {
       });
       mutate("user/organizations");
       mutate("user/invitations");
+      // Home's list, whose key asks for more fields.
+      mutate(
+        (key) => typeof key === "string" && key.startsWith("user/invitations?"),
+      );
     } catch (error) {
       console.error("Error opening application form:", error);
     }

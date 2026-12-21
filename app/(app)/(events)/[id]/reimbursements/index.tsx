@@ -21,6 +21,7 @@ import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import {
   ReimbursementReport,
+  reimbursementReportsKey,
   reportStatusColor,
   reportStatusText,
 } from "@/lib/types/Reimbursement";
@@ -59,7 +60,7 @@ function _ReimbursementsPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   const { data, isLoading, mutate } = useOfflineSWR<PaginatedReports>(
-    `reimbursement_reports?organization_id=${id}&expand=user`,
+    reimbursementReportsKey(id),
   );
   const reports = data?.data ?? [];
 

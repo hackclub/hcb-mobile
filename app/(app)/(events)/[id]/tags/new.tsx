@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import TagChip, { TAG_COLORS } from "@/components/tags/TagChip";
@@ -27,6 +27,7 @@ export default function NewTagPage() {
   const { colors: themeColors } = useTheme();
   const headerInset = useHeaderInset();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
 
   const [label, setLabel] = useState("");
   const [color, setColor] = useState<TagColor>("blue");
