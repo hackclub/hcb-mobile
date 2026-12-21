@@ -14,6 +14,9 @@ import { palette } from "@/styles/theme";
  * A "Done" bar above the keyboard, for iOS number pads, which have no return
  * key to dismiss them with. Pass the same id to the input's
  * `inputAccessoryViewID`. Android's number pad has its own key.
+ *
+ * Render it right after its input, under the same condition: iOS looks for the
+ * input once, when this mounts, so a field that appears later is never found.
  */
 export default function KeyboardDoneBar({ nativeID }: { nativeID: string }) {
   const { colors: themeColors } = useTheme();

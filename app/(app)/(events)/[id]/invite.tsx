@@ -109,8 +109,11 @@ export default function InvitePage() {
   const [emailError, setEmailError] = useState("");
   const [role, setRole] = useState<OrganizerPositionRole>("member");
   const [spendingControls, setSpendingControls] = useState(false);
-  const [initialAmount, setInitialAmount] = useState("0.00");
+  const [initialAmount, setInitialAmount] = useState("");
   const [amountError, setAmountError] = useState("");
+
+  // Left blank means no starting allowance, as the "0.00" placeholder shows.
+  const allowanceText = initialAmount.trim() || "0";
 
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -128,7 +131,7 @@ export default function InvitePage() {
     }
 
     if (role === "member" && spendingControls) {
-      const val = parseFloat(initialAmount);
+      const val = parseFloat(allowanceText);
       if (isNaN(val) || val < 0) {
         setAmountError("Enter a valid amount (0 or more).");
         valid = false;
@@ -149,7 +152,7 @@ export default function InvitePage() {
       if (role === "member" && spendingControls) {
         body.enable_spending_controls = true;
         body.initial_control_allowance_amount =
-          parseFloat(initialAmount).toFixed(2);
+          parseFloat(allowanceText).toFixed(2);
       }
       return hcb.post(`organizations/${id}/invitations`, { json: body }).json();
     },
@@ -322,6 +325,7 @@ export default function InvitePage() {
                         $
                       </Text>
                       <TextInput
+                        placeholder="0.00"
                         placeholderTextColor={palette.muted}
                         value={initialAmount}
                         onChangeText={(v) => {
@@ -339,6 +343,7 @@ export default function InvitePage() {
                           textAlign: "right",
                         }}
                       />
+                      <KeyboardDoneBar nativeID={ALLOWANCE_ACCESSORY_ID} />
                     </View>
                   </View>
                 </>
@@ -360,7 +365,6 @@ export default function InvitePage() {
           Send Invite
         </Button>
       </ScrollView>
-      <KeyboardDoneBar nativeID={ALLOWANCE_ACCESSORY_ID} />
     </KeyboardAvoidingView>
   );
 }
