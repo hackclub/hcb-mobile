@@ -20,6 +20,7 @@ import { useSWRConfig } from "swr";
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
+import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
 import {
   EXPENSE_CATEGORIES,
@@ -83,24 +84,12 @@ export default function NewExpensePage() {
       },
       async (index) => {
         if (index === 0) {
-          const { status } = await ImagePicker.requestCameraPermissionsAsync();
-          if (status !== "granted") {
-            showAlert(
-              "Permission needed",
-              "Camera access is required to take photos.",
-            );
-            return;
-          }
-          const result = await ImagePicker.launchCameraAsync({
-            mediaTypes: ["images"],
-            quality: 0.85,
-          });
-          if (!result.canceled) {
-            const asset = result.assets[0];
+          const photo = await takePhoto({ quality: 0.85 });
+          if (photo) {
             setReceipt({
-              uri: asset.uri,
-              fileName: asset.fileName ?? "receipt.jpg",
-              mimeType: asset.mimeType ?? "image/jpeg",
+              uri: photo.uri,
+              fileName: photo.fileName ?? "receipt.jpg",
+              mimeType: photo.mimeType ?? "image/jpeg",
             });
           }
         } else if (index === 1) {

@@ -7,6 +7,7 @@ import { findNodeHandle } from "react-native";
 import { useSWRConfig } from "swr";
 
 import { parseApiError, showFailureAlert } from "@/lib/alertUtils";
+import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
 import { invalidateReceiptCaches } from "@/lib/receipts";
 import { toast } from "@/lib/toast";
@@ -189,16 +190,9 @@ export function useReceiptActionSheet({
         },
         async (buttonIndex) => {
           if (buttonIndex === 0) {
-            ImagePicker.requestCameraPermissionsAsync();
-            const result = await ImagePicker.launchCameraAsync({
-              mediaTypes: "images",
-              quality: 1,
-            });
-            if (!result.canceled) {
-              await uploadPickerAssets(result.assets);
-            }
+            const photo = await takePhoto({ quality: 1 });
+            if (photo) await uploadPickerAssets([photo]);
           } else if (buttonIndex === 1) {
-            ImagePicker.requestMediaLibraryPermissionsAsync();
             const result = await ImagePicker.launchImageLibraryAsync({
               quality: 1,
               allowsMultipleSelection: true,

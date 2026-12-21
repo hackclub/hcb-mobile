@@ -2,6 +2,7 @@ import { useActionSheet } from "@expo/react-native-action-sheet";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 
+import { takePhoto } from "@/lib/camera";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
 
@@ -36,23 +37,15 @@ export function useCommentFileActionSheet() {
           },
           async (buttonIndex) => {
             if (buttonIndex === 0) {
-              await ImagePicker.requestCameraPermissionsAsync();
-              const result = await ImagePicker.launchCameraAsync({
-                mediaTypes: "images",
-                quality: 1,
-              });
-              if (!result.canceled && result.assets.length > 0) {
-                const asset = result.assets[0];
-                resolve({
-                  uri: asset.uri,
-                  name: asset.fileName || `photo_${Date.now()}.jpg`,
-                  mimeType: asset.mimeType || "image/jpeg",
-                });
-              } else {
-                resolve(null);
-              }
+              const photo = await takePhoto({ quality: 1 });
+              resolve(
+                photo && {
+                  uri: photo.uri,
+                  name: photo.fileName || `photo_${Date.now()}.jpg`,
+                  mimeType: photo.mimeType || "image/jpeg",
+                },
+              );
             } else if (buttonIndex === 1) {
-              await ImagePicker.requestMediaLibraryPermissionsAsync();
               const result = await ImagePicker.launchImageLibraryAsync({
                 quality: 1,
                 allowsMultipleSelection: false,

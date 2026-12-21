@@ -13,6 +13,7 @@ import Button from "@/components/Button";
 import KeyboardDoneBar from "@/components/KeyboardDoneBar";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
+import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
@@ -138,24 +139,12 @@ export default function NewCheckDepositPage() {
       },
       async (index) => {
         if (index === 0) {
-          const { status } = await ImagePicker.requestCameraPermissionsAsync();
-          if (status !== "granted") {
-            showAlert(
-              "Permission needed",
-              "Camera access is required to take photos.",
-            );
-            return;
-          }
-          const result = await ImagePicker.launchCameraAsync({
-            mediaTypes: ["images"],
-            quality: 0.85,
-          });
-          if (!result.canceled) {
-            const asset = result.assets[0];
+          const photo = await takePhoto({ quality: 0.85 });
+          if (photo) {
             onSelect({
-              uri: asset.uri,
-              fileName: asset.fileName ?? "check.jpg",
-              mimeType: asset.mimeType ?? "image/jpeg",
+              uri: photo.uri,
+              fileName: photo.fileName ?? "check.jpg",
+              mimeType: photo.mimeType ?? "image/jpeg",
             });
           }
         } else if (index === 1) {
