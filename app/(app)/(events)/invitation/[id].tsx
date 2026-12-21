@@ -99,6 +99,11 @@ export default function Page() {
       onSuccess: () => {
         mutate(`user/organizations`);
         mutate("user/invitations");
+        // Home's list, whose key asks for more fields.
+        mutate(
+          (key) =>
+            typeof key === "string" && key.startsWith("user/invitations?"),
+        );
         // Needs the organization id to land on the org — without it (an
         // unexpanded response) just go back rather than crash on accept.
         const acceptedOrgId = invitation?.organization?.id;
@@ -138,6 +143,11 @@ export default function Page() {
         invitations?.filter((i) => i.id != inviteId) || [],
       onSuccess: () => {
         mutate("user/invitations");
+        // Home's list, whose key asks for more fields.
+        mutate(
+          (key) =>
+            typeof key === "string" && key.startsWith("user/invitations?"),
+        );
         router.back();
       },
       onError: async (err) => {

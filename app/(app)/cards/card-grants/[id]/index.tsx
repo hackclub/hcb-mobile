@@ -272,6 +272,7 @@ export default function Page() {
         },
       );
       await reloadGrant();
+      mutate("user/card_grants");
       return;
     }
 
@@ -281,6 +282,7 @@ export default function Page() {
 
       if (response.ok) {
         await reloadGrant();
+        mutate("user/card_grants");
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         Alert.alert("Success", "Grant activated successfully!");
         maybeRequestReview();

@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
@@ -112,6 +113,7 @@ export default function NewCheckDepositPage() {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const { showActionSheetWithOptions } = useActionSheet();
 
   const [front, setFront] = useState<CheckImage>(null);
@@ -212,6 +214,7 @@ export default function NewCheckDepositPage() {
         .post("check_deposits", { body })
         .json<{ id: string }>();
 
+      mutate(`check_deposits?organization_id=${id}`);
       router.dismiss();
       router.push({
         pathname: "/(events)/[id]/check-deposits/[depositId]",

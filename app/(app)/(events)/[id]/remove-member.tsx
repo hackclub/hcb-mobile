@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
-import { mutate as globalMutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import {
   FormField,
@@ -22,6 +22,7 @@ export default function RemoveMemberPage() {
     self?: string;
   }>();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
 
   const isSelf = self === "1";
   const [reason, setReason] = useState("");
@@ -43,7 +44,7 @@ export default function RemoveMemberPage() {
       await hcb.post(`organizer_positions/${positionId}/removal_request`, {
         json: { reason: trimmed },
       });
-      await globalMutate(
+      await mutate(
         (key) =>
           typeof key === "string" &&
           key.startsWith(`organizer_positions?organization_id=${id}`),

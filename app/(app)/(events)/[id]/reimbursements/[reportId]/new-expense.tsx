@@ -15,13 +15,17 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
-import { EXPENSE_CATEGORIES, ExpenseCategory } from "@/lib/types/Reimbursement";
+import {
+  EXPENSE_CATEGORIES,
+  ExpenseCategory,
+  reimbursementReportsKey,
+} from "@/lib/types/Reimbursement";
 import { useIsDark } from "@/lib/useColorScheme";
 import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
 
@@ -32,13 +36,14 @@ type ReceiptImage = {
 } | null;
 
 export default function NewExpensePage() {
-  const { reportId } = useLocalSearchParams<{
+  const { id, reportId } = useLocalSearchParams<{
     id: string;
     reportId: string;
   }>();
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
+  const { mutate } = useSWRConfig();
   const { showActionSheetWithOptions } = useActionSheet();
 
   const [memo, setMemo] = useState("");
@@ -174,6 +179,7 @@ export default function NewExpensePage() {
 
       await mutate(`reimbursement_expenses?report_id=${reportId}`);
       await mutate(`reimbursement_reports/${reportId}`);
+      await mutate(reimbursementReportsKey(id));
 
       router.back();
     } catch (err) {
