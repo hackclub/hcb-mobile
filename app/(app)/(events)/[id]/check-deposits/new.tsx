@@ -5,22 +5,18 @@ import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-} from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
+import KeyboardDoneBar from "@/components/KeyboardDoneBar";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
+
+const AMOUNT_ACCESSORY_ID = "check-deposit-amount";
 
 type CheckImage = { uri: string; fileName?: string; mimeType?: string } | null;
 
@@ -118,6 +114,16 @@ export default function NewCheckDepositPage() {
   const [back, setBack] = useState<CheckImage>(null);
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+
+  // Amount is the only text field and Submit sits right below it, so bring both
+  // above the keyboard.
+  useEffect(() => {
+    const subscription = Keyboard.addListener("keyboardDidShow", () =>
+      scrollRef.current?.scrollToEnd({ animated: true }),
+    );
+    return () => subscription.remove();
+  }, []);
 
   const pickImage = (onSelect: (img: CheckImage) => void) => {
     showActionSheetWithOptions(
@@ -229,11 +235,13 @@ export default function NewCheckDepositPage() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <>
+      {/* Not a KeyboardAvoidingView: it measures from the top of this sheet
+          rather than the screen, so it leaves too little room. */}
       <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 8,
@@ -288,6 +296,7 @@ export default function NewCheckDepositPage() {
               value={amount}
               onChangeText={setAmount}
               keyboardType="decimal-pad"
+              inputAccessoryViewID={AMOUNT_ACCESSORY_ID}
               style={{
                 flex: 1,
                 color: themeColors.text,
@@ -301,6 +310,7 @@ export default function NewCheckDepositPage() {
           Submit deposit
         </Button>
       </ScrollView>
-    </KeyboardAvoidingView>
+      <KeyboardDoneBar nativeID={AMOUNT_ACCESSORY_ID} />
+    </>
   );
 }
