@@ -8,13 +8,15 @@ import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import Animated, { Easing, Layout, withTiming } from "react-native-reanimated";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 
 import FileViewerModal from "@/components/FileViewerModal";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
+import { getReceiptDeadline } from "@/lib/receiptDeadlines";
+import { invalidateReceiptCaches } from "@/lib/receipts";
 import { toast } from "@/lib/toast";
 import Receipt from "@/lib/types/Receipt";
 import Transaction from "@/lib/types/Transaction";
@@ -78,6 +80,12 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
   const [missingReceipt, setMissingReceipt] = useState(
     transaction.missing_receipt,
   );
+
+  const { mutate: mutateCache } = useSWRConfig();
+  const deadline =
+    missingReceipt && !lostReceipt && !receipts?.length
+      ? getReceiptDeadline({ ...transaction, missing_receipt: true })
+      : null;
 
   const hcb = useClient();
   const isDark = useIsDark();
@@ -187,6 +195,10 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
               setLostReceipt(true);
               setMissingReceipt(false);
+              invalidateReceiptCaches(mutateCache, {
+                orgId,
+                transactionId: transaction.id,
+              });
             } catch (error) {
               console.error("Error marking receipt as lost", error, {
                 transactionId: transaction.id,
@@ -223,6 +235,19 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
       >
         Receipts
       </Text>
+      {deadline && (
+        <Text
+          style={{
+            color: deadline.urgent ? palette.warning : palette.muted,
+            fontSize: 14,
+            fontWeight: deadline.urgent ? "600" : "400",
+            marginBottom: 10,
+            marginLeft: 2,
+          }}
+        >
+          {deadline.label}
+        </Text>
+      )}
       <View
         style={{
           flexDirection: "row",

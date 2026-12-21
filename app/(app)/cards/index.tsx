@@ -17,6 +17,7 @@ import ReorderableList, {
 } from "react-native-reorderable-list";
 
 import CardListSkeleton from "@/components/cards/CardListSkeleton";
+import CardLockBanner from "@/components/cards/CardLockBanner";
 import { NoCardsEmptyState } from "@/components/cards/NoCardsEmptyState";
 import PaymentCard from "@/components/PaymentCard";
 import { Text } from "@/components/Text";
@@ -363,6 +364,7 @@ export default function Page() {
         }}
         panGesture={panGesture}
         renderItem={renderItem}
+        ListHeaderComponent={<CardLockBanner style={{ marginBottom: 16 }} />}
         ListFooterComponent={
           sortedCards.length > 2 ? (
             <Text

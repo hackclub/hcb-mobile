@@ -23,6 +23,11 @@ export default interface User extends Omit<HcbApiObject<"usr">, "created_at"> {
     postal_code: string;
     country: string;
   };
+  /** Only on the signed-in user, and only while HCB has card locking on. */
+  card_locking?: {
+    locked: boolean;
+    overdue_receipt_count: number;
+  };
 }
 
 export interface OrgUser extends User {

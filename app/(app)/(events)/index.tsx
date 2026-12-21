@@ -13,6 +13,7 @@ import ReorderableList, {
 } from "react-native-reorderable-list";
 import { preload, useSWRConfig } from "swr";
 
+import CardLockBanner from "@/components/cards/CardLockBanner";
 import Event from "@/components/organizations/Event";
 import GrantInvite from "@/components/organizations/GrantInvite";
 import { HomeLoadingSkeleton } from "@/components/organizations/HomeLoadingSkeleton";
@@ -439,7 +440,12 @@ export default function App() {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         ListEmptyComponent={NoOrganizationsEmptyState}
-        ListHeaderComponent={listHeader}
+        ListHeaderComponent={
+          <>
+            <CardLockBanner style={{ marginBottom: 20 }} />
+            {listHeader}
+          </>
+        }
         renderItem={renderItem}
         ListFooterComponent={listFooter}
         ItemSeparatorComponent={ItemSeparator}

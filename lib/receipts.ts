@@ -1,6 +1,17 @@
 import type { ScopedMutator } from "swr/_internal";
 
 /**
+ * The signed-in user's charges that need a receipt, newest first. Asks for the
+ * most the API allows: its default of 25 can leave out the oldest charges, which
+ * are the ones closest to locking the user's cards.
+ */
+export const MISSING_RECEIPTS_KEY =
+  "user/transactions/missing_receipt?limit=100";
+
+/** HCB unlocks cards in the background, some seconds after an upload. */
+const CARD_UNLOCK_CHECK_DELAYS_MS = [3000, 10000];
+
+/**
  * Every SWR key whose payload embeds receipt-derived state, invalidated in one
  * place.
  *
@@ -12,6 +23,8 @@ import type { ScopedMutator } from "swr/_internal";
  *     the transaction detail screen (the one that made an upload look lost)
  *   - `organizations/{org}/transactions...` — every transaction list, because
  *     each row carries its own `missing_receipt` flag
+ *
+ * It can also unlock the user's cards, which `user` reports.
  *
  * Call sites used to each invalidate a different subset, which is why an upload
  * could succeed while the screen that prompted it never updated.
@@ -25,6 +38,10 @@ export function invalidateReceiptCaches(
   scope?: { orgId?: string; transactionId?: string },
 ): Promise<unknown> {
   const { orgId, transactionId } = scope ?? {};
+
+  for (const delay of CARD_UNLOCK_CHECK_DELAYS_MS) {
+    setTimeout(() => mutate("user"), delay);
+  }
 
   return mutate((key) => {
     if (typeof key !== "string") return false;

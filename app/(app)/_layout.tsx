@@ -38,6 +38,7 @@ import log from "@/lib/log";
 import { useLinkingPref } from "@/lib/providers/LinkingContext";
 import { useShareIntentContext } from "@/lib/providers/ShareIntentContext";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
+import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
 import Invitation from "@/lib/types/Invitation";
 import { useIsDark } from "@/lib/useColorScheme";
@@ -71,9 +72,8 @@ SplashScreen.setOptions({
 const ROOT_TABS = ["/", "/cards", "/receipts", "/settings"];
 
 function Navigation() {
-  const { data: missingReceiptData } = useSWR<PaginatedResponse<never>>(
-    "user/transactions/missing_receipt",
-  );
+  const { data: missingReceiptData } =
+    useSWR<PaginatedResponse<never>>(MISSING_RECEIPTS_KEY);
   const { data: invitations } = useSWR<Invitation[]>(`user/invitations`);
 
   const { pendingShareIntent, clearPendingShareIntent, hasPendingShareIntent } =

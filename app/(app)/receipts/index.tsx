@@ -18,6 +18,7 @@ import {
 import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
+import CardLockBanner from "@/components/cards/CardLockBanner";
 import FileViewerModal from "@/components/FileViewerModal";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
 import MissingReceiptTransaction from "@/components/receipts/MissingReceiptTransaction";
@@ -25,6 +26,8 @@ import { Text } from "@/components/Text";
 import { ZoomAndFadeIn } from "@/components/transaction/ReceiptList";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
+import { sortByReceiptDeadline } from "@/lib/receiptDeadlines";
+import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
 import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Receipt from "@/lib/types/Receipt";
@@ -109,7 +112,7 @@ export default function Page() {
   const { colors: themeColors } = useTheme();
   const { data, mutate, isLoading } = useOfflineSWR<{
     data: (TransactionCardCharge & { organization: Organization })[];
-  }>("user/transactions/missing_receipt");
+  }>(MISSING_RECEIPTS_KEY);
   const {
     data: receipts,
     mutate: refreshReceipts,
@@ -129,7 +132,8 @@ export default function Page() {
   const groupedTransactions = useMemo(() => {
     if (!data?.data) return [];
 
-    const groups = data.data.reduce(
+    // Groups keep this order too, so the most urgent organization comes first.
+    const groups = sortByReceiptDeadline(data.data).reduce(
       (acc, transaction) => {
         const orgId = transaction.organization.id;
         if (!acc[orgId]) {
@@ -571,6 +575,9 @@ export default function Page() {
         renderItem={renderItem}
         keyExtractor={(item, index) => `${item.type}-${index}`}
         getItemType={(item) => item.type}
+        ListHeaderComponent={
+          <CardLockBanner linkToReceipts={false} style={{ marginBottom: 20 }} />
+        }
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: 20, paddingTop: 20 + headerInset }}
         refreshControl={
