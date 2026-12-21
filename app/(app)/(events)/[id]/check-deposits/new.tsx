@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
@@ -120,6 +121,7 @@ export default function NewCheckDepositPage() {
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   // Amount is the only text field and Submit sits right below it, so bring both
   // above the keyboard.
@@ -239,7 +241,9 @@ export default function NewCheckDepositPage() {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 8,
-          paddingBottom: 24,
+          // scrollToEnd stops short by the safe area iOS adds on its own, which
+          // would leave Submit partly behind the keyboard.
+          paddingBottom: 24 + bottomInset,
           gap: 14,
         }}
         keyboardShouldPersistTaps="handled"
