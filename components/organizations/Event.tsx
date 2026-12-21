@@ -212,7 +212,9 @@ const Event = memo(
       prevProps.event.icon === nextProps.event.icon &&
       prevProps.event.background_image === nextProps.event.background_image &&
       prevProps.hideBalance === nextProps.hideBalance &&
-      prevProps.isActive === nextProps.isActive
+      prevProps.isActive === nextProps.isActive &&
+      // Changes with the row's position. A stale one would lift another row.
+      prevProps.drag === nextProps.drag
     );
   },
 );
