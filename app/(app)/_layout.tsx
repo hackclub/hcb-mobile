@@ -74,6 +74,9 @@ SplashScreen.setOptions({
 
 const ROOT_TABS = ["/", "/cards", "/receipts", "/settings"];
 
+// Presented over the tabs from the root layout, so the tab bar is covered.
+const ROOT_SHEETS = ["/share-intent", "/receipt-selection"];
+
 function Navigation() {
   const { data: missingReceiptData } = useSWR<PaginatedResponse<never>>(
     "user/transactions/missing_receipt",
@@ -85,7 +88,13 @@ function Navigation() {
 
   const pathname = usePathname();
 
+  // Leave the tab bar as it was while a sheet covers it. Hiding it under the
+  // sheet means showing it again as the sheet closes, which can leave the tab
+  // bar missing until the app restarts.
   const isAtRoot = ROOT_TABS.includes(pathname);
+  const isUnderSheet = ROOT_SHEETS.includes(pathname);
+  const [showTabBar, setShowTabBar] = useState(isAtRoot || isUnderSheet);
+  if (!isUnderSheet && showTabBar !== isAtRoot) setShowTabBar(isAtRoot);
 
   // Files shared while signed out wait here until login has finished and its
   // redirect home has landed; that redirect would replace the sheet otherwise.
@@ -107,7 +116,7 @@ function Navigation() {
       tintColor="#ec3750"
       indicatorColor="#ec375026"
       rippleColor="#ec375033"
-      hidden={!isAtRoot}
+      hidden={!showTabBar}
       labelVisibilityMode="labeled"
     >
       <NativeTabs.Trigger name="(events)">
