@@ -43,6 +43,7 @@ import { LinkingProvider } from "@/lib/providers/LinkingContext";
 import { ShareIntentProvider } from "@/lib/providers/ShareIntentContext";
 import { ThemeProvider } from "@/lib/providers/ThemeContext";
 import { initSentry, routingInstrumentation } from "@/lib/sentry";
+import { useClearDataOnSignOut } from "@/lib/useClearDataOnSignOut";
 import { useNavTheme } from "@/lib/useNavTheme";
 import { openOnWebsite } from "@/utils/handoff";
 
@@ -100,6 +101,8 @@ function RootLayoutNav() {
   const navTheme = useNavTheme();
   const segments = useSegments();
   const inAuthGroup = segments[0] === "login";
+
+  useClearDataOnSignOut(isReady, hasToken);
 
   // Redirect only when the current location contradicts the auth state, never
   // unconditionally. The previous version compared against a ref seeded to
