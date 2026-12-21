@@ -1,8 +1,22 @@
 diff --git a/node_modules/react-native-reorderable-list/src/components/ReorderableListCore.tsx b/node_modules/react-native-reorderable-list/src/components/ReorderableListCore.tsx
-index b5f9860..fe3a018 100644
+index b5f9860..e899697 100644
 --- a/node_modules/react-native-reorderable-list/src/components/ReorderableListCore.tsx
 +++ b/node_modules/react-native-reorderable-list/src/components/ReorderableListCore.tsx
-@@ -652,9 +652,18 @@ const ReorderableListCore = <T,>(
+@@ -301,9 +301,11 @@ const ReorderableListCore = <T,>(
+             (flatListScrollOffsetY.value +
+               scrollViewDragScrollTranslationY.value);
+ 
+-          const value = itemY + itemCenter + e.translationY;
++          // The start excludes the first movement. Later updates add the full
++          // translation, so including it here would count it twice.
++          const value = itemY + itemCenter;
+           startItemDragCenterY.value = value;
+-          currentItemDragCenterY.value = value;
++          currentItemDragCenterY.value = value + e.translationY;
+         }
+       } else {
+         currentItemDragCenterY.value =
+@@ -652,9 +654,18 @@ const ReorderableListCore = <T,>(
                easing: Easing.out(Easing.ease),
              },
              () => {
