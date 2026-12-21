@@ -3,13 +3,14 @@ import { memo, useContext, useEffect, useRef } from "react";
 import useSWR from "swr";
 
 import AuthContext from "@/lib/auth/auth";
-import { useCache } from "@/lib/providers/cacheProvider";
 import User from "@/lib/types/User";
 
 const THEME_KEY = "app_theme";
 const BIOMETRICS_KEY = "biometrics_required";
 const LAST_USER_ID_KEY = "last_logged_in_user_id";
 
+// Saved API data isn't cleared here: useClearDataOnSignOut already erased the
+// previous person's, so by now the cache only holds the new person's.
 async function clearUserData() {
   try {
     await AsyncStorage.multiRemove([
@@ -31,7 +32,6 @@ function UserChangeDetector() {
   const { data: user } = useSWR<User>(
     tokenResponse?.accessToken ? "user" : null,
   );
-  const cache = useCache();
   const lastUserIdRef = useRef<string | null>(null);
   const hasCheckedRef = useRef(false);
 
@@ -53,21 +53,19 @@ function UserChangeDetector() {
 
         if (lastUserId && lastUserId !== currentUserId) {
           await clearUserData();
-          cache.clear();
         }
 
         await AsyncStorage.setItem(LAST_USER_ID_KEY, currentUserId);
         lastUserIdRef.current = currentUserId;
       } else if (lastUserIdRef.current !== currentUserId) {
         await clearUserData();
-        cache.clear();
         await AsyncStorage.setItem(LAST_USER_ID_KEY, currentUserId);
         lastUserIdRef.current = currentUserId;
       }
     };
 
     checkUserChange();
-  }, [user?.id, cache]);
+  }, [user?.id]);
 
   return null;
 }
