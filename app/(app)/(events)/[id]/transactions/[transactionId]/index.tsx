@@ -1,7 +1,7 @@
 import { ObserveInteractiveMarker } from "expo-observe";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Linking,
@@ -115,6 +115,13 @@ export default function TransactionPage({
   const { bottom: tabBarHeight } = useSafeAreaInsets();
   const headerInset = useHeaderInset();
   const { colors: themeColors } = useTheme();
+  const scrollRef = useRef<ScrollView>(null);
+  // iOS only brings the text itself into view, which can leave the Send button
+  // behind the keyboard. The comment box is the last thing on the page.
+  const showCommentField = useCallback(
+    () => scrollRef.current?.scrollToEnd(),
+    [],
+  );
 
   useEffect(() => {
     if (transaction) {
@@ -196,6 +203,7 @@ export default function TransactionPage({
         params={{ transactionType: transaction.code }}
       />
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           padding: 20,
@@ -217,10 +225,18 @@ export default function TransactionPage({
             )
           }
         >
-          <Text style={{ color: themeColors.text }}>
-            <Text style={{ color: palette.muted }}>HCB code:</Text>{" "}
-            {transaction._debug?.hcb_code || `HCB-${transaction.code}`}
-          </Text>
+          <View
+            style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 6 }}
+          >
+            <Text style={{ color: palette.muted }}>HCB code:</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ color: themeColors.text, flexShrink: 1 }}
+            >
+              {transaction._debug?.hcb_code || `HCB-${transaction.code}`}
+            </Text>
+          </View>
         </AdminTools>
 
         {match(transaction)
@@ -304,7 +320,11 @@ export default function TransactionPage({
                 <Comment comment={comment} key={comment.id} />
               ))}
               {canComment && (
-                <CommentField orgId={currentOrgId} transactionId={txnId} />
+                <CommentField
+                  orgId={currentOrgId}
+                  transactionId={txnId}
+                  onKeyboardShown={showCommentField}
+                />
               )}
             </View>
           </View>

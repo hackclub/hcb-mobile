@@ -10,6 +10,7 @@ import {
   palette,
   radii,
   readableTextColor,
+  selectedChoice,
 } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 
@@ -32,6 +33,7 @@ export default function SegmentedControl<T extends string>({
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const largeText = useLargeText();
+  const { bar, shadow } = selectedChoice(isDark);
   const edge = {
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: cardBorderColor(isDark),
@@ -45,6 +47,7 @@ export default function SegmentedControl<T extends string>({
       style={{
         flexDirection: largeText ? "column" : "row",
         ...edge,
+        backgroundColor: bar,
       }}
     >
       {options.map((option) => {
@@ -76,6 +79,7 @@ export default function SegmentedControl<T extends string>({
                 ...edge,
                 margin: -StyleSheet.hairlineWidth,
                 backgroundColor: themeColors.card,
+                boxShadow: shadow,
               }),
             }}
           >

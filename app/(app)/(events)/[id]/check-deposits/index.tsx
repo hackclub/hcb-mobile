@@ -76,7 +76,7 @@ function DepositRow({
           {capitalize(deposit.status.replace(/_/g, " "))}
         </Badge>
       }
-      subtitle={renderShortDate(deposit.created_at)}
+      subtitle={renderShortDate(deposit.created_at, { local: true })}
       trailing={
         <Text style={{ fontVariant: ["tabular-nums"] }}>
           {renderMoney(deposit.amount_cents)}

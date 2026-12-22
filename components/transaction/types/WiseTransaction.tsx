@@ -75,7 +75,8 @@ export default function WiseTransaction({
             label: "Sent",
             value: [
               renderDate(transaction.date),
-              wise_transfer.sent_at && renderDate(wise_transfer.sent_at),
+              wise_transfer.sent_at &&
+                renderDate(wise_transfer.sent_at, { local: true }),
             ]
               .filter(Boolean)
               .join(" • "),

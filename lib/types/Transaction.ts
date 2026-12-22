@@ -98,8 +98,9 @@ export interface TransactionDonation extends TransactionBase {
 }
 
 export interface Check {
-  recipient_name: string;
-  recipient_email?: string;
+  /** Older checks come without a recipient or an address. */
+  recipient_name?: string | null;
+  recipient_email?: string | null;
   memo: string;
   payment_for: string;
   status?:
@@ -111,12 +112,13 @@ export interface Check {
     | "canceled"
     | "returned";
   sender?: User;
-  address_line1: string;
-  address_line2?: string;
-  address_city: string;
-  address_state: string;
-  address_zip: string;
-  check_number?: string;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  address_city?: string | null;
+  address_state?: string | null;
+  address_zip?: string | null;
+  /** A number on older checks, and a string on newer ones. */
+  check_number?: string | number | null;
 }
 
 export interface TransactionCheck extends TransactionBase {

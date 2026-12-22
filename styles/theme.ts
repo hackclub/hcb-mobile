@@ -133,6 +133,14 @@ export function fillColor(isDark: boolean): string {
   return isDark ? "rgba(132,146,166,0.2)" : "rgba(132,146,166,0.125)";
 }
 
+/** The selected choice in a bar of them, raised off a slightly darker bar. */
+export function selectedChoice(isDark: boolean) {
+  return {
+    bar: isDark ? "transparent" : "rgba(60,72,88,0.06)",
+    shadow: isDark ? undefined : "0 1px 3px rgba(0,0,0,0.2)",
+  };
+}
+
 export const theme: Theme = {
   ...DarkTheme,
   colors: {

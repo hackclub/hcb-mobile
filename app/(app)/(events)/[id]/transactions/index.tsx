@@ -340,6 +340,7 @@ export default function Page() {
               organization={organization}
               orgId={params.id as `org_${string}`}
               isFirst={item.isFirst && index === 0}
+              startsPiece={index === 0}
             />
           ))}
         </TablePiece>

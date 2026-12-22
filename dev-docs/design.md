@@ -74,6 +74,13 @@ Destructive actions are red and ask for confirmation.
 first on an organization's page, then its shortcuts, always in the same order.
 Pending transactions come before settled ones and are muted.
 
+## Dates
+
+- Format dates with `renderShortDate` and `renderDate`. Pass `{ local: true }`
+  for a moment, such as when a donation was made, so a list shows the same day
+  as the item's own page. Leave it out for a plain date, such as a
+  transaction's, which would otherwise shift by a day.
+
 ## Words
 
 - Sentence case everywhere: "Order a card", not "Order a Card".

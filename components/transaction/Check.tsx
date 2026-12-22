@@ -20,7 +20,7 @@ const CHECK_RATIO = 3.2 / 6;
 interface CheckComponentProps {
   checkNumber?: string;
   date: string;
-  recipientName: string;
+  recipientName?: string | null;
   amount: number;
   memo?: string;
   orgId?: string;
@@ -39,6 +39,7 @@ export default function CheckComponent({
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC", // It's a plain date, so it must not shift a day
   });
 
   const { data: organization } = useSWR<OrganizationExpanded>(

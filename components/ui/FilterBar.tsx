@@ -10,7 +10,13 @@ import {
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
+import {
+  cardBorderColor,
+  palette,
+  radii,
+  readableTextColor,
+  selectedChoice,
+} from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 
 /**
@@ -31,6 +37,7 @@ export default function FilterBar<T extends string>({
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const largeText = useLargeText();
+  const { bar, shadow } = selectedChoice(isDark);
   const edge = {
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: cardBorderColor(isDark),
@@ -42,7 +49,7 @@ export default function FilterBar<T extends string>({
       horizontal
       showsHorizontalScrollIndicator={false}
       alwaysBounceHorizontal={false}
-      style={[{ flexGrow: 0 }, edge, style]}
+      style={[{ flexGrow: 0, backgroundColor: bar }, edge, style]}
       contentContainerStyle={{ flexGrow: 1 }}
     >
       {options.map((option) => {
@@ -74,6 +81,7 @@ export default function FilterBar<T extends string>({
                 {
                   margin: -StyleSheet.hairlineWidth,
                   backgroundColor: themeColors.card,
+                  boxShadow: shadow,
                 },
               ],
             ]}
@@ -82,7 +90,9 @@ export default function FilterBar<T extends string>({
               style={{
                 fontSize: 14,
                 fontWeight: selected ? "600" : "500",
-                color: selected ? themeColors.text : palette.muted,
+                color: selected
+                  ? themeColors.text
+                  : readableTextColor(palette.muted, isDark),
               }}
             >
               {option.label}

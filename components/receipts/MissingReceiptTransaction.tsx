@@ -95,7 +95,9 @@ function MissingReceiptTransaction({
             }
           >
             <Text style={{ color: mutedColor, fontSize: 14 }}>
-              {renderShortDate(transaction.card_charge.spent_at)}
+              {renderShortDate(transaction.card_charge.spent_at, {
+                local: true,
+              })}
             </Text>
             {deadline && (
               <Text

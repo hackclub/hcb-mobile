@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "expo-router/react-navigation";
-import { useState } from "react";
-import { View, TextInput, Alert, Pressable } from "react-native";
+import { useEffect, useState } from "react";
+import { View, TextInput, Alert, Keyboard, Pressable } from "react-native";
 import useSWR, { useSWRConfig } from "swr";
 
 import {
@@ -29,11 +29,14 @@ import { maybeRequestReview } from "@/utils/storeReview";
 interface CommentFieldProps {
   orgId: string;
   transactionId: string;
+  /** Called when the keyboard has opened for this box. */
+  onKeyboardShown?: () => void;
 }
 
 export default function CommentField({
   orgId,
   transactionId,
+  onKeyboardShown,
 }: CommentFieldProps) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
@@ -46,6 +49,15 @@ export default function CommentField({
   const hcb = useClient();
   const { handleActionSheet } = useCommentFileActionSheet();
   const { mutate: globalMutate } = useSWRConfig();
+
+  useEffect(() => {
+    if (!focused || !onKeyboardShown) return;
+    const subscription = Keyboard.addListener(
+      "keyboardDidShow",
+      onKeyboardShown,
+    );
+    return () => subscription.remove();
+  }, [focused, onKeyboardShown]);
 
   const pickFile = async () => {
     try {

@@ -20,6 +20,20 @@ export default function CheckTransaction({
   navigation: _navigation,
   ...props
 }: TransactionViewProps<TransactionCheck>) {
+  const checkNumber = check.check_number
+    ? String(check.check_number)
+    : undefined;
+  const joinPresent = (parts: (string | null | undefined)[], separator = " ") =>
+    parts.filter(Boolean).join(separator);
+  const address = joinPresent(
+    [
+      joinPresent([check.address_line1, check.address_line2]),
+      check.address_city,
+      joinPresent([check.address_state, check.address_zip]),
+    ],
+    ", ",
+  );
+
   return (
     <View>
       <TransactionTitle
@@ -32,7 +46,13 @@ export default function CheckTransaction({
         }
       >
         {renderMoney(Math.abs(transaction.amount_cents))}{" "}
-        <Muted>check to</Muted> {check.recipient_name}
+        {check.recipient_name ? (
+          <>
+            <Muted>check to</Muted> {check.recipient_name}
+          </>
+        ) : (
+          <Muted>check</Muted>
+        )}
       </TransactionTitle>
       <View
         style={{
@@ -43,6 +63,7 @@ export default function CheckTransaction({
         }}
       >
         <CheckComponent
+          checkNumber={checkNumber}
           date={transaction.date}
           recipientName={check.recipient_name}
           amount={transaction.amount_cents / 100}
@@ -59,25 +80,19 @@ export default function CheckTransaction({
                   label: "Sent by",
                   value: <UserMention user={check.sender} />,
                 },
-                { label: "Sent to", value: check.recipient_name },
-                {
-                  label: "Recipient email",
-                  value: check.recipient_email ?? "",
-                },
-                ...(check.check_number
-                  ? [{ label: "Check number", value: check.check_number }]
+                ...(check.recipient_name
+                  ? [{ label: "Sent to", value: check.recipient_name }]
+                  : []),
+                ...(check.recipient_email
+                  ? [{ label: "Recipient email", value: check.recipient_email }]
+                  : []),
+                ...(checkNumber
+                  ? [{ label: "Check number", value: checkNumber }]
                   : []),
                 ...(check.payment_for
                   ? [{ label: "Payment purpose", value: check.payment_for }]
                   : []),
-                {
-                  label: "Addressed to",
-                  value: `${check.address_line1 ?? ""} ${
-                    check.address_line2 ?? ""
-                  }, ${check.address_city ?? ""}, ${check.address_state ?? ""} ${
-                    check.address_zip ?? ""
-                  }`,
-                },
+                ...(address ? [{ label: "Addressed to", value: address }] : []),
               ]
             : []),
         ]}

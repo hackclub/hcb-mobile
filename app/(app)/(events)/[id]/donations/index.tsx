@@ -107,7 +107,7 @@ function DonationRow({
           >
             <Badge color={statusColor(status)}>{STATUS_LABELS[status]}</Badge>
             <Text style={{ color: palette.muted, fontSize: 14 }}>
-              {renderShortDate(donation.donated_at)}
+              {renderShortDate(donation.donated_at, { local: true })}
             </Text>
             {largeText && amount}
           </View>

@@ -15,7 +15,10 @@ interface TransactionWrapperProps {
   organization: Organization | OrganizationExpanded | undefined;
   orgId: `org_${string}`;
   index?: number;
+  /** The first row of its card, which has no line above it. */
   isFirst?: boolean;
+  /** The first row of a `TablePiece`, which would cut off a row pulled up. */
+  startsPiece?: boolean;
 }
 
 function TransactionWrapper({
@@ -24,6 +27,7 @@ function TransactionWrapper({
   organization,
   orgId,
   isFirst = false,
+  startsPiece = isFirst,
 }: TransactionWrapperProps) {
   const { colors: themeColors } = useTheme();
 
@@ -70,7 +74,7 @@ function TransactionWrapper({
     // Pull each row up onto the previous one so the opaque row background
     // covers the sub-pixel gap Android leaves between stacked rows (which would
     // otherwise show the card through as a faint line).
-    <View style={{ overflow: "hidden", marginTop: isFirst ? 0 : -1 }}>
+    <View style={{ overflow: "hidden", marginTop: startsPiece ? 0 : -1 }}>
       <TouchableHighlight
         accessibilityRole={canViewTransaction ? "button" : undefined}
         onPress={canViewTransaction ? handlePress : undefined}
@@ -95,6 +99,7 @@ export default memo(TransactionWrapper, (prevProps, nextProps) => {
     prevProps.item.declined === nextProps.item.declined &&
     prevProps.item.reversed === nextProps.item.reversed &&
     prevProps.isFirst === nextProps.isFirst &&
+    prevProps.startsPiece === nextProps.startsPiece &&
     prevProps.user?.id === nextProps.user?.id &&
     prevProps.organization?.id === nextProps.organization?.id
   );

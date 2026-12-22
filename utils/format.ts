@@ -13,25 +13,36 @@ export function renderMoney(cents: number) {
   );
 }
 
-export function renderDate(date: string) {
+interface DateOptions {
+  /**
+   * Set this for a moment, such as when a donation was made, to show the day it
+   * was where the reader is. Leave it out for a plain date, such as a
+   * transaction's, which must not shift with the time zone.
+   */
+  local?: boolean;
+}
+
+export function renderDate(date: string, { local }: DateOptions = {}) {
   return new Date(date).toLocaleDateString("en-US", {
     weekday: "long",
     month: "short",
     day: "numeric",
     year: "numeric",
-    timeZone: "UTC", // Prevent JS from doing timezone conversion
+    timeZone: local ? undefined : "UTC",
   });
 }
 
 /** "Dec 20", or "Dec 20, 2025" when it was another year. */
-export function renderShortDate(date: string) {
+export function renderShortDate(date: string, { local }: DateOptions = {}) {
   const value = new Date(date);
-  const thisYear = value.getUTCFullYear() === new Date().getUTCFullYear();
+  const thisYear = local
+    ? value.getFullYear() === new Date().getFullYear()
+    : value.getUTCFullYear() === new Date().getUTCFullYear();
   return value.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     ...(!thisYear && { year: "numeric" }),
-    timeZone: "UTC", // Prevent JS from doing timezone conversion
+    timeZone: local ? undefined : "UTC",
   });
 }
 

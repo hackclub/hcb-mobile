@@ -249,7 +249,10 @@ export default function Page() {
         {invitation.created_at && (
           <>
             <ListSeparator />
-            <ListRow title="Sent" value={renderDate(invitation.created_at)} />
+            <ListRow
+              title="Sent"
+              value={renderDate(invitation.created_at, { local: true })}
+            />
           </>
         )}
         {org.transparent && (
