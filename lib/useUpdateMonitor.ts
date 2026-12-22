@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useRef } from "react";
 import { AppState, AppStateStatus, Platform } from "react-native";
 
+import { tokenManager } from "@/lib/tokenManager";
 import { splashBackgroundColor } from "@/styles/theme";
 
 const CRITICAL_RELOAD_DELAY_MS = 2000;
@@ -117,6 +118,7 @@ export function useUpdateMonitor() {
   const applyUpdate = useCallback(async (): Promise<void> => {
     try {
       const uri = await getSplashUri();
+      await tokenManager.waitForRotation();
       await reloadAsync({ reloadScreenOptions: reloadScreenOptions(uri) });
     } catch (error) {
       console.error("Error applying update:", error);
