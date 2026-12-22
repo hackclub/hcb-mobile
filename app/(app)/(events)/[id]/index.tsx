@@ -20,7 +20,6 @@ import { useSWRConfig } from "swr";
 
 import ErrorHandoff from "@/components/ErrorHandoff";
 import AccessDenied from "@/components/organizations/AccessDenied";
-import ActionTile from "@/components/organizations/ActionTile";
 import { EmptyState } from "@/components/organizations/EmptyState";
 import Header from "@/components/organizations/Header";
 import PlaygroundBanner from "@/components/organizations/PlaygroundBanner";
@@ -31,6 +30,7 @@ import TapToPayBanner from "@/components/organizations/TapToPayBanner";
 import TeamAvatars from "@/components/organizations/TeamAvatars";
 import TransactionWrapper from "@/components/organizations/TransactionWrapper";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
+import { ActionTile, ActionTileRow } from "@/components/ui/ActionTile";
 import { ListRow, ListSection } from "@/components/ui/List";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import { OrgPolicy } from "@/lib/policies";
@@ -292,7 +292,7 @@ export default function Page() {
           paddingBottom: 40,
         }}
       >
-        <View style={{ flexDirection: "row", gap: 10 }}>
+        <ActionTileRow>
           <ActionTile
             icon="payment-transfer"
             label="Transfer"
@@ -316,7 +316,7 @@ export default function Page() {
                 }
               />
             )}
-        </View>
+        </ActionTileRow>
 
         {isLoading || (transactionsError && !transactionsPage) ? (
           <RecentTransactionsSkeleton />

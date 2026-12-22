@@ -114,10 +114,17 @@ function Transaction({
       ? palette.green
       : textColor;
 
+  // The badges' faint tints can't be read on gold.
+  const onGold = isHackathonGrant && { backgroundColor: themeColors.card };
+
   const status = hidePendingLabel ? null : transaction.reversed ? (
-    <Badge color={palette.blue}>Reversed</Badge>
+    <Badge color={palette.blue} style={onGold || undefined}>
+      Reversed
+    </Badge>
   ) : transaction.declined ? (
-    <Badge color={palette.red}>Declined</Badge>
+    <Badge color={palette.red} style={onGold || undefined}>
+      Declined
+    </Badge>
   ) : transaction.pending ? (
     <Badge
       style={{
@@ -126,6 +133,7 @@ function Transaction({
         borderStyle: "dashed",
         borderColor: palette.muted,
         paddingVertical: 2,
+        ...onGold,
       }}
     >
       Pending
@@ -202,6 +210,7 @@ function Transaction({
               <Badge
                 color={palette.warning}
                 accessibilityLabel="Missing receipt"
+                style={onGold || undefined}
               >
                 Missing receipt
               </Badge>

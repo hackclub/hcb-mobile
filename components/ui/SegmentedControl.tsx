@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
+import { useLargeText } from "@/lib/useLargeText";
 import { fillColor, palette, radii, readableTextColor } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 
@@ -25,13 +26,14 @@ export default function SegmentedControl<T extends string>({
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
+  const largeText = useLargeText();
 
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
       style={{
-        flexDirection: "row",
+        flexDirection: largeText ? "column" : "row",
         padding: 3,
         borderRadius: radii.md,
         borderCurve: "continuous",
@@ -54,13 +56,13 @@ export default function SegmentedControl<T extends string>({
               onChange(option.key);
             }}
             style={{
-              flex: 1,
+              ...(!largeText && { flex: 1 }),
               minHeight: 38,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
               gap: 6,
-              paddingHorizontal: 6,
+              paddingHorizontal: 4,
               paddingVertical: 8,
               borderRadius: radii.md - 3,
               borderCurve: "continuous",
@@ -74,6 +76,8 @@ export default function SegmentedControl<T extends string>({
               <Ionicons name={option.icon} size={16} color={color} />
             )}
             <Text
+              numberOfLines={largeText ? undefined : 1}
+              adjustsFontSizeToFit={!largeText}
               style={{
                 color,
                 flexShrink: 1,

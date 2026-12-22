@@ -15,7 +15,6 @@ import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import AddToWalletSection from "@/components/cards/AddToWalletSection";
-import CardActionButton from "@/components/cards/CardActionButton";
 import CardDetails from "@/components/cards/CardDetails";
 import CardDisplay from "@/components/cards/CardDisplay";
 import CardError from "@/components/cards/CardError";
@@ -24,6 +23,7 @@ import CardSkeleton from "@/components/cards/CardSkeleton";
 import CardTransactions from "@/components/cards/CardTransactions";
 import ActivateCardModal from "@/components/cards/modals/ActivateCardModal";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
+import { ActionTile, ActionTileRow } from "@/components/ui/ActionTile";
 import { ListRow, ListSection } from "@/components/ui/List";
 import useClient from "@/lib/client";
 import useTransactions from "@/lib/organization/useTransactions";
@@ -342,9 +342,9 @@ export default function CardPage() {
         {card &&
           card.status !== "canceled" &&
           (canToggleDetails || canFreeze) && (
-            <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
+            <ActionTileRow style={{ marginBottom: 24 }}>
               {canToggleDetails && (
-                <CardActionButton
+                <ActionTile
                   icon={detailsRevealed ? "private" : "view"}
                   label={detailsRevealed ? "Hide details" : "Show details"}
                   accessibilityLabel={
@@ -361,7 +361,7 @@ export default function CardPage() {
                 />
               )}
               {canFreeze && (
-                <CardActionButton
+                <ActionTile
                   icon="freeze"
                   label={card.status === "active" ? "Freeze" : "Defrost"}
                   loading={isUpdatingStatus}
@@ -375,7 +375,7 @@ export default function CardPage() {
                   }
                 />
               )}
-            </View>
+            </ActionTileRow>
           )}
 
         {isVirtualCard && (

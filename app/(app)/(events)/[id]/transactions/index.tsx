@@ -268,7 +268,7 @@ export default function Page() {
     return (
       <View style={{ paddingTop: 20 }}>
         {playgroundMode && (
-          <View style={{ paddingHorizontal: 20 }}>
+          <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
             <PlaygroundBanner />
           </View>
         )}

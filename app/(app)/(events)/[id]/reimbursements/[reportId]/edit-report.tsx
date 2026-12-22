@@ -1,4 +1,5 @@
 import { useActionSheet } from "@expo/react-native-action-sheet";
+import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -8,6 +9,7 @@ import {
   Platform,
   ScrollView,
   View,
+  Pressable,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
@@ -32,7 +34,7 @@ import {
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { screenPadding } from "@/styles/theme";
+import { screenPadding, palette } from "@/styles/theme";
 import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 
 export default function EditReportPage() {
@@ -315,7 +317,22 @@ export default function EditReportPage() {
               onChangeText={setMaxAmount}
               placeholder="No limit"
               keyboardType="decimal-pad"
-              clearButtonMode="always"
+              trailing={
+                maxAmount ? (
+                  <Pressable
+                    onPress={() => setMaxAmount("")}
+                    hitSlop={12}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear maximum amount"
+                  >
+                    <Ionicons
+                      name="close-circle"
+                      size={20}
+                      color={palette.muted}
+                    />
+                  </Pressable>
+                ) : undefined
+              }
             />
           )}
 

@@ -33,10 +33,18 @@ export default function TagChip({
 }: TagChipProps) {
   const isDark = useIsDark();
   const hex = resolveTagColor(tag.color);
+  // White is too faint on the light fills.
+  const isLight = ["muted", "orange", "yellow", "green", "cyan"].includes(
+    tag.color,
+  );
   const bg = active ? hex : hex + "26"; // solid when active, ~15% opacity otherwise
   const border = active ? hex : hex + "4D";
-  const textColor = active ? "#fff" : readableTextColor(hex, isDark);
-  const dotColor = active ? "rgba(255,255,255,0.8)" : hex;
+  const textColor = active
+    ? isLight
+      ? palette.black
+      : "#fff"
+    : readableTextColor(hex, isDark);
+  const dotColor = active ? textColor : hex;
 
   return (
     <View

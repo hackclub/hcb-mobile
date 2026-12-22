@@ -1,14 +1,37 @@
 import Icon from "@thedev132/hackclub-icons-rn";
 import { useTheme } from "expo-router/react-navigation";
 import { ComponentProps } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleProp,
+  View,
+  ViewProps,
+  ViewStyle,
+} from "react-native";
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
+import { useLargeText } from "@/lib/useLargeText";
 import { cardBorderColor, radii } from "@/styles/theme";
 
-/** An everyday action on a card. Sits in a row of 1–3 under the artwork. */
-export default function CardActionButton({
+/** Holds 1–3 `ActionTile`s side by side, or stacked when the text is large. */
+export function ActionTileRow({
+  children,
+  style,
+}: ViewProps & { style?: StyleProp<ViewStyle> }) {
+  const largeText = useLargeText();
+  return (
+    <View
+      style={[{ flexDirection: largeText ? "column" : "row", gap: 10 }, style]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** An everyday action near the top of a screen, such as freezing a card. */
+export function ActionTile({
   icon,
   label,
   onPress,
@@ -23,6 +46,7 @@ export default function CardActionButton({
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
+  const largeText = useLargeText();
 
   return (
     <Pressable
@@ -32,7 +56,7 @@ export default function CardActionButton({
       onPress={onPress}
       disabled={loading}
       style={({ pressed }) => ({
-        flex: 1,
+        ...(!largeText && { flex: 1 }),
         minHeight: 72,
         alignItems: "center",
         justifyContent: "center",
@@ -47,11 +71,11 @@ export default function CardActionButton({
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <View style={{ height: 26, justifyContent: "center" }}>
+      <View style={{ height: 28, justifyContent: "center" }}>
         {loading ? (
           <ActivityIndicator size="small" color={themeColors.text} />
         ) : (
-          <Icon glyph={icon} size={26} color={themeColors.text as string} />
+          <Icon glyph={icon} size={28} color={themeColors.text as string} />
         )}
       </View>
       <Text style={{ fontSize: 14, fontWeight: "600", textAlign: "center" }}>

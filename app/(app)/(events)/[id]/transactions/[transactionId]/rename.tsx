@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   View,
 } from "react-native";
 import { useSWRConfig } from "swr";
@@ -85,7 +86,10 @@ export default function Page() {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={{ padding: screenPadding, gap: 20 }}>
+      <ScrollView
+        contentContainerStyle={{ padding: screenPadding, gap: 20 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <FormSection>
           <FormField
             label="Memo"
@@ -158,7 +162,7 @@ export default function Page() {
         <Button loading={isMutating} onPress={handleSave}>
           Save
         </Button>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }

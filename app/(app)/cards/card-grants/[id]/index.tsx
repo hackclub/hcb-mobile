@@ -21,7 +21,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
 import AddToWalletSection from "@/components/cards/AddToWalletSection";
-import CardActionButton from "@/components/cards/CardActionButton";
 import CardDetails from "@/components/cards/CardDetails";
 import CardDisplay from "@/components/cards/CardDisplay";
 import CardError from "@/components/cards/CardError";
@@ -31,6 +30,7 @@ import CardTransactions from "@/components/cards/CardTransactions";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import GrantWithoutCard from "@/components/grants/grantWithoutCard";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
+import { ActionTile, ActionTileRow } from "@/components/ui/ActionTile";
 import { ListRow, ListSection } from "@/components/ui/List";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -444,9 +444,9 @@ export default function Page() {
         {card &&
           card.status !== "canceled" &&
           (canToggleDetails || canFreeze || canManageGrant) && (
-            <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
+            <ActionTileRow style={{ marginBottom: 24 }}>
               {canToggleDetails && (
-                <CardActionButton
+                <ActionTile
                   icon={detailsRevealed ? "private" : "view"}
                   label={detailsRevealed ? "Hide details" : "Show details"}
                   accessibilityLabel={
@@ -463,7 +463,7 @@ export default function Page() {
                 />
               )}
               {canFreeze && (
-                <CardActionButton
+                <ActionTile
                   icon="freeze"
                   label={card.status === "active" ? "Freeze" : "Defrost"}
                   loading={isUpdatingStatus}
@@ -478,7 +478,7 @@ export default function Page() {
                 />
               )}
               {canManageGrant && (
-                <CardActionButton
+                <ActionTile
                   icon="settings"
                   label="Manage"
                   accessibilityLabel="Manage grant"
@@ -490,7 +490,7 @@ export default function Page() {
                   }
                 />
               )}
-            </View>
+            </ActionTileRow>
           )}
 
         {isVirtualCard && isCardholder && (

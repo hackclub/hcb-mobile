@@ -1,12 +1,10 @@
-import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 
+import Card from "@/components/ui/Card";
 import { useIsDark } from "@/lib/useColorScheme";
-import { radii } from "@/styles/theme";
 
 export default function RecentTransactionsSkeleton() {
-  const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const shimmerAnim = useRef(new Animated.Value(0)).current;
 
@@ -36,95 +34,80 @@ export default function RecentTransactionsSkeleton() {
   const dividerColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)";
 
   return (
-    <View
-      style={{
-        backgroundColor: themeColors.card,
-        borderRadius: radii.lg,
-        overflow: "hidden",
-      }}
-    >
-      <View
+    <View>
+      <Animated.View
         style={{
-          paddingHorizontal: 16,
-          paddingTop: 16,
-          paddingBottom: 12,
-        }}
-      >
-        <Animated.View
-          style={{
-            height: 16,
-            width: "45%",
-            backgroundColor: shapeColor,
-            borderRadius: 6,
-            opacity: shimmerOpacity,
-          }}
-        />
-      </View>
-      <View
-        style={{
-          height: StyleSheet.hairlineWidth,
-          backgroundColor: dividerColor,
+          height: 14,
+          width: "40%",
+          marginLeft: 4,
+          marginTop: 2,
+          marginBottom: 10,
+          backgroundColor: shapeColor,
+          borderRadius: 4,
+          opacity: shimmerOpacity,
         }}
       />
-      {[1, 2, 3, 4].map((item, index) => (
-        <View key={item}>
-          <Animated.View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-              minHeight: 56,
-              paddingHorizontal: 16,
-              paddingVertical: 11,
-              opacity: shimmerOpacity,
-            }}
-          >
-            <View
+      <Card>
+        {[1, 2, 3, 4].map((item, index) => (
+          <View key={item}>
+            <Animated.View
               style={{
-                width: 32,
-                height: 32,
-                borderRadius: 16,
-                backgroundColor: shapeColor,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                minHeight: 56,
+                paddingHorizontal: 16,
+                paddingVertical: 11,
+                opacity: shimmerOpacity,
               }}
-            />
-            <View style={{ flex: 1, gap: 6 }}>
+            >
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: shapeColor,
+                }}
+              />
+              <View style={{ flex: 1, gap: 6 }}>
+                <View
+                  style={{
+                    height: 13,
+                    width: "60%",
+                    backgroundColor: shapeColor,
+                    borderRadius: 4,
+                  }}
+                />
+                <View
+                  style={{
+                    height: 11,
+                    width: "35%",
+                    backgroundColor: shapeColor,
+                    borderRadius: 4,
+                  }}
+                />
+              </View>
               <View
                 style={{
                   height: 13,
-                  width: "60%",
+                  width: 50,
                   backgroundColor: shapeColor,
                   borderRadius: 4,
                 }}
               />
+            </Animated.View>
+            {index < 3 && (
               <View
                 style={{
-                  height: 11,
-                  width: "35%",
-                  backgroundColor: shapeColor,
-                  borderRadius: 4,
+                  height: StyleSheet.hairlineWidth,
+                  backgroundColor: dividerColor,
+                  marginLeft: 60,
                 }}
               />
-            </View>
-            <View
-              style={{
-                height: 13,
-                width: 50,
-                backgroundColor: shapeColor,
-                borderRadius: 4,
-              }}
-            />
-          </Animated.View>
-          {index < 3 && (
-            <View
-              style={{
-                height: StyleSheet.hairlineWidth,
-                backgroundColor: dividerColor,
-                marginLeft: 60,
-              }}
-            />
-          )}
-        </View>
-      ))}
+            )}
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }

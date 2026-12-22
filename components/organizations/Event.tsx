@@ -77,7 +77,7 @@ const Event = memo(
                 maxFontSizeMultiplier={1}
                 style={{ color: "#fff", fontSize: 22, fontWeight: "700" }}
               >
-                {event.name.trim().charAt(0).toUpperCase()}
+                {Array.from(event.name.trim())[0]?.toUpperCase()}
               </Text>
             </View>
           )}

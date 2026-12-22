@@ -9,6 +9,7 @@ import Card from "@/components/ui/Card";
 import { ListSeparator } from "@/components/ui/List";
 import SectionTitle from "@/components/ui/SectionTitle";
 import Transaction from "@/lib/types/Transaction";
+import { useLargeText } from "@/lib/useLargeText";
 import { palette } from "@/styles/theme";
 
 interface Detail {
@@ -47,6 +48,7 @@ export default function TransactionDetails({
   title?: string;
 }) {
   const { colors: themeColors } = useTheme();
+  const largeText = useLargeText();
 
   return (
     <View style={{ marginBottom: 24 }}>
@@ -66,13 +68,13 @@ export default function TransactionDetails({
             const rowContent = (
               <View
                 style={{
-                  flexDirection: "row",
+                  flexDirection: largeText ? "column" : "row",
                   justifyContent: "space-between",
-                  alignItems: "center",
+                  alignItems: largeText ? "stretch" : "center",
                   minHeight: 48,
                   paddingHorizontal: 16,
                   paddingVertical: 12,
-                  gap: 16,
+                  gap: largeText ? 4 : 16,
                 }}
               >
                 <Text
@@ -82,11 +84,10 @@ export default function TransactionDetails({
                 </Text>
                 {typeof value === "string" ? (
                   <Text
-                    numberOfLines={3}
+                    numberOfLines={largeText ? undefined : 3}
                     style={{
                       color: themeColors.text,
-                      flex: 1,
-                      textAlign: "right",
+                      ...(!largeText && { flex: 1, textAlign: "right" }),
                       fontFamily,
                       fontSize: 15,
                     }}
@@ -104,9 +105,9 @@ export default function TransactionDetails({
                   // affects vertical alignment.
                   <View
                     style={{
-                      flex: 1,
+                      ...(!largeText && { flex: 1 }),
                       flexDirection: "row",
-                      justifyContent: "flex-end",
+                      justifyContent: largeText ? "flex-start" : "flex-end",
                       flexWrap: "wrap",
                       gap: 6,
                     }}
@@ -114,7 +115,7 @@ export default function TransactionDetails({
                     {value}
                   </View>
                 )}
-                {onPress && (
+                {onPress && !largeText && (
                   <Ionicons
                     name={pressIconName}
                     size={18}

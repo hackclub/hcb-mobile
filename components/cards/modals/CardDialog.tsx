@@ -1,6 +1,12 @@
 import { useTheme } from "expo-router/react-navigation";
 import { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Platform, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  View,
+} from "react-native";
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
@@ -48,23 +54,30 @@ export default function CardDialog({
             borderCurve: "continuous",
             borderWidth: 1,
             borderColor: cardBorderColor(isDark),
-            padding: 20,
-            gap: 20,
+            overflow: "hidden",
             width: "100%",
             maxWidth: 400,
+            maxHeight: "100%",
           }}
         >
-          <View style={{ gap: 6 }}>
-            <Text accessibilityRole="header" style={typography.title}>
-              {title}
-            </Text>
-            <Text
-              style={{ color: palette.muted, fontSize: 15, lineHeight: 21 }}
-            >
-              {message}
-            </Text>
-          </View>
-          {children}
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={{ padding: 20, gap: 20 }}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
+            <View style={{ gap: 6 }}>
+              <Text accessibilityRole="header" style={typography.title}>
+                {title}
+              </Text>
+              <Text
+                style={{ color: palette.muted, fontSize: 15, lineHeight: 21 }}
+              >
+                {message}
+              </Text>
+            </View>
+            {children}
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

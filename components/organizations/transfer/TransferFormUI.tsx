@@ -122,6 +122,8 @@ type FormFieldProps = TextInputProps & {
   description?: string;
   optional?: boolean;
   prefix?: string;
+  /** Sits at the right edge of the box, such as a clear button. */
+  trailing?: ReactNode;
   error?: string;
 };
 
@@ -130,6 +132,7 @@ export function FormField({
   description,
   optional,
   prefix,
+  trailing,
   error,
   style,
   ...inputProps
@@ -173,6 +176,7 @@ export function FormField({
             style,
           ]}
         />
+        {trailing}
       </View>
     </Field>
   );

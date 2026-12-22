@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import Icon from "@thedev132/hackclub-icons-rn";
 import { useTheme } from "expo-router/react-navigation";
-import { Children, Fragment, ReactNode } from "react";
+import { Children, Fragment, isValidElement, ReactNode } from "react";
 import {
   AccessibilityRole,
   AccessibilityState,
@@ -72,7 +72,7 @@ export function ListSection({
       {title && <SectionTitle trailing={trailing}>{title}</SectionTitle>}
       <Card>
         {rows.map((row, index) => (
-          <Fragment key={index}>
+          <Fragment key={isValidElement(row) ? row.key : index}>
             {index > 0 && <ListSeparator inset={LIST_INSET[inset]} />}
             {row}
           </Fragment>
@@ -196,7 +196,15 @@ export function ListRow({
   );
 
   if (!onPress) {
-    return <View style={styles.row}>{content}</View>;
+    return (
+      <View
+        {...accessibility}
+        accessible={!!accessibility.accessibilityLabel}
+        style={styles.row}
+      >
+        {content}
+      </View>
+    );
   }
 
   return (

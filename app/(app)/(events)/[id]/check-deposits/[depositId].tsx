@@ -31,7 +31,7 @@ import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette, screenPadding } from "@/styles/theme";
 import {
   capitalize,
-  renderShortDate,
+  renderDate,
   renderMoney,
   statusColor,
 } from "@/utils/format";
@@ -231,7 +231,7 @@ export default function CheckDepositDetailPage() {
             ? [
                 {
                   label: "Estimated arrival",
-                  value: renderShortDate(deposit.estimated_arrival_date),
+                  value: renderDate(deposit.estimated_arrival_date),
                 },
               ]
             : []),

@@ -9,8 +9,12 @@ import { orgColor } from "@/utils/org";
 
 function initials(name: string): string {
   const words = name.trim().split(/\s+/);
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[0][0] + words[1][0]).toUpperCase();
+  // Array.from, because an emoji is more than one character in a string.
+  const letters =
+    words.length === 1
+      ? Array.from(words[0]).slice(0, 2)
+      : [Array.from(words[0])[0], Array.from(words[1])[0]];
+  return letters.join("").toUpperCase();
 }
 
 /** An organization's logo, or its initials on a color of its own. */
