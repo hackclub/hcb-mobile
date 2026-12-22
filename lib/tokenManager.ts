@@ -21,6 +21,10 @@ const discovery: DiscoveryDocument = {
 
 let refreshPromise: Promise<TokenResponse | null> | null = null;
 
+// Whether that refresh has sent its request, rather than waiting for the
+// foreground first.
+let refreshSent = false;
+
 const TERMINAL_REFRESH_CODES = [
   "invalid_grant",
   "invalid_client",
@@ -111,7 +115,17 @@ export class TokenManager {
     if (codeVerifier) {
       this.codeVerifier = codeVerifier;
     }
+    // Start the write before telling listeners. They re-render the app, and if
+    // it is closed during that work the only valid token is lost.
+    const stored = this.persist(tokenResponse, codeVerifier);
     this.emit();
+    await stored;
+  }
+
+  private async persist(
+    tokenResponse: TokenResponse,
+    codeVerifier?: string,
+  ): Promise<void> {
     try {
       const tokenData = {
         accessToken: tokenResponse.accessToken,
@@ -145,6 +159,7 @@ export class TokenManager {
     this.tokenResponse = null;
     this.codeVerifier = undefined;
     refreshPromise = null;
+    refreshSent = false;
     this.emit();
     try {
       await SecureStore.deleteItemAsync(TOKEN_RESPONSE_KEY);
@@ -221,6 +236,7 @@ export class TokenManager {
         refreshToken = this.tokenResponse?.refreshToken;
         if (!refreshToken) return null; // signed out while waiting
 
+        refreshSent = true;
         const result = await refreshAsync(
           {
             clientId: process.env.EXPO_PUBLIC_CLIENT_ID!,
@@ -317,11 +333,21 @@ export class TokenManager {
     })().finally(() => {
       // A refresh left over from an earlier session must not clear the marker
       // of the current one, or two refreshes could run at once.
-      if (refreshPromise === promise) refreshPromise = null;
+      if (refreshPromise === promise) {
+        refreshPromise = null;
+        refreshSent = false;
+      }
     });
 
     refreshPromise = promise;
     return promise;
+  }
+
+  // Call before restarting the JavaScript. A restart in the middle of a refresh
+  // loses the new token after the server has revoked the old one. A refresh still
+  // waiting for the foreground has sent nothing, so it isn't waited for.
+  async waitForRotation(): Promise<void> {
+    if (refreshSent) await refreshPromise;
   }
 
   // User-initiated sign-out.

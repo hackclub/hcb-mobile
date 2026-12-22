@@ -44,6 +44,7 @@ import { LinkingProvider } from "@/lib/providers/LinkingContext";
 import { ShareIntentProvider } from "@/lib/providers/ShareIntentContext";
 import { ThemeProvider } from "@/lib/providers/ThemeContext";
 import { initSentry, routingInstrumentation } from "@/lib/sentry";
+import { tokenManager } from "@/lib/tokenManager";
 import { useClearDataOnSignOut } from "@/lib/useClearDataOnSignOut";
 import { useNavTheme } from "@/lib/useNavTheme";
 import { openOnWebsite } from "@/utils/handoff";
@@ -70,6 +71,7 @@ export const setupBackgroundUpdates = async () => {
       const update = await Updates.checkForUpdateAsync();
       if (update.isAvailable) {
         await Updates.fetchUpdateAsync();
+        await tokenManager.waitForRotation();
         // If the user opened the app meanwhile, don't restart it under them;
         // the update applies on the next launch.
         if (AppState.currentState === "background") {
