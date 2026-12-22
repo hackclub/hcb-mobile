@@ -187,6 +187,9 @@ export default function TransactionPage({
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
+      // Without this, a short page is only as tall as its content and gets cut
+      // off above the bottom of the screen.
+      contentContainerStyle={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "position" : undefined}
     >
       <ObserveInteractiveMarker

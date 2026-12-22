@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
 import * as ScreenCapture from "expo-screen-capture";
@@ -212,7 +212,7 @@ export function grantDetails(
             label: "Spend by",
             value: (
               <DetailValue>
-                {format(new Date(grantCard.expires_on), "MMM d, yyyy")}
+                {format(parseISO(grantCard.expires_on), "MMM d, yyyy")}
               </DetailValue>
             ),
           },

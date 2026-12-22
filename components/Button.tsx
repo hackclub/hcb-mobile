@@ -11,13 +11,7 @@ import {
 } from "react-native";
 
 import { useIsDark } from "@/lib/useColorScheme";
-import {
-  cardBorderColor,
-  fillColor,
-  palette,
-  radii,
-  readableTextColor,
-} from "@/styles/theme";
+import { fillColor, palette, radii, readableTextColor } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 
 export interface ButtonProps {
@@ -71,7 +65,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: radii.md,
     borderCurve: "continuous",
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: "transparent",
     flexDirection: "row",
     alignItems: "center",
@@ -109,7 +103,8 @@ export default function Button(
     secondary: {
       fill: themeColors.card,
       text: themeColors.text as string,
-      border: cardBorderColor(isDark),
+      // Stronger than a card's border, so the button still shows on a card.
+      border: isDark ? "rgba(255,255,255,0.24)" : "rgba(60,72,88,0.24)",
     },
     outline: {
       fill: "transparent",

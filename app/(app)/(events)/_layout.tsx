@@ -108,7 +108,7 @@ export default function Layout() {
         />
         <Stack.Screen
           name="[id]/transactions/filter"
-          options={sheetOptions("Filter transactions")}
+          options={sheetOptions("Filter transactions", [1])}
         />
         <Stack.Screen
           name="[id]/account-numbers"

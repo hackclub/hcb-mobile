@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { View } from "react-native";
 
 import { TransactionViewProps } from "./TransactionViewProps";
@@ -72,7 +72,7 @@ export default function InvoiceTransaction({
           },
           {
             label: "Due date",
-            value: format(new Date(invoice.due_date), "MMM d, yyyy"),
+            value: format(parseISO(invoice.due_date), "MMM d, yyyy"),
           },
           ...(invoice.paid_at
             ? [
