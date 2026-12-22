@@ -23,11 +23,23 @@ export function renderDate(date: string) {
   });
 }
 
-/** "Dec 20", for rows where the year is clear from context. */
+/** "Dec 20", or "Dec 20, 2025" when it was another year. */
 export function renderShortDate(date: string) {
-  return new Date(date).toLocaleDateString("en-US", {
+  const value = new Date(date);
+  const thisYear = value.getUTCFullYear() === new Date().getUTCFullYear();
+  return value.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    ...(!thisYear && { year: "numeric" }),
+    timeZone: "UTC", // Prevent JS from doing timezone conversion
+  });
+}
+
+/** "December 2026", for a group of dates. */
+export function renderMonth(date: string) {
+  return new Date(date).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
     timeZone: "UTC", // Prevent JS from doing timezone conversion
   });
 }
@@ -40,13 +52,22 @@ export function statusColor(status: string) {
     status === "reimbursed"
   ) {
     return palette.success;
-  } else if (status === "in_transit" || status === "issued") {
+  } else if (
+    status === "in_transit" ||
+    status === "issued" ||
+    status === "processing" ||
+    status === "submitted"
+  ) {
     return palette.info;
-  } else if (status === "rejected" || status === "failed") {
+  } else if (
+    status === "rejected" ||
+    status === "returned" ||
+    status === "failed"
+  ) {
     return palette.red;
   } else if (status === "reimbursement_requested") {
     return palette.purple;
-  } else if (status === "reversed") {
+  } else if (status === "reversed" || status === "refunded") {
     return palette.orange;
   } else {
     return palette.muted;

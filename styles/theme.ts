@@ -27,10 +27,30 @@ export const palette = {
   purple: "#a633d6",
 };
 
-/** Standard card/section border color — use everywhere a bordered card appears */
+/** The edge of cards, tables and bars. Draw it one hairline wide. */
 export function cardBorderColor(isDark: boolean): string {
-  return isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)";
+  return isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.16)";
 }
+
+/** The edge of inputs, which are quieter than cards. */
+export function inputBorderColor(isDark: boolean): string {
+  return isDark ? "rgba(255,255,255,0.14)" : "rgba(60,72,88,0.2)";
+}
+
+/** Lines between rows inside a card or table. */
+export function rowBorderColor(isDark: boolean): string {
+  return isDark ? "rgba(255,255,255,0.125)" : "rgba(0,0,0,0.0625)";
+}
+
+/**
+ * Transaction rows are green when money came in and red when it went out. These
+ * are HCB's translucent tints flattened onto the screen background, because
+ * rows overlap slightly and must be opaque.
+ */
+export const rowTints = {
+  positive: { light: "#e0f5f1", dark: "#1e473f" },
+  negative: { light: "#f7e2e6", dark: "#331820" },
+};
 
 /** Secondary/muted text color for labels, metadata */
 export function subTextColor(isDark: boolean): string {
@@ -43,8 +63,8 @@ export function subTextColor(isDark: boolean): string {
  * the original color (what Badge and TagChip draw behind their text).
  */
 const readableTextColors: Record<string, { light: string; dark: string }> = {
-  [palette.muted]: { light: "#586579", dark: "#aab4c2" },
-  [palette.red]: { light: "#bf122a", dark: "#f16d7f" },
+  [palette.muted]: { light: "#586579", dark: "#9aa6b8" },
+  [palette.red]: { light: "#891a2a", dark: "#e8808f" },
   [palette.orange]: { light: "#aa4800", dark: palette.orange },
   [palette.yellow]: { light: "#7e6707", dark: palette.yellow },
   [palette.green]: { light: "#177559", dark: palette.green },
@@ -67,44 +87,50 @@ export function placeholderColor(isDark: boolean): string {
   return isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.24)";
 }
 
-/** Corner sizes. Nested shapes step down one size: sheet, card, control. */
+/** Corner sizes, the same as on hcb.hackclub.com. They are small on purpose. */
 export const radii = {
-  /** Small marks inside a row, such as an icon tile. */
-  sm: 6,
-  /** Buttons, inputs and segmented controls. */
-  md: 12,
-  /** Cards and grouped lists. */
-  lg: 16,
-  /** Dialogs and toasts. */
-  xl: 20,
+  /** Small marks inside a row, such as a file thumbnail. */
+  sm: 4,
+  /** Buttons, inputs, segmented bars. */
+  md: 6,
+  /** Cards, tables, dialogs. */
+  lg: 8,
+  /** Square icon buttons. */
+  xl: 12,
   /** Sheets. */
-  xxl: 24,
+  xxl: 18,
+  /** Badges and shortcuts. */
   pill: 9999,
 };
 
 /** Left and right edge of every screen. The card artwork's math assumes 20. */
 export const screenPadding = 20;
 
-/** Text sizes. They follow the iOS text styles so screens match the system. */
+/** Text sizes, from the headings on hcb.hackclub.com. */
 export const typography = {
-  title: { fontSize: 22, fontWeight: "700" as const, letterSpacing: -0.3 },
-  headline: { fontSize: 17, fontWeight: "600" as const },
-  body: { fontSize: 16, fontWeight: "400" as const },
-  subhead: { fontSize: 15, fontWeight: "400" as const },
-  footnote: { fontSize: 13, fontWeight: "400" as const },
-  caption: { fontSize: 12, fontWeight: "500" as const },
+  /** A screen's own heading, or a person's name on their card. */
+  title: { fontSize: 24, fontWeight: "600" as const, letterSpacing: -0.48 },
+  /** A group of content, such as "Recent transactions". */
+  heading: { fontSize: 20, fontWeight: "600" as const, letterSpacing: -0.4 },
+  /** Small capitals over a list of settings or fields. */
+  eyebrow: {
+    fontSize: 12,
+    fontWeight: "700" as const,
+    letterSpacing: 0.6,
+    textTransform: "uppercase" as const,
+  },
   /** The one big number on a screen. */
   display: {
-    fontSize: 38,
+    fontSize: 36,
     fontWeight: "700" as const,
-    letterSpacing: -1.2,
+    letterSpacing: -0.9,
     fontVariant: ["tabular-nums"] as "tabular-nums"[],
   },
 };
 
-/** Quiet fill for icon tiles, segmented controls and disabled buttons. */
+/** Quiet fill for icon buttons, badges and disabled controls. */
 export function fillColor(isDark: boolean): string {
-  return isDark ? "rgba(255,255,255,0.08)" : "rgba(60,72,88,0.08)";
+  return isDark ? "rgba(132,146,166,0.2)" : "rgba(132,146,166,0.125)";
 }
 
 export const theme: Theme = {
@@ -124,7 +150,7 @@ export const lightTheme: Theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    background: "#f3f5f8",
+    background: palette.snow,
     text: palette.black,
     border: palette.smoke,
     card: "#fff",

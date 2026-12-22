@@ -8,9 +8,9 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import FileViewerModal from "@/components/FileViewerModal";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
-import ReceiptThumbnail from "@/components/receipts/ReceiptThumbnail";
+import AddReceiptCard from "@/components/receipts/AddReceiptCard";
+import ReceiptCards from "@/components/receipts/ReceiptCards";
 import { Text } from "@/components/Text";
-import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -213,23 +213,18 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
       >
         Receipts
       </SectionTitle>
-      <Card style={{ padding: 16, gap: 16 }}>
+      <View style={{ gap: 16 }}>
         {receipts && receipts.length > 0 && (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-            {receipts.map((receipt) => (
-              <ReceiptThumbnail
-                key={receipt.id}
-                receipt={receipt}
-                onPress={() => {
-                  setSelectedReceipt(receipt);
-                  setIsImageViewerVisible(true);
-                }}
-                onDelete={() => handleDeleteReceipt(receipt)}
-                deleting={deletingReceiptId === receipt.id}
-                deleteDisabled={!isOnline}
-              />
-            ))}
-          </View>
+          <ReceiptCards
+            receipts={receipts}
+            onOpen={(receipt) => {
+              setSelectedReceipt(receipt);
+              setIsImageViewerVisible(true);
+            }}
+            onDelete={handleDeleteReceipt}
+            deletingId={deletingReceiptId}
+            deleteDisabled={!isOnline}
+          />
         )}
 
         {!receipts && isLoading && !missingReceipt && (
@@ -244,35 +239,41 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
           </Text>
         )}
 
-        <View style={{ gap: 4 }}>
-          {/* The view the action sheet points at on iPad. */}
+        {receipts && receipts.length > 0 ? (
           <View ref={addReceiptButtonRef} collapsable={false}>
             <Button
-              variant={needsReceipt ? "green" : "secondary"}
+              variant="secondary"
               onPress={() => handleActionSheet(addReceiptButtonRef)}
               disabled={!actionSheetIsOnline}
             >
-              Add receipt
+              Add another receipt
             </Button>
           </View>
+        ) : (
+          <AddReceiptCard
+            ref={addReceiptButtonRef}
+            hint="Take a photo, choose a file or pick one you've already added."
+            onPress={() => handleActionSheet(addReceiptButtonRef)}
+            disabled={!actionSheetIsOnline}
+          />
+        )}
 
-          {missingReceipt && !lostReceipt && (
-            <Button
-              variant="ghost"
-              color={readableTextColor(palette.muted, isDark)}
-              fontSize={15}
-              fontWeight="500"
-              accessibilityHint="Marks the receipt as lost"
-              onPress={handleMarkLostReceipt}
-              loading={isMarkingLostReceipt}
-              disabled={!isOnline}
-              style={{ marginBottom: -8, minHeight: 44 }}
-            >
-              No receipt?
-            </Button>
-          )}
-        </View>
-      </Card>
+        {missingReceipt && !lostReceipt && (
+          <Button
+            variant="ghost"
+            color={readableTextColor(palette.muted, isDark)}
+            fontSize={15}
+            fontWeight="500"
+            accessibilityHint="Marks the receipt as lost"
+            onPress={handleMarkLostReceipt}
+            loading={isMarkingLostReceipt}
+            disabled={!isOnline}
+            style={{ marginTop: -8, minHeight: 44 }}
+          >
+            No receipt?
+          </Button>
+        )}
+      </View>
 
       <FileViewerModal
         fileUrl={selectedReceipt?.url || null}

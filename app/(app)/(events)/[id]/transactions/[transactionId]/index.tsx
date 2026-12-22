@@ -217,7 +217,7 @@ export default function TransactionPage({
             )
           }
         >
-          <Text style={{ color: themeColors.text }} numberOfLines={1}>
+          <Text style={{ color: themeColors.text }}>
             <Text style={{ color: palette.muted }}>HCB code:</Text>{" "}
             {transaction._debug?.hcb_code || `HCB-${transaction.code}`}
           </Text>

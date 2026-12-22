@@ -30,8 +30,8 @@ import TapToPayBanner from "@/components/organizations/TapToPayBanner";
 import TeamAvatars from "@/components/organizations/TeamAvatars";
 import TransactionWrapper from "@/components/organizations/TransactionWrapper";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
-import { ActionTile, ActionTileRow } from "@/components/ui/ActionTile";
 import { ListRow, ListSection } from "@/components/ui/List";
+import { QuickAction, QuickActions } from "@/components/ui/QuickActions";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import { OrgPolicy } from "@/lib/policies";
 import { preloadData } from "@/lib/preloadData";
@@ -292,21 +292,26 @@ export default function Page() {
           paddingBottom: 40,
         }}
       >
-        <ActionTileRow>
-          <ActionTile
+        <QuickActions>
+          <QuickAction
             icon="payment-transfer"
-            label="Transfer"
+            label="Transfer money"
             onPress={() => navTo("/(events)/[id]/transfers")}
           />
-          <ActionTile
-            icon="photo"
-            label="Deposit check"
+          <QuickAction
+            icon="checkdeposit"
+            label="Deposit a check"
             onPress={() => navTo("/(events)/[id]/check-deposits/new")}
+          />
+          <QuickAction
+            icon="channel"
+            label="Account numbers"
+            onPress={() => navTo("/(events)/[id]/account-numbers")}
           />
           {supportsTapToPay &&
             orgPolicy?.donationPage() &&
             orgPolicy?.show() && (
-              <ActionTile
+              <QuickAction
                 icon="support"
                 label="Collect donation"
                 onPress={() =>
@@ -316,7 +321,7 @@ export default function Page() {
                 }
               />
             )}
-        </ActionTileRow>
+        </QuickActions>
 
         {isLoading || (transactionsError && !transactionsPage) ? (
           <RecentTransactionsSkeleton />
@@ -339,7 +344,6 @@ export default function Page() {
                   organization={organization}
                   orgId={params.id as `org_${string}`}
                   isFirst={index === 0}
-                  showDate
                 />
               ))}
             </View>
@@ -363,12 +367,12 @@ export default function Page() {
             }
           />
           <ListRow
-            icon="payment-docs"
+            icon="checkdeposit"
             title="Check deposits"
             onPress={() => navTo("/(events)/[id]/check-deposits")}
           />
           <ListRow
-            icon="bank-circle"
+            icon="channel"
             title="Account numbers"
             onPress={() => navTo("/(events)/[id]/account-numbers")}
           />

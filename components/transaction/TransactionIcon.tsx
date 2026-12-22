@@ -1,18 +1,16 @@
 import { faPaypal } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import Icon from "@thedev132/hackclub-icons-rn";
-import { PropsWithChildren } from "react";
 import { View } from "react-native";
+import { SvgXml } from "react-native-svg";
 
 import WiseIcon from "@/components/icons/WiseIcon";
-import UserAvatar from "@/components/UserAvatar";
 import {
   TransactionCardCharge,
   TransactionType,
   TransactionWithoutId,
 } from "@/lib/types/Transaction";
-import { useIsDark } from "@/lib/useColorScheme";
-import { fillColor, palette, readableTextColor } from "@/styles/theme";
+import { useMerchantIcon } from "@/lib/useMerchantIcon";
 
 function transactionIconName({
   code,
@@ -58,65 +56,45 @@ function transactionIconName({
   }
 }
 
-export const TRANSACTION_ICON_SIZE = 32;
+export const TRANSACTION_ICON_SIZE = 24;
 
-export function TransactionIconCircle({ children }: PropsWithChildren) {
+/** The merchant's logo if HCB has one, or else what kind of transaction it is. */
+export default function TransactionIcon({
+  transaction,
+  color,
+}: {
+  transaction: TransactionWithoutId;
+  color: string;
+}) {
+  const merchantIcon = useMerchantIcon(
+    transaction.code === TransactionType.StripeCard
+      ? (transaction as TransactionCardCharge).card_charge?.merchant?.network_id
+      : undefined,
+  );
+  const iconName = transactionIconName(transaction);
+
   return (
     <View
       style={{
         width: TRANSACTION_ICON_SIZE,
         height: TRANSACTION_ICON_SIZE,
-        borderRadius: TRANSACTION_ICON_SIZE / 2,
-        backgroundColor: fillColor(useIsDark()),
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      {children}
-    </View>
-  );
-}
-
-export default function TransactionIcon({
-  transaction,
-  hideAvatar,
-  hideIcon,
-}: {
-  transaction: TransactionWithoutId;
-  hideAvatar?: boolean;
-  hideIcon?: boolean;
-}) {
-  const isDark = useIsDark();
-  if (hideIcon) return null;
-
-  const iconName = transactionIconName(transaction);
-  const iconColor =
-    transaction.appearance === "hackathon_grant"
-      ? palette.black
-      : readableTextColor(palette.muted, isDark);
-
-  if (!hideAvatar && transaction.code === TransactionType.StripeCard) {
-    return (
-      <UserAvatar
-        user={(transaction as TransactionCardCharge).card_charge.card.user}
-        size={TRANSACTION_ICON_SIZE}
-      />
-    );
-  }
-
-  return (
-    <TransactionIconCircle>
-      {iconName === "paypal" ? (
-        <FontAwesomeIcon color={iconColor} icon={faPaypal} size={16} />
+      {merchantIcon ? (
+        <SvgXml xml={merchantIcon} width={20} height={20} fill={color} />
+      ) : iconName === "paypal" ? (
+        <FontAwesomeIcon color={color} icon={faPaypal} size={18} />
       ) : iconName === "wise" ? (
-        <WiseIcon color={iconColor} size={18} />
+        <WiseIcon color={color} size={20} />
       ) : (
         <Icon
           glyph={iconName as React.ComponentProps<typeof Icon>["glyph"]}
-          color={iconColor}
-          size={22}
+          color={color}
+          size={TRANSACTION_ICON_SIZE + 2}
         />
       )}
-    </TransactionIconCircle>
+    </View>
   );
 }

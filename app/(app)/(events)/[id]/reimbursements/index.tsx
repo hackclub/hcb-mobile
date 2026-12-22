@@ -10,7 +10,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  TextInput,
   View,
 } from "react-native";
 
@@ -18,10 +17,11 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import ComingSoon from "@/components/ComingSoon";
 import LoadFailed from "@/components/LoadFailed";
+import { SearchField } from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
-import Card from "@/components/ui/Card";
 import EmptyMessage from "@/components/ui/EmptyMessage";
 import { ListRow, ListSection } from "@/components/ui/List";
+import Statset from "@/components/ui/Statset";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import {
@@ -30,18 +30,10 @@ import {
   reportStatusColor,
   reportStatusText,
 } from "@/lib/types/Reimbursement";
-import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useLargeText } from "@/lib/useLargeText";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import {
-  fillColor,
-  palette,
-  radii,
-  readableTextColor,
-  screenPadding,
-  typography,
-} from "@/styles/theme";
+import { palette, screenPadding } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 
 interface PaginatedReports {
@@ -65,7 +57,6 @@ export default function ReimbursementsPage() {
 function _ReimbursementsPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
   const largeText = useLargeText();
   const navigation = useNavigation();
   const hcb = useClient();
@@ -259,67 +250,19 @@ function _ReimbursementsPage() {
     }
     return (
       <>
-        <Card
-          style={{
-            alignItems: "center",
-            gap: 2,
-            paddingHorizontal: 16,
-            paddingVertical: 20,
-          }}
-        >
-          <Text style={{ color: palette.muted, fontSize: 15 }}>
-            {`${reports.length} ${reports.length === 1 ? "report" : "reports"}`}
-          </Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-            style={typography.display}
-          >
-            {renderMoney(totalCents)}
-          </Text>
-          <Text
-            style={{ color: palette.muted, fontSize: 15, textAlign: "center" }}
-          >
-            {renderMoney(reimbursedCents)} reimbursed ·{" "}
-            {renderMoney(pendingCents)} pending
-          </Text>
-        </Card>
+        <Statset
+          stats={[
+            { label: "Total", value: renderMoney(totalCents) },
+            { label: "Reimbursed", value: renderMoney(reimbursedCents) },
+            { label: "Pending", value: renderMoney(pendingCents) },
+          ]}
+        />
 
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            minHeight: 44,
-            backgroundColor: fillColor(isDark),
-            borderRadius: radii.md,
-            borderCurve: "continuous",
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            gap: 8,
-          }}
-        >
-          <Ionicons
-            name="search"
-            size={18}
-            color={readableTextColor(palette.muted, isDark)}
-          />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search reports"
-            placeholderTextColor={readableTextColor(palette.muted, isDark)}
-            accessibilityLabel="Search reports"
-            style={{
-              flex: 1,
-              color: themeColors.text,
-              fontSize: 16,
-              padding: 0,
-            }}
-            returnKeyType="search"
-            clearButtonMode="while-editing"
-          />
-        </View>
+        <SearchField
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search reports"
+        />
 
         {filtered.length === 0 ? (
           <EmptyMessage

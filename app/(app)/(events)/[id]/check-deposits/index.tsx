@@ -1,37 +1,95 @@
-import { Ionicons } from "@expo/vector-icons";
-import { format } from "date-fns";
-import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
+  View,
 } from "react-native";
 
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
+import Card from "@/components/ui/Card";
 import EmptyMessage from "@/components/ui/EmptyMessage";
-import { ListRow, ListSection } from "@/components/ui/List";
+import { ListRow, ListSeparator } from "@/components/ui/List";
+import SectionTitle from "@/components/ui/SectionTitle";
+import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette, screenPadding } from "@/styles/theme";
-import { capitalize, renderMoney, statusColor } from "@/utils/format";
+import {
+  cardBorderColor,
+  fillColor,
+  radii,
+  screenPadding,
+} from "@/styles/theme";
+import {
+  capitalize,
+  renderMoney,
+  renderShortDate,
+  statusColor,
+} from "@/utils/format";
 
 interface CheckDepositSummary {
   id: string;
   status: string;
   amount_cents: number;
   created_at: string;
+  /** Left out when the user can't see the photos. */
+  front_url?: string;
+}
+
+function DepositRow({
+  deposit,
+  onPress,
+}: {
+  deposit: CheckDepositSummary;
+  onPress: () => void;
+}) {
+  const isDark = useIsDark();
+  const photo = {
+    width: 44,
+    height: 44,
+    borderRadius: radii.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: cardBorderColor(isDark),
+    backgroundColor: fillColor(isDark),
+  };
+
+  return (
+    <ListRow
+      leading={
+        <Image
+          source={deposit.front_url}
+          cachePolicy="disk"
+          contentFit="cover"
+          accessible={false}
+          style={photo}
+        />
+      }
+      title={
+        <Badge color={statusColor(deposit.status)}>
+          {capitalize(deposit.status.replace(/_/g, " "))}
+        </Badge>
+      }
+      subtitle={renderShortDate(deposit.created_at)}
+      trailing={
+        <Text style={{ fontVariant: ["tabular-nums"] }}>
+          {renderMoney(deposit.amount_cents)}
+        </Text>
+      }
+      onPress={onPress}
+    />
+  );
 }
 
 export default function CheckDepositsPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors: themeColors } = useTheme();
-  const navigation = useNavigation();
   const headerInset = useHeaderInset();
   const [refreshing, setRefreshing] = useState(false);
   const {
@@ -50,21 +108,6 @@ export default function CheckDepositsPage() {
       }),
     [id],
   );
-
-  useEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <Pressable
-          onPress={goToNewDeposit}
-          style={({ pressed }) => ({ padding: 8, opacity: pressed ? 0.6 : 1 })}
-          accessibilityLabel="Deposit a check"
-          accessibilityRole="button"
-        >
-          <Ionicons name="add" size={26} color={themeColors.text} />
-        </Pressable>
-      ),
-    });
-  }, [navigation, goToNewDeposit, themeColors.text]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -95,43 +138,34 @@ export default function CheckDepositsPage() {
       );
     }
     return (
-      <ListSection>
-        {deposits.map((deposit) => (
-          <ListRow
-            key={deposit.id}
-            title={
-              <Text
-                style={{
-                  color:
-                    deposit.status === "deposited"
-                      ? themeColors.text
-                      : palette.muted,
-                  fontSize: 17,
-                  fontWeight: "600",
-                  fontVariant: ["tabular-nums"],
-                }}
-              >
-                {renderMoney(deposit.amount_cents)}
-              </Text>
-            }
-            subtitle={format(new Date(deposit.created_at), "MMM d, yyyy")}
-            trailing={
-              <Badge
-                color={statusColor(deposit.status)}
-                style={{ alignSelf: "center" }}
-              >
-                {capitalize(deposit.status.replace(/_/g, " "))}
-              </Badge>
-            }
-            onPress={() =>
-              router.push({
-                pathname: "/(events)/[id]/check-deposits/[depositId]",
-                params: { id, depositId: deposit.id },
-              })
-            }
-          />
-        ))}
-      </ListSection>
+      <View style={{ gap: 24 }}>
+        <Button
+          icon="checkdeposit"
+          iconPosition="left"
+          onPress={goToNewDeposit}
+        >
+          Deposit a check
+        </Button>
+        <View>
+          <SectionTitle>Deposit history</SectionTitle>
+          <Card>
+            {deposits.map((deposit, index) => (
+              <Fragment key={deposit.id}>
+                {index > 0 && <ListSeparator inset={0} />}
+                <DepositRow
+                  deposit={deposit}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/(events)/[id]/check-deposits/[depositId]",
+                      params: { id, depositId: deposit.id },
+                    })
+                  }
+                />
+              </Fragment>
+            ))}
+          </Card>
+        </View>
+      </View>
     );
   };
 

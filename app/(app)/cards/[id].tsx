@@ -23,8 +23,7 @@ import CardSkeleton from "@/components/cards/CardSkeleton";
 import CardTransactions from "@/components/cards/CardTransactions";
 import ActivateCardModal from "@/components/cards/modals/ActivateCardModal";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
-import { ActionTile, ActionTileRow } from "@/components/ui/ActionTile";
-import { ListRow, ListSection } from "@/components/ui/List";
+import { ActionItem, ActionList } from "@/components/ui/ActionList";
 import useClient from "@/lib/client";
 import useTransactions from "@/lib/organization/useTransactions";
 import { CardPolicy } from "@/lib/policies";
@@ -341,15 +340,13 @@ export default function CardPage() {
 
         {card &&
           card.status !== "canceled" &&
-          (canToggleDetails || canFreeze) && (
-            <ActionTileRow style={{ marginBottom: 24 }}>
+          (canToggleDetails || canFreeze || canBurn) && (
+            <ActionList style={{ marginBottom: 24 }}>
               {canToggleDetails && (
-                <ActionTile
+                <ActionItem
                   icon={detailsRevealed ? "private" : "view"}
-                  label={detailsRevealed ? "Hide details" : "Show details"}
-                  accessibilityLabel={
-                    detailsRevealed ? "Hide card details" : "Show card details"
-                  }
+                  title={detailsRevealed ? "Hide details" : "Show details"}
+                  subtitle="Card number, expiry date and CVC"
                   loading={detailsLoading || cardDetailsLoading}
                   onPress={() =>
                     toggleCardDetails(
@@ -361,9 +358,14 @@ export default function CardPage() {
                 />
               )}
               {canFreeze && (
-                <ActionTile
+                <ActionItem
                   icon="freeze"
-                  label={card.status === "active" ? "Freeze" : "Defrost"}
+                  title={card.status === "active" ? "Freeze" : "Defrost"}
+                  subtitle={
+                    card.status === "active"
+                      ? "Instantly stop new charges. You can defrost it anytime."
+                      : "Start using this card again"
+                  }
                   loading={isUpdatingStatus}
                   onPress={() =>
                     toggleCardFrozen(
@@ -375,7 +377,24 @@ export default function CardPage() {
                   }
                 />
               )}
-            </ActionTileRow>
+              {canBurn && (
+                <ActionItem
+                  icon="fire"
+                  title="Burn"
+                  subtitle="Permanently cancel this card"
+                  destructive
+                  loading={isBurningCard}
+                  onPress={() =>
+                    handleBurnCard(
+                      card as Card,
+                      setIsBurningCard,
+                      () => mutateCard(),
+                      hcb,
+                    )
+                  }
+                />
+              )}
+            </ActionList>
           )}
 
         {isVirtualCard && (
@@ -395,27 +414,6 @@ export default function CardPage() {
             detailsLoading={detailsLoading || cardDetailsLoading}
             user={user}
           />
-        )}
-
-        {/* Above the transactions: they load as you scroll, so nothing below
-            them stays put. */}
-        {card && card.status !== "canceled" && canBurn && (
-          <ListSection inset="icon" style={{ marginBottom: 28 }}>
-            <ListRow
-              icon="fire"
-              title="Burn card"
-              destructive
-              loading={isBurningCard}
-              onPress={() =>
-                handleBurnCard(
-                  card as Card,
-                  setIsBurningCard,
-                  () => mutateCard(),
-                  hcb,
-                )
-              }
-            />
-          </ListSection>
         )}
 
         {(card || transactions.length > 0) && (

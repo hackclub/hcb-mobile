@@ -13,10 +13,7 @@ import { useSWRConfig } from "swr";
 import useSWRMutation from "swr/mutation";
 
 import Button from "@/components/Button";
-import {
-  FormField,
-  FormSection,
-} from "@/components/organizations/transfer/TransferFormUI";
+import { FormField } from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
 import SectionTitle from "@/components/ui/SectionTitle";
 import useClient from "@/lib/client";
@@ -90,19 +87,22 @@ export default function Page() {
         contentContainerStyle={{ padding: screenPadding, gap: 20 }}
         keyboardShouldPersistTaps="handled"
       >
-        <FormSection>
-          <FormField
-            label="Memo"
-            selectTextOnFocus
-            enablesReturnKeyAutomatically
-            clearButtonMode="while-editing"
-            value={memo}
-            onChangeText={setMemo}
-            placeholder={transaction.memo}
-            returnKeyType="done"
-            onSubmitEditing={handleSave}
-          />
-        </FormSection>
+        <FormField
+          label="Memo"
+          selectTextOnFocus
+          enablesReturnKeyAutomatically
+          clearButtonMode="while-editing"
+          value={memo}
+          onChangeText={setMemo}
+          placeholder={transaction.memo}
+          returnKeyType="done"
+          onSubmitEditing={handleSave}
+        />
+
+        {/* Above the suggestions, where the keyboard never covers it. */}
+        <Button loading={isMutating} onPress={handleSave}>
+          Save
+        </Button>
 
         {isLoading || isValidating ? (
           <View
@@ -121,7 +121,7 @@ export default function Page() {
           Array.isArray(memoSuggestions) &&
           memoSuggestions.length > 0 && (
             <View>
-              <SectionTitle>Suggestions</SectionTitle>
+              <SectionTitle small>Suggestions</SectionTitle>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {[...new Set(memoSuggestions)].map((suggestion) => (
                   <Pressable
@@ -158,10 +158,6 @@ export default function Page() {
             </View>
           )
         )}
-
-        <Button loading={isMutating} onPress={handleSave}>
-          Save
-        </Button>
       </ScrollView>
     </KeyboardAvoidingView>
   );

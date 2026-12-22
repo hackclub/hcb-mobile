@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "expo-router/react-navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Keyboard, Modal, ScrollView, View } from "react-native";
+import { Keyboard, Modal, ScrollView, View, StyleSheet } from "react-native";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
@@ -81,7 +81,6 @@ function ReviewRows({ rows }: { rows: { label: string; value?: string }[] }) {
       style={{
         backgroundColor: themeColors.background,
         borderRadius: radii.md,
-        borderCurve: "continuous",
       }}
     >
       {filled.map(({ label, value }, index) => (
@@ -157,8 +156,7 @@ export default function TransferReview({
             style={{
               backgroundColor: themeColors.card,
               borderRadius: radii.xl,
-              borderCurve: "continuous",
-              borderWidth: 1,
+              borderWidth: StyleSheet.hairlineWidth,
               borderColor: cardBorderColor(isDark),
               padding: 20,
               gap: 20,
@@ -169,7 +167,7 @@ export default function TransferReview({
           >
             <Text
               accessibilityRole="header"
-              style={[typography.headline, { textAlign: "center" }]}
+              style={[typography.heading, { textAlign: "center" }]}
             >
               {shown.title}
             </Text>

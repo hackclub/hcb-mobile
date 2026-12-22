@@ -10,6 +10,8 @@ import Tag from "@/lib/types/Tag";
 import { useIsDark } from "@/lib/useColorScheme";
 import {
   cardBorderColor,
+  fillColor,
+  inputBorderColor,
   palette,
   placeholderColor,
   radii,
@@ -109,11 +111,9 @@ export default function TransactionFilterBar({
             gap: 8,
             minHeight: 44,
             paddingHorizontal: 12,
-            backgroundColor: themeColors.card,
             borderRadius: radii.md,
-            borderCurve: "continuous",
             borderWidth: 1,
-            borderColor,
+            borderColor: inputBorderColor(isDark),
           }}
         >
           <Ionicons name="search-outline" size={17} color={mutedColor} />
@@ -161,12 +161,9 @@ export default function TransactionFilterBar({
             minWidth: 44,
             minHeight: 44,
             paddingHorizontal: 12,
-            borderRadius: radii.md,
-            borderCurve: "continuous",
-            borderWidth: 1,
-            borderColor: sheetFilterCount > 0 ? palette.blue : borderColor,
+            borderRadius: radii.xl,
             backgroundColor:
-              sheetFilterCount > 0 ? `${palette.blue}26` : themeColors.card,
+              sheetFilterCount > 0 ? `${palette.blue}38` : fillColor(isDark),
             opacity: pressed ? 0.7 : 1,
           })}
         >

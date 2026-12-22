@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 
 import { Text } from "@/components/Text";
 import Card from "@/components/ui/Card";
@@ -18,8 +18,9 @@ export default function SectionCard({
   children,
 }: SectionCardProps) {
   return (
-    <View>
+    <Card>
       <SectionTitle
+        style={{ paddingHorizontal: 16, paddingTop: 14 }}
         trailing={
           onSeeAll && (
             <Pressable
@@ -30,16 +31,14 @@ export default function SectionCard({
               style={({ pressed }) => ({
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 2,
+                gap: 4,
                 opacity: pressed ? 0.5 : 1,
               })}
             >
-              <Text style={{ color: palette.muted, fontSize: 15 }}>
-                See all
-              </Text>
+              <Text style={{ color: palette.muted }}>See all</Text>
               <Ionicons
                 name="chevron-forward"
-                size={16}
+                size={18}
                 color={palette.muted}
               />
             </Pressable>
@@ -48,7 +47,7 @@ export default function SectionCard({
       >
         {title}
       </SectionTitle>
-      <Card>{children}</Card>
-    </View>
+      {children}
+    </Card>
   );
 }

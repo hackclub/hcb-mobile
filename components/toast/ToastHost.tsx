@@ -198,7 +198,6 @@ function ToastCard({
           gap: 11,
           backgroundColor: surface,
           borderRadius: radii.xl,
-          borderCurve: "continuous",
           borderWidth: 1,
           borderColor,
           // Semantic colour as a left stripe, so type survives at a glance even

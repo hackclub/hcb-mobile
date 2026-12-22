@@ -1,6 +1,6 @@
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef } from "react";
-import { View, ScrollView, Animated } from "react-native";
+import { View, ScrollView, Animated, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useIsDark } from "@/lib/useColorScheme";
@@ -62,7 +62,7 @@ export const HomeLoadingSkeleton = () => {
             marginBottom: 12,
             flexDirection: "row",
             alignItems: "center",
-            borderWidth: 1,
+            borderWidth: StyleSheet.hairlineWidth,
             borderColor: cardBorderColor(isDark),
           }}
         >
@@ -70,7 +70,7 @@ export const HomeLoadingSkeleton = () => {
             style={{
               width: 44,
               height: 44,
-              borderRadius: 10,
+              borderRadius: radii.lg,
               backgroundColor: skeletonBg,
               marginRight: 14,
               opacity: shimmerOpacity,
@@ -81,7 +81,7 @@ export const HomeLoadingSkeleton = () => {
               style={{
                 height: 18,
                 backgroundColor: skeletonItemBg,
-                borderRadius: 6,
+                borderRadius: radii.sm,
                 width: "65%",
                 opacity: shimmerOpacity,
               }}
@@ -90,7 +90,7 @@ export const HomeLoadingSkeleton = () => {
               style={{
                 height: 14,
                 backgroundColor: skeletonBg,
-                borderRadius: 6,
+                borderRadius: radii.sm,
                 width: "35%",
                 opacity: shimmerOpacity,
               }}

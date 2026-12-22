@@ -40,25 +40,21 @@ export const LoadingSkeleton = ({ sections = 4 }: { sections?: number }) => {
     <Animated.View style={{ opacity }}>
       {Array.from({ length: sections }, (_, section) => (
         <View key={section} style={{ marginBottom: 24 }}>
-          <View
-            style={[bar, { width: "30%", marginLeft: 4, marginBottom: 12 }]}
-          />
+          <View style={[bar, { width: "30%", marginBottom: 12 }]} />
           <Card>
             {[0, 1].map((row) => (
               <View key={row}>
-                {row > 0 && <ListSeparator inset={60} />}
+                {row > 0 && <ListSeparator inset={0} />}
                 <View
                   style={{
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 12,
-                    minHeight: 60,
-                    paddingHorizontal: 16,
+                    minHeight: 56,
+                    paddingHorizontal: 12,
                   }}
                 >
-                  <View
-                    style={[bar, { width: 32, height: 32, borderRadius: 16 }]}
-                  />
+                  <View style={[bar, { width: 24, height: 24 }]} />
                   <View style={{ flex: 1 }}>
                     <View style={[bar, { width: row === 0 ? "70%" : "50%" }]} />
                   </View>

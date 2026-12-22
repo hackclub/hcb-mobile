@@ -11,7 +11,6 @@ import {
   FooterNote,
   FormField,
   FormSection,
-  NoticeCallout,
   ReadOnlyField,
   SelectField,
   TransferSubmitButton,
@@ -22,6 +21,7 @@ import TransferReview, {
 } from "./TransferReview";
 
 import { Text } from "@/components/Text";
+import Callout from "@/components/ui/Callout";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
@@ -399,15 +399,15 @@ export default function WireTransferScreen({
         </FormSection>
 
         {isUS ? (
-          <NoticeCallout
+          <Callout
             title="Use ACH for domestic US transfers"
             color={palette.red}
-            icon="close-circle"
+            icon="alert-circle-outline"
           >
             Domestic wires are not supported for transfers within the United
             States. Send an ACH transfer instead — it&apos;s the standard way to
             send money between banks in the US.
-          </NoticeCallout>
+          </Callout>
         ) : null}
 
         <FormSection title="Bank details">
@@ -554,7 +554,7 @@ export default function WireTransferScreen({
           />
         </FormSection>
 
-        <NoticeCallout
+        <Callout
           title="Heads up!"
           footer="This requirement is waived for organizations that have raised over $50,000 in the past year and events on plans with exemptions—including Hack Club HQ! (admins can bypass this)"
         >
@@ -565,7 +565,7 @@ export default function WireTransferScreen({
             each wire sent must be at least $500
           </Text>{" "}
           (after conversion to USD).
-        </NoticeCallout>
+        </Callout>
 
         <TransferSubmitButton
           loading={submitting}

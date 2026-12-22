@@ -5,6 +5,7 @@ import { SelectField } from "./TransferFormUI";
 
 import { Text } from "@/components/Text";
 import Organization from "@/lib/types/Organization";
+import { radii } from "@/styles/theme";
 import { orgColor } from "@/utils/org";
 
 function initials(name: string): string {
@@ -22,14 +23,13 @@ export function OrgAvatar({
   org,
   size = 40,
 }: {
-  org: Pick<Organization, "id" | "name" | "icon">;
+  org: Pick<Organization, "name" | "icon"> & { id: string };
   size?: number;
 }) {
   const shape = {
     width: size,
     height: size,
-    borderRadius: Math.round(size * 0.24),
-    borderCurve: "continuous",
+    borderRadius: size < 32 ? radii.sm : radii.lg,
   } as const;
 
   if (org.icon) {

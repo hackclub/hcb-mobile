@@ -1,11 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useTheme } from "expo-router/react-navigation";
 import { Pressable, View } from "react-native";
 
+import { Field } from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
-import { fillColor, palette, radii, readableTextColor } from "@/styles/theme";
+import { palette, radii, readableTextColor } from "@/styles/theme";
 
 /** A place for one photo: what to add while it is empty, then the photo. */
 export default function PhotoSlot({
@@ -20,77 +20,61 @@ export default function PhotoSlot({
   uri?: string;
   onPress: () => void;
 }) {
-  const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
-  const mutedColor = readableTextColor(palette.muted, isDark);
+  const color = isDark
+    ? palette.smoke
+    : readableTextColor(palette.muted, false);
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={uri ? `${label}, added` : `Add ${label}`}
-      accessibilityHint={uri ? "Changes the photo" : hint}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 132,
-        borderRadius: radii.lg,
-        borderCurve: "continuous",
-        borderWidth: uri ? 0 : 1.5,
-        borderStyle: "dashed",
-        borderColor: `${palette.muted}80`,
-        backgroundColor: fillColor(isDark),
-        overflow: "hidden",
-        justifyContent: "center",
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      {uri ? (
-        <>
-          <Image
-            source={{ uri }}
-            style={{ width: "100%", height: 160 }}
-            contentFit="cover"
-          />
+    <Field label={label} description={hint}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={uri ? `${label}, added` : `Add ${label}`}
+        accessibilityHint={uri ? "Changes the photo" : hint}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          minHeight: 120,
+          borderRadius: radii.lg,
+          backgroundColor: isDark ? palette.slate : palette.smoke,
+          overflow: "hidden",
+          justifyContent: "center",
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        {uri ? (
+          <>
+            <Image
+              source={{ uri }}
+              style={{ width: "100%", height: 160 }}
+              contentFit="cover"
+            />
+            <View style={{ position: "absolute", bottom: 10, right: 10 }}>
+              <PhotoTag>Change</PhotoTag>
+            </View>
+          </>
+        ) : (
           <View
             style={{
-              position: "absolute",
-              bottom: 10,
-              left: 10,
-              right: 10,
-              flexDirection: "row",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              gap: 8,
+              flex: 1,
+              margin: 10,
+              padding: 8,
+              gap: 4,
+              alignItems: "center",
+              justifyContent: "center",
+              borderWidth: 2,
+              borderStyle: "dashed",
+              borderColor: palette.muted,
+              borderRadius: radii.sm,
             }}
           >
-            <PhotoTag>{label}</PhotoTag>
-            <PhotoTag>Change</PhotoTag>
-          </View>
-        </>
-      ) : (
-        <View style={{ alignItems: "center", padding: 16, gap: 4 }}>
-          <Ionicons
-            name="camera-outline"
-            size={28}
-            color={mutedColor}
-            style={{ marginBottom: 2 }}
-          />
-          <Text style={{ color: themeColors.text, fontWeight: "600" }}>
-            {label}
-          </Text>
-          {hint && (
-            <Text
-              style={{
-                color: palette.muted,
-                fontSize: 13,
-                textAlign: "center",
-              }}
-            >
-              {hint}
+            <Ionicons name="camera" size={24} color={color} />
+            <Text style={{ color, fontWeight: "500", textAlign: "center" }}>
+              Tap to add a photo
             </Text>
-          )}
-        </View>
-      )}
-    </Pressable>
+          </View>
+        )}
+      </Pressable>
+    </Field>
   );
 }
 

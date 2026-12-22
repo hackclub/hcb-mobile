@@ -46,7 +46,6 @@ export default function TapToPayBanner({
               width: 44,
               height: 44,
               borderRadius: radii.md,
-              borderCurve: "continuous",
               backgroundColor: `${palette.red}1f`,
               alignItems: "center",
               justifyContent: "center",

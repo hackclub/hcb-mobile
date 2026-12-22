@@ -1,38 +1,33 @@
+import Icon from "@thedev132/hackclub-icons-rn";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "expo-router/react-navigation";
 import { memo } from "react";
 import { StyleSheet, View, ViewProps } from "react-native";
-import { SvgXml } from "react-native-svg";
 import { match } from "ts-pattern";
 
 import Badge from "@/components/Badge";
 import { Text } from "@/components/Text";
-import TransactionIcon, {
-  TRANSACTION_ICON_SIZE,
-  TransactionIconCircle,
-} from "@/components/transaction/TransactionIcon";
-import {
-  TransactionCardCharge,
-  TransactionType,
-  TransactionWithoutId,
-} from "@/lib/types/Transaction";
+import TransactionIcon from "@/components/transaction/TransactionIcon";
+import UserAvatar from "@/components/UserAvatar";
+import TransactionType, { TransactionWithoutId } from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
-import { useMerchantIcon } from "@/lib/useMerchantIcon";
-import { palette, readableTextColor } from "@/styles/theme";
+import {
+  palette,
+  readableTextColor,
+  rowBorderColor,
+  rowTints,
+} from "@/styles/theme";
 import { renderMoney, renderShortDate } from "@/utils/format";
-
-const ROW_PADDING = 16;
-const ICON_GAP = 12;
 
 const styles = StyleSheet.create({
   row: {
     minHeight: 56,
-    paddingVertical: 11,
-    paddingHorizontal: ROW_PADDING,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
-    gap: ICON_GAP,
+    gap: 12,
     overflow: "hidden",
   },
   // Drawn at the top of a row, not the bottom: rows overlap by a pixel, so the
@@ -41,15 +36,26 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     right: 0,
-    left: ROW_PADDING + TRANSACTION_ICON_SIZE + ICON_GAP,
+    left: 0,
     height: StyleSheet.hairlineWidth,
   },
   meta: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    columnGap: 8,
+    columnGap: 7,
     rowGap: 4,
+  },
+  receiptBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingLeft: 4,
+    paddingRight: 8,
+    paddingVertical: 1,
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: palette.warning,
   },
   // With large system text, the amount moves to its own line instead of
   // squeezing the name.
@@ -65,83 +71,73 @@ const styles = StyleSheet.create({
   },
 });
 
+/** Whoever spent or sent the money, if a person did. */
+function transactionAuthor(withoutId: TransactionWithoutId) {
+  const transaction = withoutId as TransactionType;
+  if ("card_charge" in transaction) return transaction.card_charge?.card?.user;
+  if ("transfer" in transaction) return transaction.transfer?.sender;
+  if ("ach_transfer" in transaction) return transaction.ach_transfer?.sender;
+  if ("check" in transaction) return transaction.check?.sender;
+  if ("wise_transfer" in transaction) return transaction.wise_transfer?.sender;
+  return undefined;
+}
+
+/**
+ * One row of a transaction list, colored like the ones on hcb.hackclub.com:
+ * green when money came in, red when it went out.
+ */
 function Transaction({
   transaction,
   top = false,
-  hideAvatar,
-  hideIcon,
-  hidePendingLabel,
-  hideMissingReceipt,
-  showMerchantIcon,
-  showDate,
+  hideAuthor,
   style,
 }: ViewProps & {
   transaction: TransactionWithoutId;
   orgId: string;
-  /** The first row of its card, which has no separator above it. */
+  /** The first row of its card, which has no line above it. */
   top?: boolean;
-  hideAvatar?: boolean;
-  hideIcon?: boolean;
-  hidePendingLabel?: boolean;
-  hideMissingReceipt?: boolean;
-  showMerchantIcon?: boolean;
-  /** For lists that aren't already grouped by date. */
-  showDate?: boolean;
+  /** For lists where every row has the same author. */
+  hideAuthor?: boolean;
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const largeText = useLargeText();
-
-  const networkId =
-    transaction.code === TransactionType.StripeCard
-      ? (transaction as TransactionCardCharge).card_charge?.merchant?.network_id
-      : undefined;
-  const autoMerchantIcon = useMerchantIcon(networkId);
-  const merchantIcon = showMerchantIcon ? autoMerchantIcon : null;
+  const mode = isDark ? "dark" : "light";
 
   const isHackathonGrant = transaction.appearance === "hackathon_grant";
-  // The money hasn't moved, or moved back.
-  const notCounted =
-    transaction.pending || transaction.declined || transaction.reversed;
+  const author = hideAuthor ? undefined : transactionAuthor(transaction);
 
+  const backgroundColor =
+    transaction.amount_cents > 0
+      ? rowTints.positive[mode]
+      : transaction.amount_cents < 0
+        ? rowTints.negative[mode]
+        : themeColors.card;
+  const mutedColor = isHackathonGrant
+    ? palette.black
+    : readableTextColor(palette.muted, isDark);
   const textColor = isHackathonGrant
     ? palette.black
-    : notCounted
-      ? palette.muted
+    : transaction.pending
+      ? mutedColor
       : themeColors.text;
-  const amountColor =
-    !isHackathonGrant && !notCounted && transaction.amount_cents > 0
-      ? palette.green
-      : textColor;
 
   // The badges' faint tints can't be read on gold.
-  const onGold = isHackathonGrant && { backgroundColor: themeColors.card };
+  const onGold = isHackathonGrant
+    ? { backgroundColor: themeColors.card }
+    : undefined;
 
-  const status = hidePendingLabel ? null : transaction.reversed ? (
-    <Badge color={palette.blue} style={onGold || undefined}>
+  const status = transaction.reversed ? (
+    <Badge color={palette.blue} style={onGold}>
       Reversed
     </Badge>
   ) : transaction.declined ? (
-    <Badge color={palette.red} style={onGold || undefined}>
+    <Badge color={palette.red} style={onGold}>
       Declined
     </Badge>
   ) : transaction.pending ? (
-    <Badge
-      style={{
-        backgroundColor: "transparent",
-        borderWidth: 1,
-        borderStyle: "dashed",
-        borderColor: palette.muted,
-        paddingVertical: 2,
-        ...onGold,
-      }}
-    >
-      Pending
-    </Badge>
+    <Badge style={onGold}>Pending</Badge>
   ) : null;
-  const missingReceipt = transaction.missing_receipt && !hideMissingReceipt;
-  const date =
-    showDate && transaction.date ? renderShortDate(transaction.date) : null;
 
   return (
     <View
@@ -150,7 +146,7 @@ function Transaction({
         largeText && styles.largeTextRow,
         // Opaque, so rows can overlap slightly without the seam Android leaves
         // between them showing through.
-        { backgroundColor: themeColors.card },
+        { backgroundColor },
         style,
       ]}
     >
@@ -164,26 +160,14 @@ function Transaction({
       )}
       {!top && (
         <View
-          style={[styles.separator, { backgroundColor: themeColors.border }]}
+          style={[
+            styles.separator,
+            { backgroundColor: rowBorderColor(isDark) },
+          ]}
         />
       )}
-      {merchantIcon ? (
-        <TransactionIconCircle>
-          <SvgXml
-            xml={merchantIcon}
-            width={18}
-            height={18}
-            fill={readableTextColor(palette.muted, isDark)}
-          />
-        </TransactionIconCircle>
-      ) : (
-        <TransactionIcon
-          transaction={transaction}
-          hideAvatar={hideAvatar}
-          hideIcon={hideIcon}
-        />
-      )}
-      <View style={[{ flex: 1, gap: 3 }, largeText && styles.largeTextMain]}>
+      <TransactionIcon transaction={transaction} color={mutedColor} />
+      <View style={[{ flex: 1, gap: 2 }, largeText && styles.largeTextMain]}>
         <Text numberOfLines={largeText ? 3 : 1} style={{ color: textColor }}>
           {match(transaction)
             .with(
@@ -193,39 +177,37 @@ function Transaction({
             .otherwise((tx) => tx.memo)
             .replaceAll(/\s{2,}/g, " ")}
         </Text>
-        {(status || missingReceipt || date) && (
-          <View style={styles.meta}>
-            {date && (
+        <View style={styles.meta}>
+          {author && <UserAvatar user={author} size={16} />}
+          {transaction.date && (
+            <Text style={{ color: mutedColor, fontSize: 14 }}>
+              {renderShortDate(transaction.date)}
+            </Text>
+          )}
+          {status}
+          {transaction.missing_receipt && (
+            <View
+              accessible
+              accessibilityLabel="Missing receipt"
+              style={[styles.receiptBadge, onGold]}
+            >
+              <Icon glyph="payment-docs" size={18} color={palette.warning} />
               <Text
                 style={{
-                  color: isHackathonGrant ? palette.black : palette.muted,
-                  fontSize: 13,
+                  color: palette.warning,
+                  fontSize: 12,
+                  fontWeight: "500",
                 }}
               >
-                {date}
+                0
               </Text>
-            )}
-            {status}
-            {missingReceipt && (
-              <Badge
-                color={palette.warning}
-                accessibilityLabel="Missing receipt"
-                style={onGold || undefined}
-              >
-                Missing receipt
-              </Badge>
-            )}
-          </View>
-        )}
+            </View>
+          )}
+        </View>
       </View>
       <Text
         style={[
-          {
-            color: amountColor,
-            fontVariant: ["tabular-nums"],
-            fontWeight: "500",
-          },
-          transaction.declined && { textDecorationLine: "line-through" },
+          { color: textColor, fontVariant: ["tabular-nums"] },
           largeText && styles.largeTextAmount,
         ]}
       >

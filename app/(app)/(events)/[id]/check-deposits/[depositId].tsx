@@ -15,13 +15,13 @@ import ImageView from "react-native-image-viewing";
 import Badge from "@/components/Badge";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import LoadFailed from "@/components/LoadFailed";
-import { NoticeCallout } from "@/components/organizations/transfer/TransferFormUI";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
 import { Text } from "@/components/Text";
 import TransactionDetails from "@/components/transaction/TransactionDetails";
 import TransactionTitle, {
   Muted,
 } from "@/components/transaction/TransactionTitle";
+import Callout from "@/components/ui/Callout";
 import Card from "@/components/ui/Card";
 import UserMention from "@/components/UserMention";
 import Organization from "@/lib/types/Organization";
@@ -182,14 +182,14 @@ export default function CheckDepositDetailPage() {
       </TransactionTitle>
       {deposit.rejection && (
         <View style={{ marginBottom: 24 }}>
-          <NoticeCallout
+          <Callout
             title="This check was rejected"
             color={palette.red}
             icon="alert-circle-outline"
             footer={deposit.rejection.description}
           >
             {capitalize(deposit.rejection.reason.replace(/_/g, " "))}
-          </NoticeCallout>
+          </Callout>
         </View>
       )}
       {(deposit.front_url || deposit.back_url) && (

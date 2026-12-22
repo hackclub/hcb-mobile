@@ -1,27 +1,25 @@
 import { FlashList } from "@shopify/flash-list";
 import { ObserveInteractiveMarker } from "expo-observe";
 import { router } from "expo-router";
-import { useFocusEffect, useTheme } from "expo-router/react-navigation";
-import { Fragment, useCallback, useMemo, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router/react-navigation";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { RefreshControl, View } from "react-native";
 
-import Button from "@/components/Button";
+import Badge from "@/components/Badge";
 import CardLockBanner from "@/components/cards/CardLockBanner";
 import FileViewerModal from "@/components/FileViewerModal";
 import LoadFailed from "@/components/LoadFailed";
 import { LoadingSkeleton } from "@/components/organizations/LoadingSkeleton";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
+import AddReceiptCard from "@/components/receipts/AddReceiptCard";
 import MissingReceiptTransaction, {
   MissingReceiptCharge,
 } from "@/components/receipts/MissingReceiptTransaction";
-import ReceiptThumbnail, {
-  RECEIPT_THUMBNAIL,
-} from "@/components/receipts/ReceiptThumbnail";
+import ReceiptCards from "@/components/receipts/ReceiptCards";
 import { Text } from "@/components/Text";
 import Card from "@/components/ui/Card";
 import EmptyMessage from "@/components/ui/EmptyMessage";
 import { ListSeparator } from "@/components/ui/List";
-import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { sortByReceiptDeadline } from "@/lib/receiptDeadlines";
@@ -34,9 +32,8 @@ import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import {
-  fillColor,
   palette,
-  radii,
+  readableTextColor,
   screenPadding,
   typography,
 } from "@/styles/theme";
@@ -48,10 +45,9 @@ interface OrganizationCharges {
 
 type ListItem =
   | ({ type: "organization" } & OrganizationCharges)
-  | { type: "loading" | "load-failed" | "all-done" | "bin" };
+  | { type: "loading" | "load-failed" | "all-done" };
 
 export default function Page() {
-  const { colors: themeColors } = useTheme();
   const { data, mutate, isLoading } = useOfflineSWR<{
     data: MissingReceiptCharge[];
   }>(MISSING_RECEIPTS_KEY);
@@ -188,84 +184,69 @@ export default function Page() {
 
   const missingCount = data?.data?.length ?? 0;
 
-  const listData: ListItem[] = [
-    ...(isLoading
-      ? [{ type: "loading" as const }]
-      : !data?.data
-        ? [{ type: "load-failed" as const }]
-        : missingCount === 0
-          ? [{ type: "all-done" as const }]
-          : groupedTransactions.map((group) => ({
-              type: "organization" as const,
-              ...group,
-            }))),
-    { type: "bin" },
-  ];
+  const listData: ListItem[] = isLoading
+    ? [{ type: "loading" }]
+    : !data?.data
+      ? [{ type: "load-failed" }]
+      : missingCount === 0
+        ? [{ type: "all-done" }]
+        : groupedTransactions.map((group) => ({
+            type: "organization",
+            ...group,
+          }));
 
-  const renderBin = () => (
-    <View style={{ marginTop: 4 }}>
-      <SectionTitle>Receipt Bin</SectionTitle>
-      <Card style={{ padding: 16, gap: 16 }}>
-        <Text style={{ color: palette.muted, fontSize: 14, lineHeight: 20 }}>
-          Got a receipt but not sure where it goes? Keep it here and add it to a
-          charge later.
+  const header = (
+    <View style={{ gap: 24, marginBottom: 12 }}>
+      <CardLockBanner linkToReceipts={false} />
+
+      <AddReceiptCard
+        ref={uploadButtonRef}
+        hint={
+          "Take a photo or choose a file.\nYou can match it to a charge later."
+        }
+        onPress={() => handleActionSheet(uploadButtonRef)}
+        disabled={!isOnline}
+      />
+
+      {!receipts && !receiptsLoading ? (
+        <Text style={{ color: palette.muted, fontSize: 14 }}>
+          {isOnline
+            ? "Couldn't load the receipts you've added. Pull down to try again."
+            : "Connect to the internet to see the receipts you've added."}
         </Text>
+      ) : (
+        sortedReceipts.length > 0 && (
+          <ReceiptCards
+            receipts={sortedReceipts}
+            addedByYou
+            onOpen={(receipt) => {
+              setSelectedReceipt(receipt);
+              setIsImageViewerVisible(true);
+            }}
+            onDelete={(receipt) => handleDeleteReceipt(receipt.id)}
+            deletingId={deletingReceiptId}
+          />
+        )
+      )}
 
-        {receiptsLoading ? (
-          <View style={{ flexDirection: "row", gap: 12, overflow: "hidden" }}>
-            {[1, 2, 3].map((key) => (
-              <View
-                key={key}
-                style={{
-                  ...RECEIPT_THUMBNAIL,
-                  borderRadius: radii.md,
-                  backgroundColor: fillColor(isDark),
-                }}
-              />
-            ))}
-          </View>
-        ) : !receipts ? (
-          <Text style={{ color: palette.muted, fontSize: 14 }}>
-            {isOnline
-              ? "Couldn't load your Receipt Bin. Pull down to try again."
-              : "Connect to the internet to see the receipts in your bin."}
-          </Text>
-        ) : (
-          sortedReceipts.length > 0 && (
-            <FlashList
-              horizontal
-              data={sortedReceipts}
-              renderItem={({ item: receipt }) => (
-                <ReceiptThumbnail
-                  receipt={receipt}
-                  onPress={() => {
-                    setSelectedReceipt(receipt);
-                    setIsImageViewerVisible(true);
-                  }}
-                  onDelete={() => handleDeleteReceipt(receipt.id)}
-                  deleting={deletingReceiptId === receipt.id}
-                />
-              )}
-              extraData={deletingReceiptId}
-              keyExtractor={(receipt) => receipt.id}
-              showsHorizontalScrollIndicator={false}
-              ItemSeparatorComponent={() => <View style={{ width: 12 }} />}
-              style={{ marginHorizontal: -16 }}
-              contentContainerStyle={{ paddingHorizontal: 16 }}
-            />
-          )
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          columnGap: 12,
+          rowGap: 4,
+        }}
+      >
+        <Text accessibilityRole="header" style={typography.title}>
+          Transactions
+        </Text>
+        {missingCount > 0 && (
+          <Badge color={palette.orange} style={{ alignSelf: "center" }}>
+            {`${missingCount} missing ${missingCount === 1 ? "receipt" : "receipts"}`}
+          </Badge>
         )}
-
-        {/* The view the action sheet points at on iPad. */}
-        <View ref={uploadButtonRef} collapsable={false}>
-          <Button
-            variant="secondary"
-            onPress={() => handleActionSheet(uploadButtonRef)}
-          >
-            Upload to Receipt Bin
-          </Button>
-        </View>
-      </Card>
+      </View>
     </View>
   );
 
@@ -276,21 +257,31 @@ export default function Page() {
 
       case "organization":
         return (
-          <View style={{ marginBottom: 24 }}>
-            <SectionTitle>{item.organization.name}</SectionTitle>
-            <Card>
-              {item.transactions.map((transaction, index) => (
-                <Fragment key={transaction.id}>
-                  {index > 0 && <ListSeparator />}
-                  <MissingReceiptTransaction
-                    transaction={transaction}
-                    onComplete={mutate}
-                    onPress={handleTransactionPress}
-                  />
-                </Fragment>
-              ))}
-            </Card>
-          </View>
+          <Card style={{ marginBottom: 16 }}>
+            <Text
+              accessibilityRole="header"
+              style={[
+                typography.heading,
+                {
+                  color: readableTextColor(palette.muted, isDark),
+                  paddingHorizontal: 12,
+                  paddingVertical: 12,
+                },
+              ]}
+            >
+              {item.organization.name}
+            </Text>
+            <ListSeparator inset={0} />
+            {item.transactions.map((transaction, index) => (
+              <MissingReceiptTransaction
+                key={transaction.id}
+                transaction={transaction}
+                isFirst={index === 0}
+                onComplete={mutate}
+                onPress={handleTransactionPress}
+              />
+            ))}
+          </Card>
         );
 
       case "all-done":
@@ -298,16 +289,13 @@ export default function Page() {
           <EmptyMessage
             ionicon="checkmark"
             title="No missing receipts!"
-            message="You're all caught up. Card charges that need a receipt show up here."
+            message="Card charges that need a receipt show up here."
             style={{ paddingTop: 20 }}
           />
         );
 
       case "load-failed":
         return <LoadFailed what="your receipts" onRetry={() => onRefresh()} />;
-
-      case "bin":
-        return renderBin();
     }
   };
 
@@ -328,36 +316,8 @@ export default function Page() {
           item.type === "organization" ? item.organization.id : item.type
         }
         getItemType={(item) => item.type}
-        extraData={[
-          receipts,
-          receiptsLoading,
-          deletingReceiptId,
-          isOnline,
-          isDark,
-        ]}
-        ListHeaderComponent={
-          <>
-            <CardLockBanner
-              linkToReceipts={false}
-              style={{ marginBottom: 24 }}
-            />
-            {missingCount > 0 && (
-              <Text
-                accessibilityRole="header"
-                style={{
-                  ...typography.headline,
-                  color: themeColors.text,
-                  paddingHorizontal: 4,
-                  marginBottom: 16,
-                }}
-              >
-                {missingCount === 1
-                  ? "1 charge needs a receipt"
-                  : `${missingCount} charges need a receipt`}
-              </Text>
-            )}
-          </>
-        }
+        extraData={isDark}
+        ListHeaderComponent={header}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           padding: screenPadding,

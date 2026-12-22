@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import * as WebBrowser from "expo-web-browser";
@@ -8,10 +7,12 @@ import {
   Alert,
   TouchableHighlight,
   View,
+  StyleSheet,
 } from "react-native";
 import { useSWRConfig } from "swr";
 
 import GrantTermsModal from "@/components/grants/GrantTermsModal";
+import { OrgAvatar } from "@/components/organizations/transfer/OrgSelectField";
 import { Text } from "@/components/Text";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -20,7 +21,6 @@ import { useIsDark } from "@/lib/useColorScheme";
 import { cardBorderColor, palette, radii } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 import * as Haptics from "@/utils/haptics";
-import { orgColor } from "@/utils/org";
 import { shareUrl } from "@/utils/shareUrl";
 import { maybeRequestReview } from "@/utils/storeReview";
 
@@ -114,8 +114,7 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
             backgroundColor: themeColors.card,
             borderRadius: radii.lg,
             overflow: "hidden",
-            borderCurve: "continuous",
-            borderWidth: 1,
+            borderWidth: StyleSheet.hairlineWidth,
             borderColor: cardBorderColor(isDark),
           },
           style,
@@ -137,29 +136,7 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
             gap: 12,
           }}
         >
-          {grant.organization.icon ? (
-            <Image
-              source={{ uri: grant.organization.icon }}
-              cachePolicy="memory-disk"
-              contentFit="cover"
-              style={{ width: 44, height: 44, borderRadius: 11 }}
-            />
-          ) : (
-            <View
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 11,
-                backgroundColor: orgColor(grant.organization.id),
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text style={{ color: "white", fontSize: 18, fontWeight: "600" }}>
-                {grant.organization.name.charAt(0).toUpperCase()}
-              </Text>
-            </View>
-          )}
+          <OrgAvatar org={grant.organization} size={44} />
           <View style={{ flex: 1 }}>
             <Text
               numberOfLines={2}

@@ -84,10 +84,8 @@ export default function CardTransactions({
           >
             <TransactionComponent
               transaction={transaction}
-              showMerchantIcon
-              showDate
               top={index === 0}
-              hideAvatar
+              hideAuthor
               orgId={card?.organization?.id || _card?.organization?.id || ""}
             />
           </TouchableHighlight>

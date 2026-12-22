@@ -18,6 +18,7 @@ import {
   ScrollView,
   useWindowDimensions,
   View,
+  StyleSheet,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -980,7 +981,7 @@ function NumberPadKey({
         borderRadius: size / 2,
         alignItems: "center",
         justifyContent: "center",
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         borderColor: cardBorderColor(isDark),
         backgroundColor: pressed ? colors.border : colors.card,
       })}

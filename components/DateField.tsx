@@ -79,6 +79,7 @@ export default function DateField({
             flexDirection: "row",
             justifyContent: "space-between",
             alignItems: "center",
+            alignContent: "center",
             flexWrap: "wrap",
             columnGap: 12,
             minHeight: 50,

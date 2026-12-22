@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
-import { format } from "date-fns";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useFocusEffect, useTheme } from "expo-router/react-navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,10 +17,12 @@ import Button from "@/components/Button";
 import LoadFailed from "@/components/LoadFailed";
 import { LoadingSkeleton } from "@/components/organizations/LoadingSkeleton";
 import { Text } from "@/components/Text";
-import Card from "@/components/ui/Card";
 import EmptyMessage from "@/components/ui/EmptyMessage";
-import FilterChips from "@/components/ui/FilterChips";
+import FilterBar from "@/components/ui/FilterBar";
 import { ListRow, ListSeparator } from "@/components/ui/List";
+import SectionTitle from "@/components/ui/SectionTitle";
+import Statset from "@/components/ui/Statset";
+import TablePiece from "@/components/ui/TablePiece";
 import useDonations, { DonationFilters } from "@/lib/organization/useDonations";
 import {
   Donation,
@@ -29,20 +30,13 @@ import {
   donationVisibleStatus,
 } from "@/lib/types/Donation";
 import Organization from "@/lib/types/Organization";
-import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useLargeText } from "@/lib/useLargeText";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { useStripeTerminalInit } from "@/lib/useStripeTerminalInit";
-import {
-  cardBorderColor,
-  palette,
-  radii,
-  screenPadding,
-  typography,
-} from "@/styles/theme";
-import { renderMoney, statusColor } from "@/utils/format";
+import { palette, screenPadding } from "@/styles/theme";
+import { renderMoney, renderShortDate, statusColor } from "@/utils/format";
 import { shareUrl } from "@/utils/shareUrl";
 
 type StatusFilter = "all" | "deposited" | "refunded";
@@ -62,112 +56,61 @@ const STATUS_LABELS: Record<DonationStatus, string> = {
 
 type ListItem = { donation: Donation; isFirst: boolean; isLast: boolean };
 
-function TotalCard({
-  totalCents,
-  caption,
-}: {
-  totalCents?: number;
-  caption: string;
-}) {
-  return (
-    <Card
-      style={{
-        alignItems: "center",
-        gap: 2,
-        paddingHorizontal: 16,
-        paddingVertical: 20,
-      }}
-    >
-      <Text style={{ color: palette.muted, fontSize: 15 }}>Total raised</Text>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.5}
-        style={typography.display}
-      >
-        {totalCents === undefined ? "—" : renderMoney(totalCents)}
-      </Text>
-      <Text style={{ color: palette.muted, fontSize: 15 }}>{caption}</Text>
-    </Card>
-  );
-}
-
 function DonationRow({
   donation,
   isFirst,
   isLast,
   orgId,
 }: ListItem & { orgId: string }) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
   const largeText = useLargeText();
   const status = donationVisibleStatus(donation);
-  const deposited = status === "deposited";
 
   const amount = (
-    <View style={{ alignItems: largeText ? "flex-start" : "flex-end", gap: 4 }}>
-      <Text
-        style={{
-          color: deposited ? themeColors.text : palette.muted,
-          fontWeight: "500",
-          fontVariant: ["tabular-nums"],
-          ...(status === "failed" && { textDecorationLine: "line-through" }),
-        }}
-      >
-        {renderMoney(donation.amount_cents)}
-      </Text>
-      {!deposited && (
-        <Badge
-          color={statusColor(status)}
-          style={{ alignSelf: largeText ? "flex-start" : "flex-end" }}
-        >
-          {STATUS_LABELS[status]}
-        </Badge>
-      )}
-    </View>
-  );
-  const date = [
-    format(new Date(donation.donated_at), "MMM d, yyyy"),
-    donation.recurring && "Recurring",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  // One card drawn across many list items: the ends have the corners.
-  return (
-    <View
+    <Text
       style={{
-        marginHorizontal: screenPadding,
-        backgroundColor: themeColors.card,
-        borderColor: cardBorderColor(isDark),
-        borderCurve: "continuous",
-        borderLeftWidth: 1,
-        borderRightWidth: 1,
-        borderTopWidth: isFirst ? 1 : 0,
-        borderBottomWidth: isLast ? 1 : 0,
-        borderTopLeftRadius: isFirst ? radii.lg : 0,
-        borderTopRightRadius: isFirst ? radii.lg : 0,
-        borderBottomLeftRadius: isLast ? radii.lg : 0,
-        borderBottomRightRadius: isLast ? radii.lg : 0,
-        overflow: "hidden",
+        fontVariant: ["tabular-nums"],
+        ...(status === "failed" && { textDecorationLine: "line-through" }),
       }}
     >
-      {!isFirst && <ListSeparator />}
+      {renderMoney(donation.amount_cents)}
+    </Text>
+  );
+
+  return (
+    <TablePiece isFirst={isFirst} isLast={isLast}>
+      {!isFirst && <ListSeparator inset={0} />}
       <ListRow
         title={
-          <Text numberOfLines={largeText ? 3 : 1}>
-            {donation.donor?.name?.trim() || "Anonymous"}
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Text numberOfLines={largeText ? 3 : 1} style={{ flexShrink: 1 }}>
+              {donation.donor?.name?.trim() || "Anonymous"}
+            </Text>
+            {donation.recurring && (
+              <Ionicons
+                name="repeat"
+                size={16}
+                color={palette.muted}
+                accessibilityLabel="Recurring"
+              />
+            )}
+          </View>
         }
         subtitle={
-          largeText ? (
-            <>
-              <Text style={{ color: palette.muted, fontSize: 14 }}>{date}</Text>
-              {amount}
-            </>
-          ) : (
-            date
-          )
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              columnGap: 8,
+              rowGap: 4,
+            }}
+          >
+            <Badge color={statusColor(status)}>{STATUS_LABELS[status]}</Badge>
+            <Text style={{ color: palette.muted, fontSize: 14 }}>
+              {renderShortDate(donation.donated_at)}
+            </Text>
+            {largeText && amount}
+          </View>
         }
         trailing={largeText ? undefined : amount}
         onPress={() =>
@@ -181,7 +124,7 @@ function DonationRow({
           })
         }
       />
-    </View>
+    </TablePiece>
   );
 }
 
@@ -340,34 +283,43 @@ export default function DonationsPage() {
   const isFiltered = statusFilter !== "all";
   const hasNoDonations = totalCount === 0 && !isFiltered;
 
-  const countCaption = () => {
-    if (totalCount === undefined) {
-      return isLoading ? "Loading donations…" : "Donations unavailable";
-    }
-    const noun = totalCount === 1 ? "donation" : "donations";
-    return isFiltered
-      ? `Showing ${totalCount} ${statusFilter} ${noun}`
-      : `${totalCount} ${noun}`;
-  };
-
   const header = (
     <View
       style={{
         paddingHorizontal: screenPadding,
         paddingTop: 16,
-        paddingBottom: 20,
-        gap: 20,
+        paddingBottom: 12,
+        gap: 24,
       }}
     >
-      {!hasNoDonations && !(failedToLoad && totalCents === undefined) && (
-        <TotalCard totalCents={totalCents} caption={countCaption()} />
+      {!hasNoDonations && totalCents !== undefined && (
+        <Statset
+          stats={[{ label: "Total raised", value: renderMoney(totalCents) }]}
+        />
       )}
       {!hasNoDonations && !(failedToLoad && !isFiltered) && (
-        <FilterChips
-          options={STATUS_FILTERS}
-          value={statusFilter}
-          onChange={setStatusFilter}
-        />
+        <View>
+          <SectionTitle
+            trailing={
+              totalCount !== undefined && (
+                <Badge
+                  style={{ alignSelf: "center" }}
+                  accessibilityLabel={`${totalCount} ${totalCount === 1 ? "donation" : "donations"}`}
+                >
+                  {totalCount}
+                </Badge>
+              )
+            }
+            style={{ justifyContent: "flex-start" }}
+          >
+            Past donations
+          </SectionTitle>
+          <FilterBar
+            options={STATUS_FILTERS}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
+        </View>
       )}
     </View>
   );

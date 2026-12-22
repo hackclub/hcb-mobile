@@ -1,5 +1,5 @@
 import { useTheme } from "expo-router/react-navigation";
-import { View, ViewProps } from "react-native";
+import { StyleSheet, View, ViewProps } from "react-native";
 
 import { useIsDark } from "@/lib/useColorScheme";
 import { cardBorderColor, radii } from "@/styles/theme";
@@ -16,8 +16,7 @@ export default function Card({ style, ...props }: ViewProps) {
         {
           backgroundColor: themeColors.card,
           borderRadius: radii.lg,
-          borderCurve: "continuous",
-          borderWidth: 1,
+          borderWidth: StyleSheet.hairlineWidth,
           borderColor: cardBorderColor(isDark),
           overflow: "hidden",
         },

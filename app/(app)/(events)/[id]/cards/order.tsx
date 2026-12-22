@@ -402,7 +402,6 @@ function DesignOption({
         gap: 10,
         backgroundColor: themeColors.card,
         borderRadius: radii.lg,
-        borderCurve: "continuous",
         borderWidth: 2,
         borderColor: selected ? palette.blue : cardBorderColor(isDark),
         opacity: pressed ? 0.7 : 1,
@@ -411,8 +410,8 @@ function DesignOption({
       <View
         style={{
           aspectRatio: 1.586,
-          borderRadius: 8,
-          borderWidth: 1,
+          borderRadius: radii.md,
+          borderWidth: StyleSheet.hairlineWidth,
           borderColor: cardBorderColor(isDark),
           backgroundColor: design.color,
           alignItems: "flex-end",

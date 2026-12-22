@@ -18,7 +18,7 @@ import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
-import { palette, readableTextColor } from "@/styles/theme";
+import { palette, readableTextColor, rowBorderColor } from "@/styles/theme";
 
 const ROW_PADDING = 16;
 const ICON_WIDTH = 26;
@@ -33,13 +33,13 @@ export const LIST_INSET = {
 };
 
 export function ListSeparator({ inset = LIST_INSET.text }: { inset?: number }) {
-  const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
   return (
     <View
       style={{
         height: StyleSheet.hairlineWidth,
         marginLeft: inset,
-        backgroundColor: themeColors.border,
+        backgroundColor: rowBorderColor(isDark),
       }}
     />
   );
@@ -69,7 +69,11 @@ export function ListSection({
 
   return (
     <View style={style}>
-      {title && <SectionTitle trailing={trailing}>{title}</SectionTitle>}
+      {title && (
+        <SectionTitle small trailing={trailing}>
+          {title}
+        </SectionTitle>
+      )}
       <Card>
         {rows.map((row, index) => (
           <Fragment key={isValidElement(row) ? row.key : index}>
@@ -85,7 +89,6 @@ export function ListSection({
             fontSize: 13,
             lineHeight: 18,
             marginTop: 8,
-            paddingHorizontal: 4,
           }}
         >
           {footer}

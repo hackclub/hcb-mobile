@@ -287,6 +287,7 @@ export default function SettingsPage() {
           />
           <View style={{ flex: 1 }}>
             <Text
+              maxFontSizeMultiplier={1.8}
               style={{
                 fontWeight: "700",
                 fontSize: 20,
@@ -303,7 +304,7 @@ export default function SettingsPage() {
         </Card>
 
         <View>
-          <SectionTitle>Appearance</SectionTitle>
+          <SectionTitle small>Appearance</SectionTitle>
           <SegmentedControl
             accessibilityLabel="Appearance"
             options={themeOptions}

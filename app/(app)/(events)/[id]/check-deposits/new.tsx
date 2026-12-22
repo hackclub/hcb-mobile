@@ -9,10 +9,7 @@ import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
 import KeyboardDoneBar from "@/components/KeyboardDoneBar";
-import {
-  FormField,
-  FormSection,
-} from "@/components/organizations/transfer/TransferFormUI";
+import { FormField } from "@/components/organizations/transfer/TransferFormUI";
 import PhotoSlot from "@/components/PhotoSlot";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import { takePhoto } from "@/lib/camera";
@@ -160,38 +157,37 @@ export default function NewCheckDepositPage() {
           // scrollToEnd stops short by the safe area iOS adds on its own, which
           // would leave Submit partly behind the keyboard.
           paddingBottom: 24 + bottomInset,
-          gap: 14,
+          gap: 20,
         }}
         keyboardShouldPersistTaps="handled"
       >
         <PhotoSlot
           label="Front of check"
-          hint="Fit the whole check in the photo"
+          hint="From a US bank, made out to Hack Club or The Hack Foundation"
           uri={front?.uri}
           onPress={() => pickImage(setFront)}
         />
         <PhotoSlot
           label="Back of check"
-          hint="The side you sign"
+          hint="You don't need to sign it"
           uri={back?.uri}
           onPress={() => pickImage(setBack)}
         />
 
-        <FormSection>
-          <FormField
-            label="Amount on check"
-            accessibilityLabel="Amount on check, in dollars"
-            prefix="$"
-            placeholder="0.00"
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="decimal-pad"
-            inputAccessoryViewID={AMOUNT_ACCESSORY_ID}
-          />
-        </FormSection>
+        <FormField
+          label="Amount on check"
+          accessibilityLabel="Amount on check, in dollars"
+          description="Exactly as it's written on the check"
+          prefix="$"
+          placeholder="0.00"
+          value={amount}
+          onChangeText={setAmount}
+          keyboardType="decimal-pad"
+          inputAccessoryViewID={AMOUNT_ACCESSORY_ID}
+        />
 
         <Button loading={submitting} onPress={handleSubmit}>
-          Deposit check
+          Submit deposit
         </Button>
       </ScrollView>
       <KeyboardDoneBar nativeID={AMOUNT_ACCESSORY_ID} />

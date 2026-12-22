@@ -230,6 +230,7 @@ export default function PaymentCard({
 
       {isPhysical && <CardChip />}
       <Text
+        maxFontSizeMultiplier={1.2}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.75}
@@ -247,6 +248,7 @@ export default function PaymentCard({
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <View style={{ flex: 1, flexShrink: 1 }}>
           <Text
+            maxFontSizeMultiplier={1.2}
             style={{
               color: cardTextColor,
               fontFamily: "Consolas-Bold",
@@ -261,6 +263,7 @@ export default function PaymentCard({
         </View>
         <View>
           <Text
+            maxFontSizeMultiplier={1.2}
             style={{
               color: cardTextColor,
               fontSize: 14,

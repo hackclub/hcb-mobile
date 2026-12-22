@@ -1,11 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "expo-router/react-navigation";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
-import { fillColor, palette, radii, readableTextColor } from "@/styles/theme";
+import {
+  cardBorderColor,
+  palette,
+  radii,
+  readableTextColor,
+} from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 
 /** Two to four choices where exactly one is always on. */
@@ -27,6 +32,11 @@ export default function SegmentedControl<T extends string>({
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const largeText = useLargeText();
+  const edge = {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: cardBorderColor(isDark),
+    borderRadius: radii.md,
+  };
 
   return (
     <View
@@ -34,10 +44,7 @@ export default function SegmentedControl<T extends string>({
       accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: largeText ? "column" : "row",
-        padding: 3,
-        borderRadius: radii.md,
-        borderCurve: "continuous",
-        backgroundColor: fillColor(isDark),
+        ...edge,
       }}
     >
       {options.map((option) => {
@@ -57,18 +64,18 @@ export default function SegmentedControl<T extends string>({
             }}
             style={{
               ...(!largeText && { flex: 1 }),
-              minHeight: 38,
+              minHeight: 40,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
               gap: 6,
               paddingHorizontal: 4,
               paddingVertical: 8,
-              borderRadius: radii.md - 3,
-              borderCurve: "continuous",
+              // Covers the bar's own edge rather than drawing a second one.
               ...(selected && {
-                backgroundColor: isDark ? "#4a4a55" : "#ffffff",
-                boxShadow: "0 1px 3px rgba(31,45,61,0.14)",
+                ...edge,
+                margin: -StyleSheet.hairlineWidth,
+                backgroundColor: themeColors.card,
               }),
             }}
           >

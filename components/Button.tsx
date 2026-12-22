@@ -60,11 +60,10 @@ export interface ButtonProps {
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 50,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
+    minHeight: 44,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
     borderRadius: radii.md,
-    borderCurve: "continuous",
     borderWidth: 1,
     borderColor: "transparent",
     flexDirection: "row",
@@ -74,12 +73,11 @@ const styles = StyleSheet.create({
   },
   small: {
     minHeight: 36,
-    paddingVertical: 6,
+    paddingVertical: 4,
     paddingHorizontal: 14,
-    borderRadius: 10,
   },
   buttonText: {
-    fontSize: 17,
+    fontSize: 16,
     textAlign: "center",
     fontWeight: "600",
   },
@@ -94,17 +92,19 @@ export default function Button(
   const { variant = "blue", iconPosition = "right", size } = props;
   const small = size === "small";
 
-  // Blue and green pair a light fill with very dark text of the same hue, like
-  // the buttons on the HCB website. White on those fills is too faint to read.
+  // The same pairs as hcb.hackclub.com: a fill, and text of the same hue that
+  // reads on it. White on the light fills would be too faint.
   const { fill, text, border } = {
     primary: { fill: palette.primary, text: "#ffffff", border: undefined },
-    blue: { fill: "#74b2e6", text: "#0a2337", border: undefined },
+    blue: isDark
+      ? { fill: "#123e62", text: "#e0eef9", border: "rgba(255,255,255,0.2)" }
+      : { fill: "#74b2e6", text: "#0a2e4c", border: undefined },
     green: { fill: palette.green, text: "#0a3327", border: undefined },
     secondary: {
       fill: themeColors.card,
       text: themeColors.text as string,
       // Stronger than a card's border, so the button still shows on a card.
-      border: isDark ? "rgba(255,255,255,0.24)" : "rgba(60,72,88,0.24)",
+      border: isDark ? "rgba(255,255,255,0.25)" : "rgba(60,72,88,0.24)",
     },
     outline: {
       fill: "transparent",
@@ -117,7 +117,7 @@ export default function Button(
       border: undefined,
     },
     error: {
-      fill: `${palette.red}1f`,
+      fill: isDark ? "rgba(137,26,42,0.3)" : "rgba(137,26,42,0.125)",
       text: readableTextColor(palette.red, isDark),
       border: undefined,
     },

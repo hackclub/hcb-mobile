@@ -68,7 +68,7 @@ export default function TransactionFilterScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View>
-        <SectionTitle>Type</SectionTitle>
+        <SectionTitle small>Type</SectionTitle>
         <SegmentedControl
           accessibilityLabel="Type"
           options={[
@@ -82,7 +82,7 @@ export default function TransactionFilterScreen() {
       </View>
 
       <View>
-        <SectionTitle>Dates</SectionTitle>
+        <SectionTitle small>Dates</SectionTitle>
         <Card>
           <DateField
             label="From"
@@ -138,7 +138,7 @@ export default function TransactionFilterScreen() {
 
       {tags && tags.length > 0 && (
         <View>
-          <SectionTitle>Tag</SectionTitle>
+          <SectionTitle small>Tag</SectionTitle>
           <View
             style={{
               flexDirection: "row",
@@ -156,7 +156,10 @@ export default function TransactionFilterScreen() {
                 onPress={() =>
                   set({ tagId: draft.tagId === tag.id ? undefined : tag.id })
                 }
-                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+                style={({ pressed }) => ({
+                  maxWidth: "100%",
+                  opacity: pressed ? 0.7 : 1,
+                })}
               >
                 <TagChip tag={tag} active={draft.tagId === tag.id} />
               </Pressable>

@@ -6,7 +6,6 @@ import {
   FooterNote,
   FormField,
   FormSection,
-  InfoCallout,
   ReadOnlyField,
   TransferSubmitButton,
 } from "./TransferFormUI";
@@ -16,6 +15,7 @@ import TransferReview, {
 } from "./TransferReview";
 
 import { Text } from "@/components/Text";
+import Callout from "@/components/ui/Callout";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { OrganizationExpanded } from "@/lib/types/Organization";
@@ -223,9 +223,9 @@ export default function AchTransferScreen({
           />
         </FormSection>
 
-        <InfoCallout
+        <Callout
           color={palette.warning}
-          icon="alert-circle"
+          icon="alert-circle-outline"
           title="Important info about ACH transfers"
           points={[
             "ACH transfers can only be sent to U.S. bank accounts.",

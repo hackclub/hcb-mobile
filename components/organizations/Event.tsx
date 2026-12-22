@@ -8,6 +8,7 @@ import useSWR from "swr";
 import EventBalance from "./EventBalance";
 
 import Badge from "@/components/Badge";
+import { OrgAvatar } from "@/components/organizations/transfer/OrgSelectField";
 import { Text } from "@/components/Text";
 import { REORDER_LONG_PRESS_MS } from "@/lib/reorderTiming";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
@@ -15,7 +16,6 @@ import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
 import { cardBorderColor, palette, radii } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
-import { orgColor } from "@/utils/org";
 
 const Event = memo(
   function Event({
@@ -40,47 +40,20 @@ const Event = memo(
 
     const { colors: themeColors } = useTheme();
 
-    const color = orgColor(event.id);
     const isDark = useIsDark();
     const largeText = useLargeText();
 
     const contentView = (
       <>
         <View
-          style={{ flexDirection: "row", alignItems: "center", padding: 16 }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            padding: 16,
+            gap: 14,
+          }}
         >
-          {event.icon ? (
-            <Image
-              source={{ uri: event.icon }}
-              cachePolicy="memory-disk"
-              contentFit="cover"
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 12,
-                marginRight: 14,
-              }}
-            />
-          ) : (
-            <View
-              style={{
-                borderRadius: 12,
-                width: 48,
-                height: 48,
-                backgroundColor: color,
-                marginRight: 14,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text
-                maxFontSizeMultiplier={1}
-                style={{ color: "#fff", fontSize: 22, fontWeight: "700" }}
-              >
-                {Array.from(event.name.trim())[0]?.toUpperCase()}
-              </Text>
-            </View>
-          )}
+          <OrgAvatar org={event} size={44} />
           <View style={{ flexDirection: "column", flex: 1 }}>
             <View
               style={{
@@ -91,6 +64,7 @@ const Event = memo(
               }}
             >
               <Text
+                maxFontSizeMultiplier={1.8}
                 numberOfLines={largeText ? undefined : 1}
                 style={{
                   color: themeColors.text,
@@ -137,7 +111,7 @@ const Event = memo(
               borderRadius: radii.lg,
               overflow: "hidden",
               position: "relative",
-              borderWidth: 1,
+              borderWidth: StyleSheet.hairlineWidth,
               borderColor: cardBorderColor(isDark),
             }}
           >
@@ -182,7 +156,7 @@ const Event = memo(
                 backgroundColor: themeColors.card,
                 borderRadius: radii.lg,
                 overflow: "hidden",
-                borderWidth: 1,
+                borderWidth: StyleSheet.hairlineWidth,
                 borderColor: cardBorderColor(isDark),
               },
               style,

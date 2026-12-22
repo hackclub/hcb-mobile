@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Dimensions, View } from "react-native";
-import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette } from "@/styles/theme";
@@ -50,15 +50,9 @@ export default function BalanceChart({ organizationId }: BalanceChartProps) {
   if (!data || data.length < 2) return null;
 
   return (
-    <View style={{ marginTop: 16, marginHorizontal: -20, marginBottom: -20 }}>
+    <View style={{ marginTop: 12, marginHorizontal: -16, marginBottom: -16 }}>
       <Svg width={chartWidth} height={chartHeight}>
-        <Defs>
-          <LinearGradient id="fillGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={palette.success} stopOpacity="0.4" />
-            <Stop offset="1" stopColor={palette.success} stopOpacity="0.05" />
-          </LinearGradient>
-        </Defs>
-        <Path d={areaPath} fill="url(#fillGradient)" />
+        <Path d={areaPath} fill={palette.success} fillOpacity={0.25} />
         <Path
           d={linePath}
           fill="none"

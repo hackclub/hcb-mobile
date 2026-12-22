@@ -6,7 +6,6 @@ import {
   FooterNote,
   FormField,
   FormSection,
-  InfoCallout,
   ReadOnlyField,
   TransferSubmitButton,
 } from "./TransferFormUI";
@@ -15,6 +14,7 @@ import TransferReview, {
   TransferReviewDetails,
 } from "./TransferReview";
 
+import Callout from "@/components/ui/Callout";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { OrganizationExpanded } from "@/lib/types/Organization";
@@ -271,7 +271,7 @@ export default function CheckTransferScreen({
           />
         </FormSection>
 
-        <InfoCallout
+        <Callout
           title="About mailed checks"
           points={[
             "Checks are printed and mailed to the address above — double-check it.",

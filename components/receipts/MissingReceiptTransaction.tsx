@@ -1,36 +1,42 @@
-import { formatDistanceToNow } from "date-fns";
-import { useTheme } from "expo-router/react-navigation";
 import { memo, useRef } from "react";
 import { Pressable, View } from "react-native";
 
 import Button from "@/components/Button";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
 import { Text } from "@/components/Text";
+import TransactionIcon from "@/components/transaction/TransactionIcon";
+import { ListSeparator } from "@/components/ui/List";
 import { getReceiptDeadline } from "@/lib/receiptDeadlines";
 import Organization from "@/lib/types/Organization";
 import { TransactionCardCharge } from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
+import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
-import { renderMoney } from "@/utils/format";
+import { palette, readableTextColor, rowTints } from "@/styles/theme";
+import { renderMoney, renderShortDate } from "@/utils/format";
 import * as Haptics from "@/utils/haptics";
 
 export type MissingReceiptCharge = TransactionCardCharge & {
   organization: Organization;
 };
 
+const UPLOAD_BUTTON = { width: 104, height: 34, minHeight: 34 };
+
 /** A row for a charge that needs a receipt. Goes inside a Card. */
 function MissingReceiptTransaction({
   transaction,
+  isFirst,
   onComplete,
   onPress,
 }: {
   transaction: MissingReceiptCharge;
+  isFirst?: boolean;
   onComplete: () => void;
   onPress: (transaction: MissingReceiptCharge) => void;
 }) {
-  const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
+  const mutedColor = readableTextColor(palette.muted, isDark);
   const largeText = useLargeText();
   const addButtonRef = useRef<View>(null);
   const { data: user } = useOfflineSWR<User>("user");
@@ -44,15 +50,17 @@ function MissingReceiptTransaction({
     onUploadComplete: onComplete,
   });
 
+  const amount = (
+    <Text style={{ fontVariant: ["tabular-nums"] }}>
+      {renderMoney(transaction.amount_cents)}
+    </Text>
+  );
+
   return (
     <View
-      style={{
-        flexDirection: largeText ? "column" : "row",
-        alignItems: largeText ? "stretch" : "center",
-      }}
+      style={{ backgroundColor: rowTints.negative[isDark ? "dark" : "light"] }}
     >
-      {/* A sibling of the button, not its parent: screen readers treat a
-          touchable as one element and can't reach buttons nested in it. */}
+      {!isFirst && <ListSeparator inset={0} />}
       <Pressable
         accessibilityRole="button"
         accessibilityHint="Opens the transaction"
@@ -61,64 +69,73 @@ function MissingReceiptTransaction({
           onPress(transaction);
         }}
         style={({ pressed }) => ({
-          flex: largeText ? undefined : 1,
-          gap: 3,
-          paddingLeft: 16,
-          paddingRight: 12,
-          paddingVertical: 14,
+          flexDirection: "row",
+          gap: 12,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
           opacity: pressed ? 0.6 : 1,
         })}
       >
-        <Text
-          numberOfLines={2}
-          style={{ color: themeColors.text, fontWeight: "500" }}
-        >
-          {transaction.memo}
-        </Text>
-        <Text style={{ color: palette.muted, fontSize: 14 }}>
-          <Text
-            style={{
-              color: themeColors.text,
-              fontSize: 14,
-              fontVariant: ["tabular-nums"],
-            }}
+        <TransactionIcon transaction={transaction} color={mutedColor} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <Text numberOfLines={largeText ? 3 : 1} style={{ flex: 1 }}>
+              {transaction.memo}
+            </Text>
+            {!largeText && amount}
+          </View>
+          {largeText && amount}
+          <View
+            style={
+              !largeText && {
+                minHeight: UPLOAD_BUTTON.height + 4,
+                paddingRight: UPLOAD_BUTTON.width + 12,
+                justifyContent: "center",
+              }
+            }
           >
-            {renderMoney(Math.abs(transaction.amount_cents))}
-          </Text>
-          {" · "}
-          {formatDistanceToNow(new Date(transaction.card_charge.spent_at))} ago
-        </Text>
-        {deadline && (
-          <Text
-            style={{
-              color: deadline.urgent ? palette.warning : palette.muted,
-              fontSize: 14,
-              fontWeight: deadline.urgent ? "600" : "400",
-            }}
-          >
-            {deadline.label}
-          </Text>
-        )}
+            <Text style={{ color: mutedColor, fontSize: 14 }}>
+              {renderShortDate(transaction.card_charge.spent_at)}
+            </Text>
+            {deadline && (
+              <Text
+                style={{
+                  color: deadline.urgent
+                    ? readableTextColor(palette.orange, isDark)
+                    : mutedColor,
+                  fontSize: 14,
+                  fontWeight: deadline.urgent ? "600" : "400",
+                }}
+              >
+                {deadline.label}
+              </Text>
+            )}
+          </View>
+        </View>
       </Pressable>
 
-      {/* The view the action sheet points at on iPad. */}
+      {/* A sibling of the row, not its child: screen readers treat a touchable
+          as one element and can't reach buttons nested in it. The view is also
+          what the action sheet points at on iPad. */}
       <View
         ref={addButtonRef}
         collapsable={false}
         style={
           largeText
-            ? { paddingHorizontal: 16, paddingBottom: 14 }
-            : { marginRight: 16 }
+            ? { paddingHorizontal: 12, paddingBottom: 12 }
+            : { position: "absolute", right: 12, bottom: 10 }
         }
       >
         <Button
           size="small"
-          variant="secondary"
-          accessibilityLabel={`Add receipt for ${transaction.memo}`}
+          icon="upload"
+          iconPosition="left"
+          accessibilityLabel={`Upload receipt for ${transaction.memo}`}
           onPress={() => handleActionSheet(addButtonRef)}
           disabled={!isOnline}
+          style={largeText ? undefined : UPLOAD_BUTTON}
         >
-          Add receipt
+          Upload
         </Button>
       </View>
     </View>

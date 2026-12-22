@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useTheme } from "expo-router/react-navigation";
 import humanizeString from "humanize-string";
-import { View } from "react-native";
+import { View, StyleSheet } from "react-native";
 
 import { TransactionViewProps } from "./TransactionViewProps";
 
@@ -52,7 +52,7 @@ export default function CheckDepositTransaction(
               width: "100%",
               height: 150,
               borderRadius: radii.lg,
-              borderWidth: 1,
+              borderWidth: StyleSheet.hairlineWidth,
               borderColor: cardBorderColor(isDark),
               backgroundColor: themeColors.card,
             }}

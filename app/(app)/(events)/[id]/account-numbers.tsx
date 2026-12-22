@@ -1,18 +1,31 @@
+import Icon from "@thedev132/hackclub-icons-rn";
 import * as Clipboard from "expo-clipboard";
 import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, ScrollView, View } from "react-native";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Button from "@/components/Button";
 import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
 import EmptyMessage from "@/components/ui/EmptyMessage";
-import { ListRow, ListSection } from "@/components/ui/List";
 import { OrganizationExpanded } from "@/lib/types/Organization";
+import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette, screenPadding } from "@/styles/theme";
+import {
+  fillColor,
+  palette,
+  radii,
+  readableTextColor,
+  screenPadding,
+} from "@/styles/theme";
 
 function AccountDetail({
   title,
@@ -21,6 +34,7 @@ function AccountDetail({
   title: string;
   value: string | undefined;
 }) {
+  const isDark = useIsDark();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -31,36 +45,54 @@ function AccountDetail({
   }, [copied]);
 
   return (
-    <ListRow
-      title={
-        <Text style={{ color: palette.muted, fontSize: 14 }}>{title}</Text>
-      }
-      subtitle={
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${value}`}
+      accessibilityHint="Copies the number"
+      onPress={() => {
+        if (value) {
+          impactAsync(ImpactFeedbackStyle.Heavy);
+          Clipboard.setStringAsync(value);
+          setCopied(true);
+        }
+      }}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: palette.muted }}>{title}</Text>
         <Text
-          selectable
-          style={{ fontFamily: "JetBrainsMono-Regular", fontSize: 20 }}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ fontFamily: "JetBrainsMono-Regular", fontSize: 26 }}
         >
           {value}
         </Text>
-      }
-      trailing={
-        <Button
-          size="small"
-          variant="secondary"
-          hapticFeedback={false}
-          accessibilityLabel={copied ? "Copied" : `Copy ${title}`}
-          onPress={() => {
-            if (value) {
-              impactAsync(ImpactFeedbackStyle.Heavy);
-              Clipboard.setStringAsync(value);
-              setCopied(true);
-            }
-          }}
-        >
-          {copied ? "Copied" : "Copy"}
-        </Button>
-      }
-    />
+      </View>
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: radii.xl,
+          backgroundColor: fillColor(isDark),
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon
+          glyph={copied ? "checkmark" : "copy"}
+          size={26}
+          color={readableTextColor(
+            copied ? palette.green : palette.muted,
+            isDark,
+          )}
+        />
+      </View>
+    </Pressable>
   );
 }
 
@@ -137,22 +169,25 @@ export default function AccountNumberPage() {
         paddingHorizontal: screenPadding,
         paddingTop: 8,
         paddingBottom: bottom + 24,
+        gap: 24,
       }}
     >
-      <ListSection footer="Use these details to receive ACH and wire transfers.">
-        <AccountDetail
-          title="Routing number"
-          value={organization.routing_number}
-        />
-        <AccountDetail
-          title="Account number"
-          value={organization.account_number}
-        />
-        <AccountDetail
-          title="SWIFT BIC code"
-          value={organization.swift_bic_code}
-        />
-      </ListSection>
+      <Text style={{ color: palette.muted, lineHeight: 23 }}>
+        Connect your HCB account to GoFundMe, Shopify, Venmo, and more. Tap a
+        number to copy it.
+      </Text>
+      <AccountDetail
+        title="Account number"
+        value={organization.account_number}
+      />
+      <AccountDetail
+        title="Routing number"
+        value={organization.routing_number}
+      />
+      <AccountDetail
+        title="SWIFT / BIC code"
+        value={organization.swift_bic_code}
+      />
     </ScrollView>
   );
 }

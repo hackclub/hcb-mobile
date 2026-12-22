@@ -16,7 +16,6 @@ interface TransactionWrapperProps {
   orgId: `org_${string}`;
   index?: number;
   isFirst?: boolean;
-  showDate?: boolean;
 }
 
 function TransactionWrapper({
@@ -25,7 +24,6 @@ function TransactionWrapper({
   organization,
   orgId,
   isFirst = false,
-  showDate,
 }: TransactionWrapperProps) {
   const { colors: themeColors } = useTheme();
 
@@ -80,12 +78,7 @@ function TransactionWrapper({
         activeOpacity={0.7}
         style={{ overflow: "hidden" }}
       >
-        <Transaction
-          orgId={orgId}
-          transaction={item}
-          top={isFirst}
-          showDate={showDate}
-        />
+        <Transaction orgId={orgId} transaction={item} top={isFirst} />
       </TouchableHighlight>
     </View>
   );

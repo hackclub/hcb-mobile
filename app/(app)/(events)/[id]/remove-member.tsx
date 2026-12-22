@@ -8,8 +8,8 @@ import Button from "@/components/Button";
 import {
   FormField,
   FormSection,
-  NoticeCallout,
 } from "@/components/organizations/transfer/TransferFormUI";
+import Callout from "@/components/ui/Callout";
 import { parseApiError, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { toast } from "@/lib/toast";
@@ -80,15 +80,15 @@ export default function RemoveMemberPage() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <NoticeCallout
+        <Callout
           title={isSelf ? "Leaving this organization" : `Removing ${name}`}
           color={palette.orange}
-          icon="alert-circle"
+          icon="alert-circle-outline"
         >
           {isSelf
             ? "You keep access until HCB approves this request."
             : `${name} keeps access until HCB approves this request.`}
-        </NoticeCallout>
+        </Callout>
 
         <FormSection>
           <FormField

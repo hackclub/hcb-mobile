@@ -1,11 +1,10 @@
-import { useTheme } from "expo-router/react-navigation";
-
 import BalanceChart from "./BalanceChart";
 
 import { Text } from "@/components/Text";
 import Card from "@/components/ui/Card";
+import Statset from "@/components/ui/Statset";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
-import { palette, typography } from "@/styles/theme";
+import { typography } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 
 interface HeaderProps {
@@ -17,24 +16,26 @@ export default function Header({
   organization,
   showChart = true,
 }: HeaderProps) {
-  const { colors: themeColors } = useTheme();
-  const balance =
-    "balance_cents" in organization ? organization.balance_cents : 0;
+  const balance = renderMoney(
+    "balance_cents" in organization ? organization.balance_cents : 0,
+  );
+
+  if (!showChart) {
+    return <Statset stats={[{ label: "Account balance", value: balance }]} />;
+  }
 
   return (
-    <Card style={{ padding: 20 }}>
-      <Text style={{ color: palette.muted, fontSize: 15, marginBottom: 2 }}>
-        Account balance
-      </Text>
+    <Card style={{ padding: 16 }}>
+      <Text style={typography.heading}>Account balance</Text>
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.5}
-        style={[typography.display, { color: themeColors.text }]}
+        style={typography.display}
       >
-        {renderMoney(balance)}
+        {balance}
       </Text>
-      {showChart && <BalanceChart organizationId={organization.id} />}
+      <BalanceChart organizationId={organization.id} />
     </Card>
   );
 }

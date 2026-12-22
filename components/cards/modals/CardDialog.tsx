@@ -6,6 +6,7 @@ import {
   Platform,
   ScrollView,
   View,
+  StyleSheet,
 } from "react-native";
 
 import { Text } from "@/components/Text";
@@ -51,8 +52,7 @@ export default function CardDialog({
           style={{
             backgroundColor: themeColors.card,
             borderRadius: radii.xl,
-            borderCurve: "continuous",
-            borderWidth: 1,
+            borderWidth: StyleSheet.hairlineWidth,
             borderColor: cardBorderColor(isDark),
             overflow: "hidden",
             width: "100%",

@@ -18,7 +18,7 @@ import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import { useIsDark } from "@/lib/useColorScheme";
 import {
-  cardBorderColor,
+  inputBorderColor,
   palette,
   placeholderColor,
   radii,
@@ -37,7 +37,7 @@ export function FormSection({
 }) {
   return (
     <View style={style}>
-      {title ? <SectionTitle>{title}</SectionTitle> : null}
+      {title ? <SectionTitle small>{title}</SectionTitle> : null}
       <Card style={{ padding: 16, gap: 18 }}>{children}</Card>
     </View>
   );
@@ -103,17 +103,16 @@ export function useFieldBox(borderColor?: string): ViewStyle {
   const isDark = useIsDark();
 
   return {
-    minHeight: 48,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     backgroundColor: themeColors.background,
     borderRadius: radii.md,
-    borderCurve: "continuous",
     borderWidth: 1,
-    borderColor: borderColor ?? cardBorderColor(isDark),
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderColor: borderColor ?? inputBorderColor(isDark),
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   };
 }
 
@@ -381,14 +380,7 @@ export function SearchField({
   const box = useFieldBox();
 
   return (
-    <View
-      style={[
-        box,
-        { minHeight: 44, paddingVertical: 10 },
-        { backgroundColor: themeColors.card },
-        style,
-      ]}
-    >
+    <View style={[box, style]}>
       <Ionicons name="search" size={17} color={iconColor} />
       <TextInput
         accessibilityLabel={placeholder}
@@ -412,95 +404,6 @@ export function SearchField({
         </Pressable>
       )}
     </View>
-  );
-}
-
-function CalloutTitle({
-  title,
-  color,
-  icon,
-}: {
-  title: string;
-  color: string;
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-}) {
-  const tint = readableTextColor(color, useIsDark());
-
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Ionicons name={icon} size={20} color={tint} />
-      <Text
-        accessibilityRole="header"
-        style={{ flex: 1, color: tint, fontSize: 16, fontWeight: "600" }}
-      >
-        {title}
-      </Text>
-    </View>
-  );
-}
-
-/** Things to know before sending, as a list. */
-export function InfoCallout({
-  title,
-  points,
-  color = palette.info,
-  icon = "information-circle",
-}: {
-  title: string;
-  points: ReactNode[];
-  color?: string;
-  icon?: React.ComponentProps<typeof Ionicons>["name"];
-}) {
-  return (
-    <Card style={{ padding: 16, gap: 10 }}>
-      <CalloutTitle title={title} color={color} icon={icon} />
-      <View style={{ gap: 6 }}>
-        {points.map((point, index) => (
-          <View key={index} style={{ flexDirection: "row", gap: 8 }}>
-            <Text style={styles.calloutBody}>•</Text>
-            <Text style={[styles.calloutBody, { flex: 1 }]}>{point}</Text>
-          </View>
-        ))}
-      </View>
-    </Card>
-  );
-}
-
-/** One thing to know, as a paragraph with an optional exception under it. */
-export function NoticeCallout({
-  title,
-  children,
-  footer,
-  color = palette.info,
-  icon = "information-circle",
-}: {
-  title: string;
-  children: ReactNode;
-  footer?: ReactNode;
-  color?: string;
-  icon?: React.ComponentProps<typeof Ionicons>["name"];
-}) {
-  const isDark = useIsDark();
-
-  return (
-    <Card>
-      <View style={{ padding: 16, gap: 10 }}>
-        <CalloutTitle title={title} color={color} icon={icon} />
-        <Text style={styles.calloutBody}>{children}</Text>
-      </View>
-      {footer ? (
-        <View
-          style={{
-            paddingHorizontal: 16,
-            paddingVertical: 14,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: cardBorderColor(isDark),
-          }}
-        >
-          <Text style={styles.description}>{footer}</Text>
-        </View>
-      ) : null}
-    </Card>
   );
 }
 
@@ -551,8 +454,8 @@ export function FooterNote({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 15,
-    fontWeight: "600",
+    fontSize: 16,
+    fontWeight: "500",
   },
   optional: {
     fontSize: 13,
@@ -562,9 +465,5 @@ const styles = StyleSheet.create({
     color: palette.muted,
     fontSize: 13,
     lineHeight: 18,
-  },
-  calloutBody: {
-    fontSize: 15,
-    lineHeight: 21,
   },
 });

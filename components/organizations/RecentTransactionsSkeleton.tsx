@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
-import { Animated, StyleSheet, View } from "react-native";
+import { Animated, View } from "react-native";
 
 import Card from "@/components/ui/Card";
+import { ListSeparator } from "@/components/ui/List";
 import { useIsDark } from "@/lib/useColorScheme";
+import { fillColor, radii } from "@/styles/theme";
 
 export default function RecentTransactionsSkeleton() {
   const isDark = useIsDark();
@@ -30,42 +32,40 @@ export default function RecentTransactionsSkeleton() {
     outputRange: [0.5, 1],
   });
 
-  const shapeColor = isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.1)";
-  const dividerColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)";
+  const shapeColor = fillColor(isDark);
 
   return (
     <View>
-      <Animated.View
-        style={{
-          height: 14,
-          width: "40%",
-          marginLeft: 4,
-          marginTop: 2,
-          marginBottom: 10,
-          backgroundColor: shapeColor,
-          borderRadius: 4,
-          opacity: shimmerOpacity,
-        }}
-      />
       <Card>
-        {[1, 2, 3, 4].map((item, index) => (
+        <Animated.View
+          style={{
+            height: 18,
+            width: "50%",
+            margin: 16,
+            backgroundColor: shapeColor,
+            borderRadius: radii.sm,
+            opacity: shimmerOpacity,
+          }}
+        />
+        {[1, 2, 3, 4].map((item) => (
           <View key={item}>
+            <ListSeparator inset={0} />
             <Animated.View
               style={{
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 12,
                 minHeight: 56,
-                paddingHorizontal: 16,
-                paddingVertical: 11,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
                 opacity: shimmerOpacity,
               }}
             >
               <View
                 style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
+                  width: 24,
+                  height: 24,
+                  borderRadius: radii.sm,
                   backgroundColor: shapeColor,
                 }}
               />
@@ -75,7 +75,7 @@ export default function RecentTransactionsSkeleton() {
                     height: 13,
                     width: "60%",
                     backgroundColor: shapeColor,
-                    borderRadius: 4,
+                    borderRadius: radii.sm,
                   }}
                 />
                 <View
@@ -83,7 +83,7 @@ export default function RecentTransactionsSkeleton() {
                     height: 11,
                     width: "35%",
                     backgroundColor: shapeColor,
-                    borderRadius: 4,
+                    borderRadius: radii.sm,
                   }}
                 />
               </View>
@@ -92,19 +92,10 @@ export default function RecentTransactionsSkeleton() {
                   height: 13,
                   width: 50,
                   backgroundColor: shapeColor,
-                  borderRadius: 4,
+                  borderRadius: radii.sm,
                 }}
               />
             </Animated.View>
-            {index < 3 && (
-              <View
-                style={{
-                  height: StyleSheet.hairlineWidth,
-                  backgroundColor: dividerColor,
-                  marginLeft: 60,
-                }}
-              />
-            )}
           </View>
         ))}
       </Card>

@@ -7,6 +7,9 @@ import { Text } from "@/components/Text";
 import { TransactionBase } from "@/lib/types/Transaction";
 import { palette } from "@/styles/theme";
 
+/** The title is already large; any bigger and a merchant's name breaks. */
+const MAX_SCALE = 1.5;
+
 export function statusBadge(
   transaction: Pick<TransactionBase, "pending" | "declined" | "reversed">,
 ) {
@@ -23,7 +26,14 @@ export function statusBadge(
 }
 
 export function Muted({ children }: PropsWithChildren) {
-  return <Text style={{ color: palette.muted, fontSize: 28 }}>{children}</Text>;
+  return (
+    <Text
+      maxFontSizeMultiplier={MAX_SCALE}
+      style={{ color: palette.muted, fontSize: 28 }}
+    >
+      {children}
+    </Text>
+  );
 }
 
 export default function TransactionTitle({
@@ -37,6 +47,7 @@ export default function TransactionTitle({
       {badge && <View style={{ marginBottom: 8 }}>{badge}</View>}
       <Text
         bold
+        maxFontSizeMultiplier={MAX_SCALE}
         style={{
           color: themeColors.text,
           textAlign: "center",

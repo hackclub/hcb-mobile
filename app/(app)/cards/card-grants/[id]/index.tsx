@@ -30,8 +30,7 @@ import CardTransactions from "@/components/cards/CardTransactions";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import GrantWithoutCard from "@/components/grants/grantWithoutCard";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
-import { ActionTile, ActionTileRow } from "@/components/ui/ActionTile";
-import { ListRow, ListSection } from "@/components/ui/List";
+import { ActionItem, ActionList } from "@/components/ui/ActionList";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import useTransactions from "@/lib/organization/useTransactions";
@@ -443,15 +442,16 @@ export default function Page() {
 
         {card &&
           card.status !== "canceled" &&
-          (canToggleDetails || canFreeze || canManageGrant) && (
-            <ActionTileRow style={{ marginBottom: 24 }}>
+          (canToggleDetails ||
+            canFreeze ||
+            canManageGrant ||
+            canCancelGrant) && (
+            <ActionList style={{ marginBottom: 24 }}>
               {canToggleDetails && (
-                <ActionTile
+                <ActionItem
                   icon={detailsRevealed ? "private" : "view"}
-                  label={detailsRevealed ? "Hide details" : "Show details"}
-                  accessibilityLabel={
-                    detailsRevealed ? "Hide card details" : "Show card details"
-                  }
+                  title={detailsRevealed ? "Hide details" : "Show details"}
+                  subtitle="Card number, expiry date and CVC"
                   loading={detailsLoading || cardDetailsLoading}
                   onPress={() =>
                     toggleCardDetails(
@@ -463,9 +463,14 @@ export default function Page() {
                 />
               )}
               {canFreeze && (
-                <ActionTile
+                <ActionItem
                   icon="freeze"
-                  label={card.status === "active" ? "Freeze" : "Defrost"}
+                  title={card.status === "active" ? "Freeze" : "Defrost"}
+                  subtitle={
+                    card.status === "active"
+                      ? "Instantly stop new charges. You can defrost it anytime."
+                      : "Start using this card again"
+                  }
                   loading={isUpdatingStatus}
                   onPress={() =>
                     toggleCardFrozen(
@@ -478,10 +483,10 @@ export default function Page() {
                 />
               )}
               {canManageGrant && (
-                <ActionTile
+                <ActionItem
                   icon="settings"
-                  label="Manage"
-                  accessibilityLabel="Manage grant"
+                  title="Manage grant"
+                  subtitle="Change its amount, purpose and rules"
                   onPress={() =>
                     router.push({
                       pathname: managePathname,
@@ -490,7 +495,31 @@ export default function Page() {
                   }
                 />
               )}
-            </ActionTileRow>
+              {canCancelGrant && (
+                <ActionItem
+                  icon="reply"
+                  title={isCardholder ? "Return grant" : "Cancel grant"}
+                  subtitle={
+                    isCardholder
+                      ? "Send the money you haven't spent back"
+                      : "Take back the money that hasn't been spent"
+                  }
+                  destructive
+                  loading={isReturningGrant}
+                  onPress={() =>
+                    returnGrant(
+                      card as Card,
+                      isCardholder,
+                      grantCard as GrantCardType,
+                      setIsReturningGrant,
+                      mutate,
+                      hcb,
+                      fullGrantId,
+                    )
+                  }
+                />
+              )}
+            </ActionList>
           )}
 
         {isVirtualCard && isCardholder && (
@@ -512,30 +541,6 @@ export default function Page() {
             detailsLoading={detailsLoading || cardDetailsLoading}
             user={user}
           />
-        )}
-
-        {/* Above the transactions: they load as you scroll, so nothing below
-            them stays put. */}
-        {canCancelGrant && (
-          <ListSection inset="icon" style={{ marginBottom: 28 }}>
-            <ListRow
-              icon="reply"
-              title={isCardholder ? "Return grant" : "Cancel grant"}
-              destructive
-              loading={isReturningGrant}
-              onPress={() =>
-                returnGrant(
-                  card as Card,
-                  isCardholder,
-                  grantCard as GrantCardType,
-                  setIsReturningGrant,
-                  mutate,
-                  hcb,
-                  fullGrantId,
-                )
-              }
-            />
-          </ListSection>
         )}
 
         {(card || transactions.length > 0) && (

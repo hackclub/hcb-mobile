@@ -1,16 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useFocusEffect, useTheme } from "expo-router/react-navigation";
+import { useFocusEffect } from "expo-router/react-navigation";
 import { useCallback, useState } from "react";
-import { Pressable, StyleProp, View, ViewStyle } from "react-native";
+import { Pressable, StyleProp, ViewStyle } from "react-native";
 
-import { Text } from "@/components/Text";
+import Callout from "@/components/ui/Callout";
 import { getCardLockNotice } from "@/lib/receiptDeadlines";
 import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
 import Transaction from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette, radii } from "@/styles/theme";
+import { palette } from "@/styles/theme";
 
 /**
  * Tells a cardholder that their cards are locked over missing receipts, or are
@@ -26,7 +26,6 @@ export default function CardLockBanner({
   linkToReceipts?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors } = useTheme();
   const { data: user, mutate: reloadUser } = useOfflineSWR<User>("user");
   const { data: missingReceipts } = useOfflineSWR<{ data: Transaction[] }>(
     lockedOnly ? null : MISSING_RECEIPTS_KEY,
@@ -44,8 +43,6 @@ export default function CardLockBanner({
   const notice = getCardLockNotice(user, missingReceipts?.data, now);
   if (!notice || (lockedOnly && !notice.locked)) return null;
 
-  const color = notice.locked ? palette.primary : palette.warning;
-
   return (
     <Pressable
       onPress={() => router.navigate("/receipts")}
@@ -54,44 +51,20 @@ export default function CardLockBanner({
       accessibilityRole={linkToReceipts ? "button" : "alert"}
       accessibilityLabel={`${notice.title}. ${notice.message}`}
       accessibilityHint={linkToReceipts ? "Opens your receipts" : undefined}
-      style={({ pressed }) => [
-        {
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          padding: 16,
-          borderRadius: radii.lg,
-          borderWidth: 1,
-          borderColor: `${color}66`,
-          backgroundColor: colors.card,
-          opacity: pressed ? 0.7 : 1,
-        },
-        style,
-      ]}
+      style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }, style]}
     >
-      <Ionicons
-        name={notice.locked ? "lock-closed" : "time-outline"}
-        size={22}
-        color={color}
-      />
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }}>
-          {notice.title}
-        </Text>
-        <Text
-          style={{
-            color: palette.muted,
-            fontSize: 14,
-            lineHeight: 19,
-            marginTop: 2,
-          }}
-        >
-          {notice.message}
-        </Text>
-      </View>
-      {linkToReceipts && (
-        <Ionicons name="chevron-forward" size={18} color={palette.muted} />
-      )}
+      <Callout
+        title={notice.title}
+        color={notice.locked ? palette.red : palette.orange}
+        icon={notice.locked ? "lock-closed-outline" : "time-outline"}
+        trailing={
+          linkToReceipts && (
+            <Ionicons name="chevron-forward" size={18} color={palette.muted} />
+          )
+        }
+      >
+        {notice.message}
+      </Callout>
     </Pressable>
   );
 }

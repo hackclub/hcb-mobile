@@ -5,6 +5,7 @@ import {
   useHeaderHeight,
   useTheme,
 } from "expo-router/react-navigation";
+import chunk from "lodash/chunk";
 import groupBy from "lodash/groupBy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, View } from "react-native";
@@ -19,8 +20,8 @@ import OfflineNoData from "@/components/organizations/OfflineNoData";
 import PlaygroundBanner from "@/components/organizations/PlaygroundBanner";
 import TransactionFilterBar from "@/components/organizations/TransactionFilterBar";
 import TransactionWrapper from "@/components/organizations/TransactionWrapper";
-import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
+import TablePiece from "@/components/ui/TablePiece";
 import { filterCallbackStore } from "@/lib/filterCallbackStore";
 import useTransactions, {
   TransactionFilters,
@@ -32,17 +33,23 @@ import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { renderDate } from "@/utils/format";
+import { renderMonth } from "@/utils/format";
 import { addPendingFeeToTransactions } from "@/utils/org";
 import { hasActiveFilters } from "@/utils/transactionFilters";
 
+// Rows per list item. A month can hold hundreds of transactions, so its table is
+// drawn in pieces that the list can recycle.
+const ROWS_PER_ITEM = 10;
+
 // FlashList item types
 type ListItemType =
-  | { type: "header"; title: string }
+  | { type: "header"; title: string; key: string }
   | {
-      type: "group";
-      title: string;
+      type: "rows";
+      key: string;
       transactions: TransactionWithoutId[];
+      isFirst: boolean;
+      isLast: boolean;
     };
 
 export default function Page() {
@@ -135,38 +142,33 @@ export default function Page() {
     [_transactions, organization, isFiltered],
   );
 
-  const sections: { title: string; data: TransactionWithoutId[] }[] = useMemo(
+  // Pending first, then one table per month. Each row has its own date.
+  const listData = useMemo(
     () =>
-      Object.entries(
-        groupBy(transactions, (t) =>
-          t?.pending ? "Pending" : renderDate(t?.date),
+      Object.entries({
+        // Listed first so that it stays on top, even under a newer charge that
+        // has already settled.
+        Pending: transactions.filter((t) => t.pending),
+        ...groupBy(
+          transactions.filter((t) => !t.pending),
+          (t) => renderMonth(t.date),
         ),
-      ).map(([title, data]) => ({
-        title,
-        data,
-      })),
+      }).flatMap(([title, rows]): ListItemType[] => {
+        if (rows.length === 0) return [];
+        const pieces = chunk(rows, ROWS_PER_ITEM);
+        return [
+          { type: "header", title, key: `header-${title}` },
+          ...pieces.map((piece, index) => ({
+            type: "rows" as const,
+            key: `rows-${title}-${index}`,
+            transactions: piece,
+            isFirst: index === 0,
+            isLast: index === pieces.length - 1,
+          })),
+        ];
+      }),
     [transactions],
   );
-
-  const { flatListData } = useMemo(() => {
-    const result: ListItemType[] = [];
-    const headerIndices: number[] = [];
-
-    sections.forEach((section) => {
-      headerIndices.push(result.length);
-      result.push({ type: "header", title: section.title });
-      // Render each date group as a single cell so its rows share one native
-      // view. Separate per-row cells leave a gap between them on Android that
-      // is wider than on iOS.
-      result.push({
-        type: "group",
-        title: section.title,
-        transactions: section.data,
-      });
-    });
-
-    return { flatListData: result, stickyHeaderIndices: headerIndices };
-  }, [sections]);
 
   const onRefresh = useCallback(
     async (showRefreshIndicator = true) => {
@@ -287,7 +289,7 @@ export default function Page() {
 
         <View style={{ paddingHorizontal: 20, paddingTop: 8 }}>
           {isLoading && <LoadingSkeleton />}
-          {!isLoading && sections.length === 0 && (
+          {!isLoading && listData.length === 0 && (
             <EmptyState
               isOnline={isOnline}
               {...(isFiltered &&
@@ -309,7 +311,7 @@ export default function Page() {
     playgroundMode,
     organization,
     isLoading,
-    sections.length,
+    listData.length,
     isOnline,
     filters,
     isFiltered,
@@ -322,27 +324,25 @@ export default function Page() {
     ({ item }: { item: ListItemType }) => {
       if (item.type === "header") {
         return (
-          <SectionTitle style={{ paddingHorizontal: 24, marginTop: 20 }}>
+          <SectionTitle small style={{ paddingHorizontal: 20, marginTop: 20 }}>
             {item.title}
           </SectionTitle>
         );
       }
 
       return (
-        <View style={{ paddingHorizontal: 20 }}>
-          <Card>
-            {item.transactions.map((transaction, index) => (
-              <TransactionWrapper
-                key={(transaction as ITransaction).id || index}
-                item={transaction as ITransaction}
-                user={user}
-                organization={organization}
-                orgId={params.id as `org_${string}`}
-                isFirst={index === 0}
-              />
-            ))}
-          </Card>
-        </View>
+        <TablePiece isFirst={item.isFirst} isLast={item.isLast}>
+          {item.transactions.map((transaction, index) => (
+            <TransactionWrapper
+              key={(transaction as ITransaction).id || index}
+              item={transaction as ITransaction}
+              user={user}
+              organization={organization}
+              orgId={params.id as `org_${string}`}
+              isFirst={item.isFirst && index === 0}
+            />
+          ))}
+        </TablePiece>
       );
     },
     [user, organization, params.id],
@@ -355,7 +355,7 @@ export default function Page() {
   // to wherever that row ended up and hide the search field.
   const filterKey = JSON.stringify(filters);
   const keyExtractor = useCallback(
-    (item: ListItemType) => `${filterKey}-${item.type}-${item.title}`,
+    (item: ListItemType) => `${filterKey}-${item.key}`,
     [filterKey],
   );
 
@@ -397,7 +397,7 @@ export default function Page() {
     <>
       {organization !== undefined ? (
         <FlashList
-          data={flatListData}
+          data={listData}
           renderItem={renderItem}
           keyExtractor={keyExtractor}
           getItemType={getItemType}

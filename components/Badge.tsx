@@ -23,14 +23,15 @@ export default function Badge({
   accessibilityLabel,
   accessibilityRole = "text",
 }: Props) {
-  const textColor = readableTextColor(color, useIsDark());
+  const isDark = useIsDark();
+  const textColor = readableTextColor(color, isDark);
 
   return (
     <View
       style={{
-        backgroundColor: `${color}26`,
+        backgroundColor: `${color}${isDark ? "38" : "20"}`,
         paddingVertical: 3,
-        paddingHorizontal: 8,
+        paddingHorizontal: 10,
         borderRadius: 9999,
         flexDirection: "row",
         alignItems: "center",

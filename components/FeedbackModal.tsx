@@ -98,7 +98,6 @@ export default function FeedbackModal({
             style={{
               backgroundColor: colors.card,
               borderRadius: radii.xl,
-              borderCurve: "continuous",
               padding: 20,
               width: "100%",
               maxHeight: "80%",

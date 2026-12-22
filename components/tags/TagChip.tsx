@@ -59,6 +59,7 @@ export default function TagChip({
         borderWidth: 1,
         borderColor: border,
         alignSelf: "flex-start",
+        maxWidth: "100%",
       }}
     >
       {tag.emoji ? (
@@ -80,6 +81,7 @@ export default function TagChip({
       <Text
         style={{
           color: textColor,
+          flexShrink: 1,
           fontSize: small ? 11 : 13,
           fontWeight: "600",
         }}

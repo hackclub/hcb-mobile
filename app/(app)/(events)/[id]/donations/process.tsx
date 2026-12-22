@@ -246,7 +246,7 @@ export default function Page() {
             </Text>
             <Text
               style={{
-                ...typography.headline,
+                ...typography.heading,
                 marginBottom: 4,
                 textAlign: "center",
               }}
