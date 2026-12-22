@@ -12,7 +12,7 @@ import { TransactionFilters } from "@/lib/organization/useTransactions";
 import Tag from "@/lib/types/Tag";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, subTextColor } from "@/styles/theme";
+import { cardBorderColor, subTextColor, radii } from "@/styles/theme";
 import { fromDateParam, normalizeAmount } from "@/utils/transactionFilters";
 
 export default function TransactionFilterScreen() {
@@ -25,7 +25,7 @@ export default function TransactionFilterScreen() {
 
   const cardStyle = {
     backgroundColor: themeColors.card,
-    borderRadius: 8,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor,
   } as const;

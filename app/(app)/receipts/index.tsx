@@ -38,7 +38,7 @@ import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import p from "@/styles/palette";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 
 function OrganizationSection({
   organization,
@@ -88,7 +88,7 @@ function OrganizationSection({
             backgroundColor: themeColors.card,
             paddingHorizontal: 8,
             paddingVertical: 4,
-            borderRadius: 12,
+            borderRadius: radii.lg,
           }}
         >
           <Text style={{ color: palette.muted, fontSize: 14 }}>
@@ -375,7 +375,7 @@ export default function Page() {
                             width: 150,
                             height: 200,
                             backgroundColor: themeColors.card,
-                            borderRadius: 8,
+                            borderRadius: radii.lg,
                           }}
                         />
                       ) : (
@@ -384,7 +384,7 @@ export default function Page() {
                             width: 150,
                             height: 200,
                             backgroundColor: themeColors.card,
-                            borderRadius: 8,
+                            borderRadius: radii.lg,
                             justifyContent: "center",
                             alignItems: "center",
                           }}
@@ -424,7 +424,7 @@ export default function Page() {
           <View
             style={{
               backgroundColor: themeColors.card,
-              borderRadius: 8,
+              borderRadius: radii.lg,
               padding: 20,
               alignItems: "center",
               marginBottom: 32,
@@ -475,7 +475,7 @@ export default function Page() {
                   backgroundColor: themeColors.card,
                   paddingHorizontal: 8,
                   paddingVertical: 4,
-                  borderRadius: 12,
+                  borderRadius: radii.lg,
                   marginLeft: 8,
                 }}
               >

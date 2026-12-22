@@ -5,6 +5,7 @@ import * as Updates from "expo-updates";
 import { Platform, ScrollView, View } from "react-native";
 
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
@@ -126,20 +127,7 @@ export default function About() {
         <View style={{ gap: 24 }}>
           {sections.map((section) => (
             <View key={section.title}>
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: "600",
-                  color: colors.text,
-                  opacity: 0.6,
-                  marginBottom: 8,
-                  marginLeft: 4,
-                  textTransform: "uppercase",
-                  letterSpacing: 0.5,
-                }}
-              >
-                {section.title}
-              </Text>
+              <SectionTitle>{section.title}</SectionTitle>
               <View
                 style={{
                   borderRadius: 8,

@@ -16,6 +16,7 @@ import {
 import Badge from "@/components/Badge";
 import ComingSoon from "@/components/ComingSoon";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import UserAvatar from "@/components/UserAvatar";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -28,7 +29,7 @@ import {
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { cardBorderColor, palette, subTextColor, radii } from "@/styles/theme";
 import { renderDate, renderMoney } from "@/utils/format";
 
 interface PaginatedReports {
@@ -201,7 +202,7 @@ function _ReimbursementsPage() {
           <View
             style={{
               backgroundColor: themeColors.card,
-              borderRadius: 8,
+              borderRadius: radii.lg,
               overflow: "hidden",
               borderWidth: 1,
               borderColor: cardBorderColor(isDark),
@@ -209,17 +210,7 @@ function _ReimbursementsPage() {
           >
             <View style={{ flexDirection: "row", paddingVertical: 14 }}>
               <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
-                <Text
-                  style={{
-                    color: palette.muted,
-                    fontSize: 11,
-                    fontWeight: "600",
-                    textTransform: "uppercase",
-                    letterSpacing: 0.4,
-                  }}
-                >
-                  Total
-                </Text>
+                <SectionTitle>Total</SectionTitle>
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
@@ -241,17 +232,7 @@ function _ReimbursementsPage() {
                 }}
               />
               <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
-                <Text
-                  style={{
-                    color: palette.muted,
-                    fontSize: 11,
-                    fontWeight: "600",
-                    textTransform: "uppercase",
-                    letterSpacing: 0.4,
-                  }}
-                >
-                  Reimbursed
-                </Text>
+                <SectionTitle>Reimbursed</SectionTitle>
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
@@ -272,17 +253,7 @@ function _ReimbursementsPage() {
                 }}
               />
               <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
-                <Text
-                  style={{
-                    color: palette.muted,
-                    fontSize: 11,
-                    fontWeight: "600",
-                    textTransform: "uppercase",
-                    letterSpacing: 0.4,
-                  }}
-                >
-                  Pending
-                </Text>
+                <SectionTitle>Pending</SectionTitle>
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
@@ -340,7 +311,7 @@ function _ReimbursementsPage() {
             <View
               style={{
                 backgroundColor: themeColors.card,
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 overflow: "hidden",
                 borderWidth: 1,
                 borderColor: cardBorderColor(isDark),

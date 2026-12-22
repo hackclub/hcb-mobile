@@ -1,8 +1,9 @@
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef } from "react";
-import { Animated, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 
 import { useIsDark } from "@/lib/useColorScheme";
+import { radii } from "@/styles/theme";
 
 export default function RecentTransactionsSkeleton() {
   const { colors: themeColors } = useTheme();
@@ -38,7 +39,7 @@ export default function RecentTransactionsSkeleton() {
     <View
       style={{
         backgroundColor: themeColors.card,
-        borderRadius: 8,
+        borderRadius: radii.lg,
         overflow: "hidden",
       }}
     >
@@ -59,7 +60,12 @@ export default function RecentTransactionsSkeleton() {
           }}
         />
       </View>
-      <View style={{ height: 1, backgroundColor: dividerColor }} />
+      <View
+        style={{
+          height: StyleSheet.hairlineWidth,
+          backgroundColor: dividerColor,
+        }}
+      />
       {[1, 2, 3, 4].map((item, index) => (
         <View key={item}>
           <Animated.View
@@ -67,16 +73,17 @@ export default function RecentTransactionsSkeleton() {
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
+              minHeight: 56,
               paddingHorizontal: 16,
-              paddingVertical: 14,
+              paddingVertical: 11,
               opacity: shimmerOpacity,
             }}
           >
             <View
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
+                width: 32,
+                height: 32,
+                borderRadius: 16,
                 backgroundColor: shapeColor,
               }}
             />
@@ -110,9 +117,9 @@ export default function RecentTransactionsSkeleton() {
           {index < 3 && (
             <View
               style={{
-                height: 1,
+                height: StyleSheet.hairlineWidth,
                 backgroundColor: dividerColor,
-                marginLeft: 64,
+                marginLeft: 60,
               }}
             />
           )}

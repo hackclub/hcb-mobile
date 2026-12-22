@@ -1,8 +1,8 @@
 import { router, Stack } from "expo-router";
-import { ComponentProps, useContext, useEffect } from "react";
+import { useContext, useEffect } from "react";
 
-import HeaderCloseButton from "@/components/HeaderCloseButton";
 import AuthContext from "@/lib/auth/auth";
+import { sheetOptions } from "@/lib/sheetOptions";
 
 // Anchor the stack to the org list so a deep link isn't the bottom of the
 // history. Without it, opening /hcb/<id> from outside the app made the
@@ -14,17 +14,7 @@ export const unstable_settings = {
   anchor: "index",
 };
 
-const MANAGE_GRANT_OPTIONS: ComponentProps<typeof Stack.Screen>["options"] = {
-  presentation: "formSheet",
-  title: "Manage Grant",
-  headerShown: true,
-  headerTransparent: false,
-  headerBlurEffect: "systemMaterial",
-  sheetAllowedDetents: [0.75, 1.0],
-  sheetGrabberVisible: true,
-  sheetCornerRadius: 20,
-  headerRight: () => <HeaderCloseButton />,
-};
+const MANAGE_GRANT_OPTIONS = sheetOptions("Manage grant");
 
 function AuthRedirect() {
   const { tokenResponse } = useContext(AuthContext);
@@ -80,31 +70,11 @@ export default function Layout() {
         />
         <Stack.Screen
           name="[id]/transfers/select-org"
-          options={{
-            presentation: "formSheet",
-            title: "Select organization",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.75, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Select organization")}
         />
         <Stack.Screen
           name="[id]/transfers/select-country"
-          options={{
-            presentation: "formSheet",
-            title: "Select a country",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.75, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Select a country")}
         />
         <Stack.Screen
           name="[id]/cards/index"
@@ -113,7 +83,7 @@ export default function Layout() {
         <Stack.Screen name="[id]/cards/[cardId]" options={{ title: "" }} />
         <Stack.Screen
           name="[id]/cards/order"
-          options={{ title: "Order a Card" }}
+          options={{ title: "Order a card" }}
         />
         <Stack.Screen
           name="[id]/transactions/index"
@@ -134,73 +104,23 @@ export default function Layout() {
         />
         <Stack.Screen
           name="[id]/transactions/[transactionId]/rename"
-          options={{
-            presentation: "formSheet",
-            title: "Rename Transaction",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.5, 0.85],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Rename transaction", [0.5, 0.85])}
         />
         <Stack.Screen
           name="[id]/transactions/filter"
-          options={{
-            presentation: "formSheet",
-            title: "Filter Transactions",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.75, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Filter transactions")}
         />
         <Stack.Screen
           name="[id]/account-numbers"
-          options={{
-            presentation: "formSheet",
-            title: "Account Numbers",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.5, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Account numbers", [0.5, 1])}
         />
         <Stack.Screen
           name="[id]/invite"
-          options={{
-            presentation: "formSheet",
-            title: "Invite a Teammate",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.6, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Invite a teammate", [0.6, 1])}
         />
         <Stack.Screen
           name="[id]/remove-member"
-          options={{
-            presentation: "formSheet",
-            title: "Request removal",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.6, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Request removal", [0.6, 1])}
         />
         <Stack.Screen
           name="[id]/donations/index"
@@ -212,7 +132,7 @@ export default function Layout() {
         />
         <Stack.Screen
           name="[id]/donations/new"
-          options={{ title: "New Donation", headerTransparent: false }}
+          options={{ title: "New donation", headerTransparent: false }}
         />
         {/* Deep-link target for public /donations/start/<slug> links. */}
         <Stack.Screen
@@ -221,34 +141,26 @@ export default function Layout() {
         />
         <Stack.Screen
           name="[id]/donations/process"
-          options={{ presentation: "modal", title: "Process Donation" }}
+          options={{ presentation: "modal", title: "Process donation" }}
         />
         <Stack.Screen
           name="[id]/check-deposits/new"
-          options={{
-            presentation: "formSheet",
-            title: "Deposit a Check",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.75, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Deposit a check")}
         />
         <Stack.Screen
           name="[id]/check-deposits/index"
-          options={{ title: "Check Deposits", headerLargeTitle: true }}
+          options={{ title: "Check deposits", headerLargeTitle: true }}
         />
         <Stack.Screen
           name="[id]/check-deposits/[depositId]"
-          options={{ title: "Check Deposit" }}
+          options={{ title: "Check deposit" }}
         />
         <Stack.Screen
           name="[id]/sub-organizations"
           options={{ title: "Sub-organizations" }}
         />
+        <Stack.Screen name="[id]/tags/index" options={{ title: "Tags" }} />
+        <Stack.Screen name="[id]/tags/new" options={sheetOptions("New tag")} />
         <Stack.Screen
           name="[id]/reimbursements/index"
           options={{ title: "Reimbursements", headerLargeTitle: true }}
@@ -259,31 +171,11 @@ export default function Layout() {
         />
         <Stack.Screen
           name="[id]/reimbursements/[reportId]/edit-report"
-          options={{
-            presentation: "formSheet",
-            title: "Edit report",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.6, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Edit report", [0.6, 1])}
         />
         <Stack.Screen
           name="[id]/reimbursements/[reportId]/new-expense"
-          options={{
-            presentation: "formSheet",
-            title: "Add Expense",
-            headerShown: true,
-            headerTransparent: false,
-            headerBlurEffect: "systemMaterial",
-            sheetAllowedDetents: [0.85, 1.0],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 20,
-            headerRight: () => <HeaderCloseButton />,
-          }}
+          options={sheetOptions("Add expense", [0.85, 1])}
         />
         <Stack.Screen
           name="[id]/card-grants/new"
@@ -291,7 +183,7 @@ export default function Layout() {
         />
         <Stack.Screen
           name="card-grants/[id]/index"
-          options={{ title: "Grant Card" }}
+          options={{ title: "Grant card" }}
         />
         <Stack.Screen
           name="card-grants/[id]/manage"
@@ -304,7 +196,7 @@ export default function Layout() {
         <Stack.Screen name="invites/[id]" options={{ title: "Invitation" }} />
         <Stack.Screen
           name="grants/[id]/index"
-          options={{ title: "Grant Card" }}
+          options={{ title: "Grant card" }}
         />
         <Stack.Screen
           name="grants/[id]/manage"

@@ -16,7 +16,7 @@ import useClient from "@/lib/client";
 import Tag from "@/lib/types/Tag";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 
 export default function TagsPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -102,7 +102,7 @@ export default function TagsPage() {
         <View
           style={{
             backgroundColor: themeColors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             overflow: "hidden",
           }}
         >

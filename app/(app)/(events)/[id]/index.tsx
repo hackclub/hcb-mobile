@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   View,
@@ -19,7 +20,6 @@ import { useSWRConfig } from "swr";
 
 import ErrorHandoff from "@/components/ErrorHandoff";
 import AccessDenied from "@/components/organizations/AccessDenied";
-import ActionChip from "@/components/organizations/ActionChip";
 import ActionTile from "@/components/organizations/ActionTile";
 import { EmptyState } from "@/components/organizations/EmptyState";
 import Header from "@/components/organizations/Header";
@@ -31,6 +31,7 @@ import TapToPayBanner from "@/components/organizations/TapToPayBanner";
 import TeamAvatars from "@/components/organizations/TeamAvatars";
 import TransactionWrapper from "@/components/organizations/TransactionWrapper";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
+import { ListRow, ListSection } from "@/components/ui/List";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import { OrgPolicy } from "@/lib/policies";
 import { preloadData } from "@/lib/preloadData";
@@ -42,6 +43,7 @@ import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { useStripeTerminalInit } from "@/lib/useStripeTerminalInit";
+import { screenPadding } from "@/styles/theme";
 import { addPendingFeeToTransactions } from "@/utils/org";
 import { shareUrl } from "@/utils/shareUrl";
 
@@ -98,7 +100,7 @@ export default function Page() {
 
   useEffect(() => {
     if (isAccessDenied) {
-      navigation.setOptions({ title: "Access Denied" });
+      navigation.setOptions({ title: "No access" });
     } else if (isOfflineNoData) {
       navigation.setOptions({ title: "Offline" });
     } else if (organization) {
@@ -282,46 +284,40 @@ export default function Page() {
         <Header organization={organization} />
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ paddingVertical: 16 }}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          gap: 8,
-        }}
-      >
-        <ActionChip
-          icon="briefcase"
-          label="Check Deposits"
-          onPress={() => navTo("/(events)/[id]/check-deposits")}
-        />
-        <ActionChip
-          icon="bank-circle"
-          label="Account Numbers"
-          onPress={() => navTo("/(events)/[id]/account-numbers")}
-        />
-        {supportsTapToPay && orgPolicy?.donationPage() && orgPolicy?.show() && (
-          <ActionChip
-            icon="support"
-            label="Collect Donations"
-            onPress={() =>
-              navTo("/(events)/[id]/donations/new", {
-                orgSlug: organization.slug,
-              })
-            }
-          />
-        )}
-      </ScrollView>
-
       <View
         style={{
-          paddingHorizontal: 20,
-          gap: 16,
-          paddingTop: 4,
+          paddingHorizontal: screenPadding,
+          paddingTop: 12,
+          gap: 28,
           paddingBottom: 40,
         }}
       >
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <ActionTile
+            icon="payment-transfer"
+            label="Transfer"
+            onPress={() => navTo("/(events)/[id]/transfers")}
+          />
+          <ActionTile
+            icon="photo"
+            label="Deposit check"
+            onPress={() => navTo("/(events)/[id]/check-deposits/new")}
+          />
+          {supportsTapToPay &&
+            orgPolicy?.donationPage() &&
+            orgPolicy?.show() && (
+              <ActionTile
+                icon="support"
+                label="Collect donation"
+                onPress={() =>
+                  navTo("/(events)/[id]/donations/new", {
+                    orgSlug: organization.slug,
+                  })
+                }
+              />
+            )}
+        </View>
+
         {isLoading || (transactionsError && !transactionsPage) ? (
           <RecentTransactionsSkeleton />
         ) : recentTransactions.length > 0 ? (
@@ -343,7 +339,7 @@ export default function Page() {
                   organization={organization}
                   orgId={params.id as `org_${string}`}
                   isFirst={index === 0}
-                  isLast={index === recentTransactions.length - 1}
+                  showDate
                 />
               ))}
             </View>
@@ -352,39 +348,31 @@ export default function Page() {
           <EmptyState isOnline={isOnline} />
         )}
 
-        <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <ActionTile
-              icon="payment-transfer"
-              label="Transfers"
-              onPress={() => navTo("/(events)/[id]/transfers")}
-            />
-            <ActionTile
-              icon="card"
-              label="Cards"
-              onPress={() => navTo("/(events)/[id]/cards")}
-            />
-          </View>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <ActionTile
-              icon="support"
-              label="Donations"
-              onPress={() =>
-                navTo("/(events)/[id]/donations", {
-                  orgSlug: organization.slug,
-                })
-              }
-            />
-            {/* Reimbursements aren't shipped yet — re-enable by dropping
-                `comingSoon` and restoring the navTo below. */}
-            <ActionTile
-              icon="attachment"
-              label="Reimbursements"
-              comingSoon
-              onPress={() => navTo("/(events)/[id]/reimbursements")}
-            />
-          </View>
-        </View>
+        {/* Reimbursements aren't in the app yet, so there is no row for them. */}
+        <ListSection title="Manage" inset="icon">
+          <ListRow
+            icon="card"
+            title="Cards"
+            onPress={() => navTo("/(events)/[id]/cards")}
+          />
+          <ListRow
+            icon="support"
+            title="Donations"
+            onPress={() =>
+              navTo("/(events)/[id]/donations", { orgSlug: organization.slug })
+            }
+          />
+          <ListRow
+            icon="payment-docs"
+            title="Check deposits"
+            onPress={() => navTo("/(events)/[id]/check-deposits")}
+          />
+          <ListRow
+            icon="bank-circle"
+            title="Account numbers"
+            onPress={() => navTo("/(events)/[id]/account-numbers")}
+          />
+        </ListSection>
 
         <SubOrganizations
           organizationId={params.id}
@@ -393,7 +381,7 @@ export default function Page() {
 
         {teamUsers.length > 0 && (
           <SectionCard
-            title="Team members"
+            title="Team"
             onSeeAll={() =>
               router.push({
                 pathname: "/(events)/[id]/team",
@@ -401,7 +389,14 @@ export default function Page() {
               })
             }
           >
-            <TeamAvatars users={teamUsers} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Team, ${teamUsers.length} ${teamUsers.length === 1 ? "person" : "people"}`}
+              onPress={() => navTo("/(events)/[id]/team")}
+              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+            >
+              <TeamAvatars users={teamUsers} />
+            </Pressable>
           </SectionCard>
         )}
       </View>

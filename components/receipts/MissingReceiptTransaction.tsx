@@ -13,7 +13,7 @@ import { TransactionCardCharge } from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import p from "@/styles/palette";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 import * as Haptics from "@/utils/haptics";
 
@@ -55,7 +55,7 @@ function MissingReceiptTransaction({
     <View
       style={{
         backgroundColor: themeColors.card,
-        borderRadius: 8,
+        borderRadius: radii.lg,
         marginBottom: 12,
         overflow: "hidden",
       }}

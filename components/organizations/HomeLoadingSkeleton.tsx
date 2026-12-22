@@ -1,10 +1,11 @@
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef } from "react";
-import { View, ScrollView, Animated, Platform } from "react-native";
+import { View, ScrollView, Animated } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { cardBorderColor, radii } from "@/styles/theme";
 
 export const HomeLoadingSkeleton = () => {
   const { colors: themeColors } = useTheme();
@@ -56,20 +57,13 @@ export const HomeLoadingSkeleton = () => {
           key={item}
           style={{
             backgroundColor: themeColors.card,
-            borderRadius: 14,
+            borderRadius: radii.lg,
             padding: 16,
-            marginBottom: 16,
+            marginBottom: 12,
             flexDirection: "row",
             alignItems: "center",
-            ...(Platform.OS === "ios" && {
-              shadowColor: "#000",
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: isDark ? 0.25 : 0.08,
-              shadowRadius: 8,
-            }),
-            ...(Platform.OS === "android" && {
-              elevation: isDark ? 4 : 2,
-            }),
+            borderWidth: 1,
+            borderColor: cardBorderColor(isDark),
           }}
         >
           <Animated.View

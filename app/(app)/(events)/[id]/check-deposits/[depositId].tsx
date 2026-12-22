@@ -9,12 +9,13 @@ import Badge from "@/components/Badge";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import UserMention from "@/components/UserMention";
 import Organization from "@/lib/types/Organization";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import {
   capitalize,
   renderDate,
@@ -181,17 +182,7 @@ export default function CheckDepositDetailPage() {
         <View style={{ gap: 12 }}>
           {deposit.front_url && (
             <View style={{ gap: 6 }}>
-              <Text
-                style={{
-                  color: palette.muted,
-                  fontSize: 13,
-                  fontWeight: "600",
-                  textTransform: "uppercase",
-                  letterSpacing: 0.4,
-                }}
-              >
-                Front
-              </Text>
+              <SectionTitle>Front</SectionTitle>
               <Pressable
                 onPress={() => setViewerIndex(0)}
                 accessibilityRole="button"
@@ -203,7 +194,7 @@ export default function CheckDepositDetailPage() {
                   style={{
                     width: "100%",
                     height: 160,
-                    borderRadius: 12,
+                    borderRadius: radii.lg,
                     backgroundColor: themeColors.card,
                   }}
                   contentFit="cover"
@@ -213,17 +204,7 @@ export default function CheckDepositDetailPage() {
           )}
           {deposit.back_url && (
             <View style={{ gap: 6 }}>
-              <Text
-                style={{
-                  color: palette.muted,
-                  fontSize: 13,
-                  fontWeight: "600",
-                  textTransform: "uppercase",
-                  letterSpacing: 0.4,
-                }}
-              >
-                Back
-              </Text>
+              <SectionTitle>Back</SectionTitle>
               <Pressable
                 onPress={() => setViewerIndex(deposit.front_url ? 1 : 0)}
                 accessibilityRole="button"
@@ -235,7 +216,7 @@ export default function CheckDepositDetailPage() {
                   style={{
                     width: "100%",
                     height: 160,
-                    borderRadius: 12,
+                    borderRadius: radii.lg,
                     backgroundColor: themeColors.card,
                   }}
                   contentFit="cover"
@@ -248,7 +229,7 @@ export default function CheckDepositDetailPage() {
       <View
         style={{
           backgroundColor: themeColors.card,
-          borderRadius: 8,
+          borderRadius: radii.lg,
           overflow: "hidden",
         }}
       >

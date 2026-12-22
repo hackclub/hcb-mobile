@@ -13,6 +13,7 @@ import {
   palette,
   placeholderColor,
   subTextColor,
+  radii,
 } from "@/styles/theme";
 import {
   countSheetFilters,
@@ -105,7 +106,7 @@ export default function TransactionFilterBar({
             height: 44,
             paddingHorizontal: 12,
             backgroundColor: themeColors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             borderWidth: 1,
             borderColor,
           }}
@@ -198,7 +199,7 @@ export default function TransactionFilterBar({
                 gap: 5,
                 paddingHorizontal: 10,
                 paddingVertical: 6,
-                borderRadius: 16,
+                borderRadius: radii.lg,
                 borderWidth: 1,
                 borderColor,
                 backgroundColor: themeColors.card,

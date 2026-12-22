@@ -13,12 +13,13 @@ import useSWRMutation from "swr/mutation";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import useClient from "@/lib/client";
 import { revalidateMatching } from "@/lib/revalidate";
 import Transaction from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, subTextColor } from "@/styles/theme";
+import { cardBorderColor, subTextColor, radii } from "@/styles/theme";
 
 export default function Page() {
   const { id, transaction: _transaction } = useLocalSearchParams();
@@ -91,7 +92,7 @@ export default function Page() {
             borderWidth: 1,
             borderColor,
             padding: 12,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             fontSize: 15,
           }}
           placeholderTextColor={subColor}
@@ -122,17 +123,7 @@ export default function Page() {
           Array.isArray(memoSuggestions) &&
           memoSuggestions.length > 0 && (
             <View style={{ gap: 6 }}>
-              <Text
-                style={{
-                  color: subColor,
-                  fontSize: 12,
-                  fontWeight: "600",
-                  textTransform: "uppercase",
-                  letterSpacing: 0.5,
-                }}
-              >
-                ✨ Suggestions
-              </Text>
+              <SectionTitle>✨ Suggestions</SectionTitle>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {[...new Set(memoSuggestions)].map((suggestion, index) => (
                   <Text
@@ -158,7 +149,7 @@ export default function Page() {
           )
         )}
 
-        <Button variant="primary" loading={isMutating} onPress={handleSave}>
+        <Button loading={isMutating} onPress={handleSave}>
           Save
         </Button>
       </View>

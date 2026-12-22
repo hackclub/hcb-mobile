@@ -9,6 +9,7 @@ import { Image, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
+import { radii } from "@/styles/theme";
 
 const icons: { [key: string]: number | null } = {
   default: require("../../../assets/icons/default.png"),
@@ -182,7 +183,7 @@ export default function Page() {
               key={key}
               style={{
                 backgroundColor: colors.card,
-                borderRadius: 16,
+                borderRadius: radii.lg,
                 padding: 18,
                 flexDirection: "row",
                 alignItems: "center",

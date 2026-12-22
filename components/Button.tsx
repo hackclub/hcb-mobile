@@ -11,7 +11,13 @@ import {
 } from "react-native";
 
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette } from "@/styles/theme";
+import {
+  cardBorderColor,
+  fillColor,
+  palette,
+  radii,
+  readableTextColor,
+} from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 
 export interface ButtonProps {
@@ -40,14 +46,19 @@ export interface ButtonProps {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   hapticFeedback?: boolean;
+  /** `small` is for a button that sits beside other content. */
+  size?: "small";
   iconPosition?: "left" | "right";
+  /**
+   * `blue` submits or continues, `green` creates or adds, `secondary` is every
+   * other choice and `error` is destructive. `primary` is the brand red, kept
+   * for signing in and welcome screens.
+   */
   variant?:
     | "primary"
     | "secondary"
     | "outline"
     | "ghost"
-    | "info"
-    | "success"
     | "error"
     | "green"
     | "blue";
@@ -55,144 +66,86 @@ export interface ButtonProps {
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: palette.primary,
-    borderColor: "#e85d6f",
-    borderWidth: 1,
-    color: "white",
-    paddingVertical: 8,
+    minHeight: 50,
+    paddingVertical: 10,
     paddingHorizontal: 18,
-    borderRadius: 6,
+    borderRadius: radii.md,
+    borderCurve: "continuous",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "transparent",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: 8,
+  },
+  small: {
+    minHeight: 36,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 10,
   },
   buttonText: {
-    color: "white",
-    fontSize: 16,
+    fontSize: 17,
     textAlign: "center",
     fontWeight: "600",
   },
+  buttonTextSmall: { fontSize: 15 },
 });
 
 export default function Button(
   props: PropsWithChildren<ViewProps & ButtonProps>,
 ) {
-  const theme = useTheme();
+  const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
-  const { variant = "primary", iconPosition = "right" } = props;
+  const { variant = "blue", iconPosition = "right", size } = props;
+  const small = size === "small";
 
-  const variantBaseStyle = {
-    ...styles.button,
-  };
+  // Blue and green pair a light fill with very dark text of the same hue, like
+  // the buttons on the HCB website. White on those fills is too faint to read.
+  const { fill, text, border } = {
+    primary: { fill: palette.primary, text: "#ffffff", border: undefined },
+    blue: { fill: "#74b2e6", text: "#0a2337", border: undefined },
+    green: { fill: palette.green, text: "#0a3327", border: undefined },
+    secondary: {
+      fill: themeColors.card,
+      text: themeColors.text as string,
+      border: cardBorderColor(isDark),
+    },
+    outline: {
+      fill: "transparent",
+      text: palette.primary,
+      border: palette.primary,
+    },
+    ghost: {
+      fill: "transparent",
+      text: themeColors.text as string,
+      border: undefined,
+    },
+    error: {
+      fill: `${palette.red}1f`,
+      text: readableTextColor(palette.red, isDark),
+      border: undefined,
+    },
+  }[variant];
 
-  const getVariantStyles = () => {
-    switch (variant) {
-      case "secondary":
-        return {
-          ...variantBaseStyle,
-          backgroundColor: theme.colors.card,
-          borderWidth: 1,
-          borderColor: theme.colors.border,
-        };
-      case "outline":
-        return {
-          ...variantBaseStyle,
-          backgroundColor: "transparent",
-          borderWidth: 2,
-          borderColor: palette.primary,
-        };
-      case "ghost":
-        return {
-          ...variantBaseStyle,
-          backgroundColor: "transparent",
-          borderWidth: 0,
-          borderColor: "transparent",
-        };
-      case "green":
-        return {
-          ...variantBaseStyle,
-          backgroundColor: "#33d6a0",
-          borderColor: "#33d6a0",
-        };
-      case "success":
-        return {
-          ...variantBaseStyle,
-          backgroundColor: "#33d6a6",
-          borderColor: "#33d6a6",
-        };
-      case "info":
-        return {
-          ...variantBaseStyle,
-          backgroundColor: palette.info,
-          borderColor: palette.info,
-        };
-      case "error":
-        return {
-          ...variantBaseStyle,
-          backgroundColor: "rgba(236,55,80,0.15)",
-          borderColor: palette.primary,
-        };
-      case "blue":
-        return {
-          ...variantBaseStyle,
-          backgroundColor: isDark ? "#133E62" : "#74B2E6",
-          borderColor: isDark ? "#2D5F8A" : "#9CC8EF",
-        };
-      case "primary":
-      default:
-        return variantBaseStyle;
-    }
-  };
-
-  const getTextColor = () => {
-    if (props.color) return props.color;
-
-    switch (variant) {
-      case "secondary":
-        return theme.colors.text as string;
-      case "outline":
-        return palette.primary;
-      case "ghost":
-        return theme.colors.text as string;
-      case "green":
-      case "success":
-        return "#0d2b1f";
-      case "info":
-        return "#FFFFFF";
-      case "error":
-        return palette.primary;
-      case "blue":
-        return "white";
-      case "primary":
-      default:
-        return "#FFFFFF";
-    }
-  };
-
-  const getTextStyles = () => ({
-    ...styles.buttonText,
-    color: getTextColor(),
-    fontSize: props.fontSize || styles.buttonText.fontSize,
-    fontWeight: props.fontWeight || styles.buttonText.fontWeight,
-    opacity: props.loading ? 0 : variant === "ghost" ? 0.8 : 1,
-  });
+  const contentColor = props.disabled
+    ? readableTextColor(palette.muted, isDark)
+    : (props.color ?? text);
 
   return (
     <Pressable
-      style={({ pressed }) => ({
-        ...getVariantStyles(),
-        ...(props.style as object),
-        ...(props.disabled
-          ? {
-              backgroundColor: palette.muted,
-              borderColor: palette.muted,
-              opacity: 0.6,
-            }
-          : pressed && !props.loading
-            ? { opacity: 0.6 }
-            : {}),
-      })}
+      hitSlop={small ? 6 : undefined}
+      style={({ pressed }) => [
+        styles.button,
+        small && styles.small,
+        { backgroundColor: fill, borderColor: border ?? "transparent" },
+        props.style,
+        props.disabled && {
+          backgroundColor: fillColor(isDark),
+          borderColor: "transparent",
+        },
+        pressed && !props.loading && { opacity: 0.6 },
+      ]}
       onPress={() => {
         if (props.hapticFeedback !== false) {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
@@ -215,25 +168,36 @@ export default function Button(
       {props.icon && iconPosition === "left" && (
         <View
           style={{
-            width: 26,
-            height: 26,
+            width: 24,
+            height: 24,
             alignItems: "center",
             justifyContent: "center",
             paddingBottom: props.iconOffset || 0,
           }}
         >
           <Icon
-            size={props.iconSize || 16}
+            size={props.iconSize || 20}
             glyph={props.icon}
             style={{
-              color: props.iconColor || props.color || getTextColor(),
+              color: props.disabled
+                ? contentColor
+                : (props.iconColor ?? contentColor),
               opacity: props.loading ? 0 : 1,
             }}
           />
         </View>
       )}
       <Text
-        style={getTextStyles()}
+        style={[
+          styles.buttonText,
+          small && styles.buttonTextSmall,
+          {
+            color: contentColor,
+            ...(props.fontSize && { fontSize: props.fontSize }),
+            ...(props.fontWeight && { fontWeight: props.fontWeight }),
+            opacity: props.loading ? 0 : 1,
+          },
+        ]}
         maxFontSizeMultiplier={props.maxFontSizeMultiplier}
       >
         {props.children}
@@ -241,18 +205,20 @@ export default function Button(
       {props.icon && iconPosition === "right" && (
         <View
           style={{
-            width: 26,
-            height: 26,
+            width: 24,
+            height: 24,
             alignItems: "center",
             justifyContent: "center",
             paddingBottom: props.iconOffset || 0,
           }}
         >
           <Icon
-            size={props.iconSize || 16}
+            size={props.iconSize || 20}
             glyph={props.icon}
             style={{
-              color: props.iconColor || props.color || getTextColor(),
+              color: props.disabled
+                ? contentColor
+                : (props.iconColor ?? contentColor),
               opacity: props.loading ? 0 : 1,
             }}
           />
@@ -270,7 +236,7 @@ export default function Button(
             justifyContent: "center",
           }}
         >
-          <ActivityIndicator color={props.color || getTextColor()} />
+          <ActivityIndicator color={contentColor} />
         </View>
       )}
     </Pressable>

@@ -1,11 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useTheme } from "expo-router/react-navigation";
-import { View } from "react-native";
-
 import Button from "@/components/Button";
-import { Text } from "@/components/Text";
+import EmptyMessage from "@/components/ui/EmptyMessage";
 import { useOffline } from "@/lib/useOffline";
-import { palette } from "@/styles/theme";
 
 interface LoadFailedProps {
   /** What is missing, as it reads after "load", e.g. "your receipts". */
@@ -21,47 +16,29 @@ interface LoadFailedProps {
  * claims there is nothing to show when it simply doesn't know.
  */
 export default function LoadFailed({ what, onRetry }: LoadFailedProps) {
-  const { colors: themeColors } = useTheme();
   const { isOnline } = useOffline();
 
-  return (
-    <View style={{ alignItems: "center", padding: 24 }}>
-      <Ionicons
-        name={isOnline ? "alert-circle-outline" : "cloud-offline-outline"}
-        size={56}
-        color={palette.muted}
-        style={{ marginBottom: 12 }}
+  // Offline there is nothing to retry; the request goes out by itself on
+  // reconnect.
+  if (!isOnline) {
+    return (
+      <EmptyMessage
+        ionicon="cloud-offline-outline"
+        title="You're offline"
+        message={`Connect to the internet to load ${what}.`}
       />
-      <Text
-        style={{
-          color: themeColors.text,
-          fontSize: 18,
-          fontWeight: "600",
-          textAlign: "center",
-          marginBottom: 8,
-        }}
-      >
-        {isOnline ? `Couldn't load ${what}` : "You're offline"}
-      </Text>
-      <Text
-        style={{
-          color: palette.muted,
-          fontSize: 15,
-          lineHeight: 22,
-          textAlign: "center",
-        }}
-      >
-        {isOnline
-          ? "Something went wrong. Please try again."
-          : `Connect to the internet to load ${what}.`}
-      </Text>
-      {/* Offline there is nothing to retry; the request goes out by itself on
-          reconnect. */}
-      {isOnline && (
-        <Button style={{ marginTop: 20 }} onPress={onRetry}>
-          Try Again
-        </Button>
-      )}
-    </View>
+    );
+  }
+
+  return (
+    <EmptyMessage
+      ionicon="alert-circle-outline"
+      title={`Couldn't load ${what}`}
+      message="Something went wrong. Please try again."
+    >
+      <Button variant="secondary" onPress={onRetry}>
+        Try again
+      </Button>
+    </EmptyMessage>
   );
 }

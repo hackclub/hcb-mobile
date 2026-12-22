@@ -28,7 +28,7 @@ import {
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, subTextColor } from "@/styles/theme";
+import { cardBorderColor, subTextColor, radii } from "@/styles/theme";
 import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
 
@@ -252,7 +252,7 @@ export default function EditReportPage() {
   const subColor = subTextColor(isDark);
   const cardStyle = {
     backgroundColor: themeColors.card,
-    borderRadius: 8,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor,
   } as const;

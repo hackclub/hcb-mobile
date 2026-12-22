@@ -21,7 +21,7 @@ import { toast } from "@/lib/toast";
 import Receipt from "@/lib/types/Receipt";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import { maybeRequestReview } from "@/utils/storeReview";
 
 function ReceiptSelection() {
@@ -285,7 +285,6 @@ function ReceiptSelection() {
               ) : (
                 <View style={{ marginTop: 24, gap: 10, alignSelf: "stretch" }}>
                   <Button
-                    variant="primary"
                     onPress={() => reloadReceipts()}
                     loading={receiptsLoading}
                   >
@@ -429,7 +428,7 @@ function ReceiptSelection() {
                     style={{
                       width: "100%",
                       height: 200,
-                      borderRadius: 8,
+                      borderRadius: radii.lg,
                       backgroundColor: themeColors.card,
                       borderWidth: isSelected ? 3 : 0,
                       borderColor: palette.primary,

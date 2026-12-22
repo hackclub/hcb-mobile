@@ -1,5 +1,6 @@
-import { View, Text } from "react-native";
+import { View } from "react-native";
 
+import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
@@ -17,9 +18,9 @@ export default function EventBalance({
       adjustsFontSizeToFit
       minimumFontScale={0.5}
       style={{
-        color: isDark ? "#7a8494" : palette.slate,
+        color: palette.muted,
         fontSize: 15,
-        fontWeight: "500",
+        fontWeight: "400",
         fontVariant: ["tabular-nums"],
       }}
     >
@@ -35,7 +36,7 @@ export default function EventBalance({
     >
       <Text
         style={{
-          color: isDark ? "#5a6270" : palette.slate,
+          color: palette.muted,
           fontSize: 15,
           fontWeight: "500",
         }}

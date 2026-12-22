@@ -1,22 +1,23 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { ActivityIndicator, TouchableHighlight, View } from "react-native";
 
-import { Text } from "@/components/Text";
+import RecentTransactionsSkeleton from "@/components/organizations/RecentTransactionsSkeleton";
 import TransactionComponent from "@/components/transaction/Transaction";
+import Card from "@/components/ui/Card";
+import EmptyMessage from "@/components/ui/EmptyMessage";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { getTransactionTitle } from "@/lib/transactionTitle";
-import Card from "@/lib/types/Card";
+import ICard from "@/lib/types/Card";
 import Transaction from "@/lib/types/Transaction";
-import { palette } from "@/styles/theme";
 
 interface CardTransactionsProps {
   transactions: Transaction[];
   transactionsLoading: boolean;
   transactionError: string | null;
   isLoadingMore: boolean;
-  card: Card;
-  _card: Card;
+  card: ICard;
+  _card: ICard;
 }
 
 export default function CardTransactions({
@@ -31,110 +32,44 @@ export default function CardTransactions({
 
   if (transactionError) {
     return (
-      <View
-        style={{
-          padding: 20,
-          backgroundColor: "rgba(239, 68, 68, 0.1)",
-          borderRadius: 10,
-          alignItems: "center",
-          marginBottom: 20,
-        }}
-      >
-        <Ionicons name="alert-circle" size={24} color="#EF4444" />
-        <Text
-          style={{
-            color: "#EF4444",
-            marginVertical: 10,
-            textAlign: "center",
-          }}
-        >
-          {transactionError}
-        </Text>
-      </View>
+      <Card>
+        <EmptyMessage
+          ionicon="alert-circle-outline"
+          title="Couldn't load transactions"
+          message={transactionError}
+        />
+      </Card>
     );
   }
 
   if (transactionsLoading) {
-    return (
-      <View
-        style={{
-          alignItems: "center",
-          justifyContent: "center",
-          height: 150,
-          backgroundColor: "rgba(0, 0, 0, 0.02)",
-          borderRadius: 8,
-        }}
-      >
-        <ActivityIndicator color={palette.primary} />
-        <Text style={{ color: themeColors.text, marginTop: 10 }}>
-          Loading transactions...
-        </Text>
-      </View>
-    );
+    return <RecentTransactionsSkeleton />;
   }
 
   if (transactions.length === 0) {
     return (
-      <View
-        style={{
-          alignItems: "center",
-          justifyContent: "center",
-          paddingVertical: 60,
-          backgroundColor: "rgba(0, 0, 0, 0.02)",
-          borderRadius: 8,
-        }}
-      >
-        <Ionicons name="receipt-outline" size={50} color={palette.muted} />
-        <Text
-          style={{
-            color: palette.muted,
-            fontSize: 18,
-            fontWeight: "600",
-            marginTop: 15,
-          }}
-        >
-          No transactions yet
-        </Text>
-        <Text
-          style={{
-            color: palette.muted,
-            marginTop: 5,
-            textAlign: "center",
-            paddingHorizontal: 20,
-          }}
-        >
-          Transactions will appear here once this card is used
-        </Text>
-      </View>
+      <Card>
+        <EmptyMessage
+          icon="payment-docs"
+          title="No transactions yet"
+          message="They'll show up here once this card is used."
+        />
+      </Card>
     );
   }
 
   return (
     <>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 15,
-        }}
-      >
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: "600",
-            color: palette.muted,
-          }}
-        >
-          Transaction History
-        </Text>
-      </View>
-
-      <View style={{ borderRadius: 15, overflow: "hidden" }}>
-        {transactions.map((transaction, transactionIndex) => (
-          <TouchableOpacity
+      <SectionTitle>Transactions</SectionTitle>
+      <Card>
+        {transactions.map((transaction, index) => (
+          <TouchableHighlight
             accessibilityRole="button"
             key={transaction.id}
+            underlayColor={themeColors.background}
+            activeOpacity={0.7}
+            // Covers the gap Android leaves between rows.
+            style={{ marginTop: index === 0 ? 0 : -1 }}
             onPress={() => {
               router.push({
                 pathname: "/cards/transactions/[transactionId]",
@@ -146,38 +81,22 @@ export default function CardTransactions({
                 },
               });
             }}
-            style={[
-              transactionIndex === 0 && {
-                borderTopLeftRadius: 15,
-                borderTopRightRadius: 15,
-              },
-              transactionIndex === transactions.length - 1 && {
-                borderBottomLeftRadius: 15,
-                borderBottomRightRadius: 15,
-              },
-            ]}
           >
             <TransactionComponent
               transaction={transaction}
-              showMerchantIcon={true}
-              top={transactionIndex === 0}
-              bottom={transactionIndex == transactions.length - 1}
+              showMerchantIcon
+              showDate
+              top={index === 0}
               hideAvatar
               orgId={card?.organization?.id || _card?.organization?.id || ""}
             />
-          </TouchableOpacity>
+          </TouchableHighlight>
         ))}
-      </View>
+      </Card>
 
       {isLoadingMore && (
-        <View
-          style={{
-            padding: 20,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <ActivityIndicator color={palette.primary} />
+        <View style={{ padding: 20, alignItems: "center" }}>
+          <ActivityIndicator />
         </View>
       )}
     </>

@@ -22,6 +22,7 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError } from "@/lib/alertUtils";
 import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
@@ -36,7 +37,7 @@ import {
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette } from "@/styles/theme";
+import { cardBorderColor, palette, radii } from "@/styles/theme";
 import { renderDate, renderMoney } from "@/utils/format";
 import { shareUrl } from "@/utils/shareUrl";
 
@@ -769,18 +770,7 @@ export default function ReportDetailPage() {
 
         {/* Expenses */}
         <View style={{ gap: 8 }}>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 13,
-              fontWeight: "600",
-              textTransform: "uppercase",
-              letterSpacing: 0.4,
-              marginLeft: 2,
-            }}
-          >
-            Expenses
-          </Text>
+          <SectionTitle>Expenses</SectionTitle>
 
           {expensesLoading && !expensesData && (
             <View style={{ alignItems: "center", paddingTop: 16 }}>
@@ -792,7 +782,7 @@ export default function ReportDetailPage() {
             <View
               style={{
                 backgroundColor: themeColors.card,
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 padding: 24,
                 alignItems: "center",
                 gap: 8,
@@ -817,7 +807,7 @@ export default function ReportDetailPage() {
             <View
               style={{
                 backgroundColor: themeColors.card,
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 overflow: "hidden",
                 borderWidth: 1,
                 borderColor: cardBorderColor(isDark),
@@ -893,22 +883,11 @@ export default function ReportDetailPage() {
           report.reimbursed_at ||
           report.rejected_at) && (
           <View style={{ gap: 8 }}>
-            <Text
-              style={{
-                color: palette.muted,
-                fontSize: 13,
-                fontWeight: "600",
-                textTransform: "uppercase",
-                letterSpacing: 0.4,
-                marginLeft: 2,
-              }}
-            >
-              Timeline
-            </Text>
+            <SectionTitle>Timeline</SectionTitle>
             <View
               style={{
                 backgroundColor: themeColors.card,
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 overflow: "hidden",
               }}
             >

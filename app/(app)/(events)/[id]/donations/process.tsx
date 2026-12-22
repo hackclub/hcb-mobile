@@ -394,7 +394,7 @@ export default function Page() {
             <ButtonGroup>
               {showQR ? (
                 <>
-                  <ActionButton onPress={handleCopyLink} variant="primary">
+                  <ActionButton onPress={handleCopyLink}>
                     Copy Link
                   </ActionButton>
                   <ActionButton
@@ -407,9 +407,7 @@ export default function Page() {
                 </>
               ) : (
                 <>
-                  <ActionButton onPress={handlePayment} variant="primary">
-                    Try Again
-                  </ActionButton>
+                  <ActionButton onPress={handlePayment}>Try Again</ActionButton>
                   <ActionButton
                     onPress={() => setShowQR(true)}
                     variant="outline"
@@ -439,9 +437,7 @@ export default function Page() {
             >
               <QRCodeCard donationUrl={donationUrl} amount={donationAmount} />
               <ButtonGroup>
-                <ActionButton onPress={handleCopyLink} variant="primary">
-                  Copy Link
-                </ActionButton>
+                <ActionButton onPress={handleCopyLink}>Copy Link</ActionButton>
                 <ActionButton
                   onPress={() => setShowQR(false)}
                   variant="ghost"
@@ -506,11 +502,7 @@ export default function Page() {
               </Text>
             )}
             <ButtonGroup>
-              <ActionButton
-                onPress={handlePayment}
-                variant="primary"
-                loading={isProcessing}
-              >
+              <ActionButton onPress={handlePayment} loading={isProcessing}>
                 Tap to Pay{Platform.OS === "ios" ? " on iPhone" : ""}
               </ActionButton>
               <ActionButton

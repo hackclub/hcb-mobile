@@ -1,6 +1,8 @@
 import { faPaypal } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import Icon from "@thedev132/hackclub-icons-rn";
+import { PropsWithChildren } from "react";
+import { View } from "react-native";
 
 import WiseIcon from "@/components/icons/WiseIcon";
 import UserAvatar from "@/components/UserAvatar";
@@ -9,7 +11,8 @@ import {
   TransactionType,
   TransactionWithoutId,
 } from "@/lib/types/Transaction";
-import { palette } from "@/styles/theme";
+import { useIsDark } from "@/lib/useColorScheme";
+import { fillColor, palette, readableTextColor } from "@/styles/theme";
 
 function transactionIconName({
   code,
@@ -55,6 +58,25 @@ function transactionIconName({
   }
 }
 
+export const TRANSACTION_ICON_SIZE = 32;
+
+export function TransactionIconCircle({ children }: PropsWithChildren) {
+  return (
+    <View
+      style={{
+        width: TRANSACTION_ICON_SIZE,
+        height: TRANSACTION_ICON_SIZE,
+        borderRadius: TRANSACTION_ICON_SIZE / 2,
+        backgroundColor: fillColor(useIsDark()),
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 export default function TransactionIcon({
   transaction,
   hideAvatar,
@@ -64,36 +86,37 @@ export default function TransactionIcon({
   hideAvatar?: boolean;
   hideIcon?: boolean;
 }) {
+  const isDark = useIsDark();
   if (hideIcon) return null;
 
   const iconName = transactionIconName(transaction);
   const iconColor =
     transaction.appearance === "hackathon_grant"
       ? palette.black
-      : palette.muted;
+      : readableTextColor(palette.muted, isDark);
 
   if (!hideAvatar && transaction.code === TransactionType.StripeCard) {
     return (
       <UserAvatar
         user={(transaction as TransactionCardCharge).card_charge.card.user}
-        size={20}
+        size={TRANSACTION_ICON_SIZE}
       />
     );
   }
 
-  if (iconName === "paypal") {
-    return <FontAwesomeIcon color={iconColor} icon={faPaypal} size={20} />;
-  }
-
-  if (iconName === "wise") {
-    return <WiseIcon color={iconColor} size={22} />;
-  }
-
   return (
-    <Icon
-      glyph={iconName as React.ComponentProps<typeof Icon>["glyph"]}
-      color={iconColor}
-      size={22}
-    />
+    <TransactionIconCircle>
+      {iconName === "paypal" ? (
+        <FontAwesomeIcon color={iconColor} icon={faPaypal} size={16} />
+      ) : iconName === "wise" ? (
+        <WiseIcon color={iconColor} size={18} />
+      ) : (
+        <Icon
+          glyph={iconName as React.ComponentProps<typeof Icon>["glyph"]}
+          color={iconColor}
+          size={22}
+        />
+      )}
+    </TransactionIconCircle>
   );
 }

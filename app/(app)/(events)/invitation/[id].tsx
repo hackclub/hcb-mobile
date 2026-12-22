@@ -8,6 +8,7 @@ import useSWRMutation from "swr/mutation";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import UserAvatar from "@/components/UserAvatar";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -242,18 +243,7 @@ export default function Page() {
               )}
             </View>
 
-            <Text
-              style={{
-                color: subTextColor(isDark),
-                fontSize: 12,
-                fontWeight: "600",
-                letterSpacing: 0.8,
-                textTransform: "uppercase",
-                marginBottom: 6,
-              }}
-            >
-              You've been invited to join
-            </Text>
+            <SectionTitle>You've been invited to join</SectionTitle>
             <Text
               style={{
                 color: themeColors.text,
@@ -352,7 +342,7 @@ export default function Page() {
 
           <View style={{ gap: 10, marginTop: 24 }}>
             <Button
-              variant="success"
+              variant="green"
               onPress={() => accept()}
               loading={acceptIsLoading}
               icon="member-add"

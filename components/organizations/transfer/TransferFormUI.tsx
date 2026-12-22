@@ -13,6 +13,7 @@ import {
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { useIsDark } from "@/lib/useColorScheme";
 import {
   cardBorderColor,
@@ -39,7 +40,7 @@ export function FormSection({
 
   return (
     <View style={style}>
-      {title ? <Text style={styles.sectionTitle}>{title}</Text> : null}
+      {title ? <SectionTitle>{title}</SectionTitle> : null}
       <View
         style={{
           backgroundColor: themeColors.card,
@@ -96,9 +97,9 @@ export function FormField({
           backgroundColor: themeColors.background,
           borderRadius: radii.md,
           borderWidth: 1,
-          borderColor: focused ? themeColors.primary : cardBorderColor(isDark),
+          borderColor: focused ? palette.blue : cardBorderColor(isDark),
           paddingHorizontal: 14,
-          paddingVertical: 11,
+          paddingVertical: 12,
         }}
       >
         {prefix ? (
@@ -354,7 +355,7 @@ export function ReadOnlyField({
           borderWidth: 1,
           borderColor: cardBorderColor(isDark),
           paddingHorizontal: 14,
-          paddingVertical: 11,
+          paddingVertical: 12,
         }}
       >
         <Text style={{ color: themeColors.text, fontSize: 16, flexShrink: 1 }}>
@@ -397,8 +398,8 @@ export function InfoCallout({
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Ionicons name={icon} size={18} color={color} />
-        <Text style={{ color, fontSize: 15, fontWeight: "700" }}>{title}</Text>
+        <Ionicons name={icon} size={20} color={color} />
+        <Text style={{ color, fontSize: 15, fontWeight: "600" }}>{title}</Text>
       </View>
       <View style={{ gap: 6 }}>
         {points.map((point, index) => (
@@ -501,12 +502,9 @@ export function TransferSubmitButton({
   children: string;
   icon?: React.ComponentProps<typeof Button>["icon"];
 }) {
-  // Primary HCB red, matching every other primary action in the app. Letting
-  // Button own the colors also means its disabled treatment (muted fill) isn't
-  // fighting a hardcoded foreground.
   return (
     <Button
-      variant="primary"
+      variant="green"
       loading={loading}
       disabled={disabled}
       onPress={onPress}
@@ -539,12 +537,6 @@ export function FooterNote({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 10,
-    marginLeft: 2,
-  },
   label: {
     fontSize: 15,
     fontWeight: "600",

@@ -19,6 +19,7 @@ import { useSWRConfig } from "swr";
 import Button from "@/components/Button";
 import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import UserAvatar from "@/components/UserAvatar";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -32,7 +33,7 @@ import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { cardBorderColor, palette, subTextColor, radii } from "@/styles/theme";
 
 interface OrgInvitation {
   id: string;
@@ -77,7 +78,7 @@ function MemberCard({
     <View
       style={{
         backgroundColor: themeColors.card,
-        borderRadius: 8,
+        borderRadius: radii.lg,
         borderWidth: 1,
         borderColor,
         padding: 14,
@@ -174,7 +175,7 @@ function InvitationCard({
     <View
       style={{
         backgroundColor: themeColors.card,
-        borderRadius: 8,
+        borderRadius: radii.lg,
         borderWidth: 1,
         borderColor,
         padding: 14,
@@ -615,20 +616,7 @@ export default function Page() {
         }
 
         if (item.type === "invitations-header") {
-          return (
-            <Text
-              style={{
-                fontSize: 13,
-                fontWeight: "600",
-                color: palette.muted,
-                textTransform: "uppercase",
-                letterSpacing: 0.5,
-                marginTop: 8,
-              }}
-            >
-              Pending Invitations
-            </Text>
-          );
+          return <SectionTitle>Pending Invitations</SectionTitle>;
         }
 
         if (item.type === "invitation") {

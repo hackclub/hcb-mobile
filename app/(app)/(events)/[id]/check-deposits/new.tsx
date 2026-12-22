@@ -13,11 +13,12 @@ import { useSWRConfig } from "swr";
 import Button from "@/components/Button";
 import KeyboardDoneBar from "@/components/KeyboardDoneBar";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 
 const AMOUNT_ACCESSORY_ID = "check-deposit-amount";
@@ -38,17 +39,7 @@ function ImagePickerZone({
 
   return (
     <View style={{ gap: 8 }}>
-      <Text
-        style={{
-          fontSize: 13,
-          fontWeight: "600",
-          color: palette.muted,
-          textTransform: "uppercase",
-          letterSpacing: 0.4,
-        }}
-      >
-        {label}
-      </Text>
+      <SectionTitle>{label}</SectionTitle>
       <Pressable
         accessibilityRole="button"
         onPress={onPick}
@@ -261,23 +252,13 @@ export default function NewCheckDepositPage() {
         />
 
         <View style={{ gap: 8 }}>
-          <Text
-            style={{
-              fontSize: 13,
-              fontWeight: "600",
-              color: palette.muted,
-              textTransform: "uppercase",
-              letterSpacing: 0.4,
-            }}
-          >
-            Amount on check
-          </Text>
+          <SectionTitle>Amount on check</SectionTitle>
           <View
             style={{
               flexDirection: "row",
               alignItems: "center",
               backgroundColor: themeColors.card,
-              borderRadius: 12,
+              borderRadius: radii.lg,
               paddingHorizontal: 14,
               paddingVertical: 12,
               gap: 6,

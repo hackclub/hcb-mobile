@@ -17,19 +17,20 @@ import {
   Animated,
   Linking,
   Platform,
-  Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   useColorScheme as useSystemColorScheme,
   View,
 } from "react-native";
 import { useSWRConfig } from "swr";
 
-import Button from "@/components/Button";
 import FeedbackModal from "@/components/FeedbackModal";
 import FaceIdIcon from "@/components/icons/FaceIdIcon";
 import { Text } from "@/components/Text";
+import Card from "@/components/ui/Card";
+import { ListRow, ListSection } from "@/components/ui/List";
+import SectionTitle from "@/components/ui/SectionTitle";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import { showDestructiveAlert } from "@/lib/alertUtils";
 import AuthContext from "@/lib/auth/auth";
 import { useThemeContext } from "@/lib/providers/ThemeContext";
@@ -39,7 +40,7 @@ import { useBiometricMethod } from "@/lib/useBiometricMethod";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette } from "@/styles/theme";
+import { palette, readableTextColor } from "@/styles/theme";
 import { contactSupport, SUPPORT_EMAIL } from "@/utils/contactSupport";
 import * as Haptics from "@/utils/haptics";
 
@@ -54,21 +55,25 @@ const discovery: DiscoveryDocument = {
   revocationEndpoint: `${process.env.EXPO_PUBLIC_API_BASE}/oauth/revoke`,
 };
 
-const themeOptions = [
+const themeOptions: {
+  key: "light" | "system" | "dark";
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
   {
     key: "light",
     label: "Light",
-    icon: "sunny" as keyof typeof Ionicons.glyphMap,
+    icon: "sunny",
   },
   {
     key: "system",
     label: "System",
-    icon: "phone-portrait" as keyof typeof Ionicons.glyphMap,
+    icon: "phone-portrait",
   },
   {
     key: "dark",
     label: "Dark",
-    icon: "moon" as keyof typeof Ionicons.glyphMap,
+    icon: "moon",
   },
 ];
 
@@ -89,7 +94,6 @@ export default function SettingsPage() {
   const deviceColorScheme = useSystemColorScheme();
   const isDark = useIsDark();
   const headerInset = useHeaderInset();
-  const borderColor = cardBorderColor(isDark);
   const [biometricsRequired, setBiometricsRequired] = useState(false);
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
   const biometricMethod = useBiometricMethod();
@@ -165,7 +169,6 @@ export default function SettingsPage() {
   );
 
   const handleThemeChange = async (value: "light" | "dark" | "system") => {
-    Haptics.selectionAsync();
     setTheme(value);
 
     if (Platform.OS === "android") {
@@ -245,7 +248,7 @@ export default function SettingsPage() {
     }
   };
 
-  const dividerColor = isDark ? palette.slate : colors.border;
+  const iconColor = readableTextColor(palette.muted, isDark);
   const showTutorials = isTapToPaySupported();
 
   return (
@@ -255,17 +258,13 @@ export default function SettingsPage() {
       style={{ backgroundColor: colors.background }}
     >
       <ObserveInteractiveMarker />
-      <View style={{ padding: 20, paddingTop: 0 }}>
-        <View
+      <View style={{ paddingHorizontal: 20, gap: 28 }}>
+        <Card
           style={{
             flexDirection: "row",
             alignItems: "center",
-            backgroundColor: colors.card,
-            borderRadius: 8,
-            padding: 18,
-            marginBottom: 12,
-            borderWidth: 1,
-            borderColor,
+            padding: 16,
+            marginTop: 4,
           }}
         >
           <Animated.Image
@@ -274,7 +273,7 @@ export default function SettingsPage() {
               width: 54,
               height: 54,
               borderRadius: 27,
-              marginRight: 16,
+              marginRight: 14,
               opacity: animation,
               transform: [
                 {
@@ -286,10 +285,10 @@ export default function SettingsPage() {
               ],
             }}
           />
-          <View>
+          <View style={{ flex: 1 }}>
             <Text
               style={{
-                fontWeight: "bold",
+                fontWeight: "700",
                 fontSize: 20,
                 color: colors.text,
                 marginBottom: 2,
@@ -301,512 +300,123 @@ export default function SettingsPage() {
               {user?.email || " "}
             </Text>
           </View>
+        </Card>
+
+        <View>
+          <SectionTitle>Appearance</SectionTitle>
+          <SegmentedControl
+            accessibilityLabel="Appearance"
+            options={themeOptions}
+            value={theme}
+            onChange={handleThemeChange}
+          />
         </View>
 
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: "600",
-            color: palette.muted,
-            marginBottom: 8,
-            marginTop: 16,
-            textTransform: "uppercase",
-            letterSpacing: 0.5,
-          }}
-        >
-          Theme
-        </Text>
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: 8,
-            flexDirection: "row",
-            alignItems: "center",
-            padding: 18,
-            marginBottom: 24,
-            borderWidth: 1,
-            borderColor,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              backgroundColor: colors.card,
-              borderRadius: 8,
-              overflow: "hidden",
-              flex: 1,
-              justifyContent: "space-between",
-            }}
-          >
-            {themeOptions.map((opt, idx) => (
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ selected: theme === opt.key }}
-                key={opt.key}
-                style={[
-                  {
-                    flex: 1,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    paddingVertical: 10,
-                    backgroundColor: "transparent",
-                  },
-                  theme === opt.key && {
-                    backgroundColor: colors.primary,
-                    borderRadius: 6,
-                  },
-                  idx === 1 && { marginHorizontal: 2 },
-                ]}
-                onPress={() =>
-                  handleThemeChange(opt.key as "light" | "dark" | "system")
-                }
-              >
-                <Ionicons
-                  name={opt.icon}
-                  size={18}
-                  color={theme === opt.key ? "#fff" : palette.muted}
-                  style={{ marginRight: 6 }}
-                />
-                <Text
-                  style={{
-                    color: theme === opt.key ? "#fff" : palette.muted,
-                    fontWeight: "600",
-                    fontSize: 16,
-                  }}
-                >
-                  {opt.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: "600",
-            color: palette.muted,
-            marginBottom: 8,
-            marginTop: 16,
-            textTransform: "uppercase",
-            letterSpacing: 0.5,
-          }}
-        >
-          App Settings
-        </Text>
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: 8,
-            marginBottom: 24,
-            borderWidth: 1,
-            borderColor,
-            overflow: "hidden",
-          }}
-        >
+        <ListSection title="App" inset="icon">
           {biometricsAvailable && (
-            <>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  padding: 18,
-                  justifyContent: "space-between",
-                }}
-              >
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    flex: 1,
-                  }}
-                >
+            <ListRow
+              leading={
+                <View style={{ width: 26, alignItems: "center" }}>
                   {biometricMethod.kind === "face" ? (
-                    <View style={{ marginRight: 12 }}>
-                      <FaceIdIcon size={22} color={palette.muted} />
-                    </View>
+                    <FaceIdIcon size={22} color={iconColor} />
                   ) : (
-                    <Ionicons
-                      name="finger-print"
-                      size={22}
-                      color={palette.muted}
-                      style={{ marginRight: 12 }}
-                    />
+                    <Ionicons name="finger-print" size={22} color={iconColor} />
                   )}
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: colors.text, fontSize: 16 }}>
-                      Require {biometricMethod.name ?? "biometrics"}
-                    </Text>
-                    <Text
-                      style={{
-                        color: palette.muted,
-                        fontSize: 14,
-                        marginTop: 2,
-                      }}
-                    >
-                      Ask for {biometricMethod.name ?? "biometrics"} when you
-                      open the app
-                    </Text>
-                  </View>
                 </View>
+              }
+              title={`Require ${biometricMethod.name ?? "biometrics"}`}
+              subtitle={`Ask for ${biometricMethod.name ?? "biometrics"} when you open the app`}
+              trailing={
                 <Switch
-                  style={{ marginRight: 12 }}
+                  accessibilityLabel={`Require ${biometricMethod.name ?? "biometrics"}`}
                   value={biometricsRequired}
                   onValueChange={handleBiometricsToggle}
-                  trackColor={{ false: palette.muted, true: colors.primary }}
-                  thumbColor={biometricsRequired ? "#fff" : "#f4f3f4"}
+                  trackColor={{ true: palette.green }}
                 />
-              </View>
-              <View
-                style={{
-                  height: StyleSheet.hairlineWidth,
-                  backgroundColor: dividerColor,
-                  marginHorizontal: 18,
-                }}
-              />
-            </>
+              }
+            />
           )}
           {supportsAlternateIcons && Platform.OS != "android" && (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  padding: 18,
-                }}
-                onPress={() => router.push("/settings/app-icon")}
-              >
-                <Ionicons
-                  name="color-palette-outline"
-                  size={22}
-                  color={palette.muted}
-                  style={{ marginRight: 12 }}
-                />
-                <Text style={{ color: colors.text, fontSize: 16 }}>
-                  Change App Icon
-                </Text>
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color={palette.muted}
-                  style={{ marginLeft: "auto" }}
-                />
-              </Pressable>
-              <View
-                style={{
-                  height: StyleSheet.hairlineWidth,
-                  backgroundColor: dividerColor,
-                  marginHorizontal: 18,
-                }}
-              />
-            </>
+            <ListRow
+              ionicon="color-palette-outline"
+              title="App icon"
+              onPress={() => router.push("/settings/app-icon")}
+            />
           )}
-
-          <Pressable
-            accessibilityRole="button"
-            style={{ flexDirection: "row", alignItems: "center", padding: 18 }}
+          <ListRow
+            ionicon="link"
+            title="Open HCB links in the app"
             onPress={() => router.push("/settings/deep-linking")}
-          >
-            <Ionicons
-              name="link"
-              size={22}
-              color={palette.muted}
-              style={{ marginRight: 12 }}
-            />
-            <Text style={{ color: colors.text, fontSize: 16 }}>
-              Deep Linking
-            </Text>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={palette.muted}
-              style={{ marginLeft: "auto" }}
-            />
-          </Pressable>
-
+          />
           {showTutorials && (
-            <>
-              <View
-                style={{
-                  height: StyleSheet.hairlineWidth,
-                  backgroundColor: dividerColor,
-                  marginHorizontal: 18,
-                }}
-              />
-              <Pressable
-                accessibilityRole="button"
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  padding: 18,
-                }}
-                onPress={() => router.push("/settings/tutorials")}
-              >
-                <Ionicons
-                  name="book-outline"
-                  size={22}
-                  color={palette.muted}
-                  style={{ marginRight: 12 }}
-                />
-                <Text style={{ color: colors.text, fontSize: 16 }}>
-                  Tutorials
-                </Text>
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color={palette.muted}
-                  style={{ marginLeft: "auto" }}
-                />
-              </Pressable>
-            </>
+            <ListRow
+              ionicon="book-outline"
+              title="Tutorials"
+              onPress={() => router.push("/settings/tutorials")}
+            />
           )}
-        </View>
+        </ListSection>
 
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: "600",
-            color: palette.muted,
-            marginBottom: 8,
-            marginTop: 16,
-            textTransform: "uppercase",
-            letterSpacing: 0.5,
-          }}
-        >
-          Support & Feedback
-        </Text>
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: 8,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
-            marginBottom: 24,
-            borderWidth: 1,
-            borderColor,
-            overflow: "hidden",
-          }}
-        >
-          <Pressable
-            accessibilityRole="button"
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingVertical: 18,
-              paddingHorizontal: 18,
-            }}
+        <ListSection title="Support" inset="icon">
+          <ListRow
+            ionicon="chatbox-ellipses-outline"
+            title="Contact support"
+            subtitle={SUPPORT_EMAIL}
             onPress={contactSupport}
-          >
-            <Ionicons
-              name="chatbox-ellipses-outline"
-              size={22}
-              color={palette.muted}
-              style={{ marginRight: 12 }}
-            />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.text, fontSize: 16 }}>
-                Contact Support
-              </Text>
-              <Text style={{ color: palette.muted, fontSize: 14 }}>
-                {SUPPORT_EMAIL}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={palette.muted}
-              style={{ marginLeft: "auto" }}
-            />
-          </Pressable>
-          <View
-            style={{
-              height: StyleSheet.hairlineWidth,
-              backgroundColor: dividerColor,
-              marginHorizontal: 18,
-            }}
           />
-          <Pressable
-            accessibilityRole="button"
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingVertical: 18,
-              paddingHorizontal: 18,
-            }}
+          <ListRow
+            ionicon="create-outline"
+            title="Send feedback"
             onPress={() => setFeedbackModalVisible(true)}
-          >
-            <Ionicons
-              name="create-outline"
-              size={22}
-              color={palette.muted}
-              style={{ marginRight: 12 }}
-            />
-            <Text style={{ color: colors.text, fontSize: 16 }}>Feedback</Text>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={palette.muted}
-              style={{ marginLeft: "auto" }}
-            />
-          </Pressable>
-          {storeReviewAvailable && (
-            <>
-              <View
-                style={{
-                  height: StyleSheet.hairlineWidth,
-                  backgroundColor: dividerColor,
-                  marginHorizontal: 18,
-                }}
-              />
-              <Pressable
-                accessibilityRole="button"
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  paddingVertical: 18,
-                  paddingHorizontal: 18,
-                }}
-                onPress={async () => {
-                  const storeUrl = StoreReview.storeUrl();
-                  if (storeUrl) {
-                    Linking.openURL(storeUrl);
-                  } else if (storeReviewAvailable) {
-                    try {
-                      await StoreReview.requestReview();
-                    } catch (error) {
-                      console.error("Error requesting store review", error);
-                    }
-                  }
-                }}
-              >
-                <Ionicons
-                  name="star-outline"
-                  size={22}
-                  color={palette.muted}
-                  style={{ marginRight: 12 }}
-                />
-                <Text style={{ color: colors.text, fontSize: 16 }}>
-                  Rate Us
-                </Text>
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color={palette.muted}
-                  style={{ marginLeft: "auto" }}
-                />
-              </Pressable>
-            </>
-          )}
-        </View>
-
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: "600",
-            color: palette.muted,
-            marginBottom: 8,
-            marginTop: 16,
-            textTransform: "uppercase",
-            letterSpacing: 0.5,
-          }}
-        >
-          Legal & Info
-        </Text>
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: 8,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
-            borderWidth: 1,
-            borderColor,
-            overflow: "hidden",
-            marginBottom: 24,
-          }}
-        >
-          <Pressable
-            accessibilityRole="button"
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingVertical: 18,
-              paddingHorizontal: 18,
-            }}
-            onPress={() => Linking.openURL(PRIVACY_URL)}
-          >
-            <Ionicons
-              name="shield-outline"
-              size={22}
-              color={palette.muted}
-              style={{ marginRight: 12 }}
-            />
-            <Text style={{ color: colors.text, fontSize: 16 }}>
-              Privacy Policy
-            </Text>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={palette.muted}
-              style={{ marginLeft: "auto" }}
-            />
-          </Pressable>
-          <View
-            style={{
-              height: StyleSheet.hairlineWidth,
-              backgroundColor: dividerColor,
-              marginHorizontal: 18,
-            }}
           />
-          <Pressable
-            accessibilityRole="button"
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingVertical: 18,
-              paddingHorizontal: 18,
-            }}
-            onPress={() => router.push("/settings/about")}
-          >
-            <Ionicons
-              name="information-circle-outline"
-              size={22}
-              color={palette.muted}
-              style={{ marginRight: 12 }}
+          {storeReviewAvailable && (
+            <ListRow
+              ionicon="star-outline"
+              title="Rate the app"
+              onPress={async () => {
+                const storeUrl = StoreReview.storeUrl();
+                if (storeUrl) {
+                  Linking.openURL(storeUrl);
+                } else if (storeReviewAvailable) {
+                  try {
+                    await StoreReview.requestReview();
+                  } catch (error) {
+                    console.error("Error requesting store review", error);
+                  }
+                }
+              }}
             />
-            <Text style={{ color: colors.text, fontSize: 16 }}>
-              Info / About
-            </Text>
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={palette.muted}
-              style={{ marginLeft: "auto" }}
-            />
-          </Pressable>
-        </View>
+          )}
+        </ListSection>
 
-        <Button
-          style={{
-            marginTop: 12,
-            marginBottom: 32,
-            backgroundColor: colors.primary,
-            borderRadius: 8,
-            paddingVertical: 16,
-            alignItems: "center",
-          }}
-          onPress={() =>
-            showDestructiveAlert(
-              "Sign out?",
-              "You'll need to sign in again to use HCB.",
-              "Sign Out",
-              handleSignOut,
-            )
-          }
-        >
-          Sign Out
-        </Button>
+        <ListSection title="About" inset="icon">
+          <ListRow
+            ionicon="shield-outline"
+            title="Privacy policy"
+            onPress={() => Linking.openURL(PRIVACY_URL)}
+          />
+          <ListRow
+            ionicon="information-circle-outline"
+            title="About HCB"
+            onPress={() => router.push("/settings/about")}
+          />
+        </ListSection>
+
+        <ListSection inset="icon">
+          <ListRow
+            ionicon="log-out-outline"
+            title="Sign out"
+            destructive
+            onPress={() =>
+              showDestructiveAlert(
+                "Sign out?",
+                "You'll need to sign in again to use HCB.",
+                "Sign out",
+                handleSignOut,
+              )
+            }
+          />
+        </ListSection>
       </View>
 
       <FeedbackModal

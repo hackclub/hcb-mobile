@@ -9,7 +9,7 @@ import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import {
   capitalize,
   renderDate,
@@ -88,7 +88,7 @@ export default function CheckDepositsPage() {
         <View
           style={{
             backgroundColor: themeColors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             overflow: "hidden",
           }}
         >

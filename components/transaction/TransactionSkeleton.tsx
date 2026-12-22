@@ -4,6 +4,7 @@ import { View, ScrollView, Animated, StyleProp, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { radii } from "@/styles/theme";
 
 function SkeletonBox({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors: themeColors } = useTheme();
@@ -34,7 +35,7 @@ function SkeletonBox({ style }: { style?: StyleProp<ViewStyle> }) {
         {
           backgroundColor: themeColors.card,
           opacity,
-          borderRadius: 8,
+          borderRadius: radii.lg,
         },
         style,
       ]}

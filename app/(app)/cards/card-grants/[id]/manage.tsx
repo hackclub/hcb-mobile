@@ -24,7 +24,7 @@ import { OrganizationExpanded } from "@/lib/types/Organization";
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { cardBorderColor, palette, subTextColor, radii } from "@/styles/theme";
 import { parseAmountCents } from "@/utils/amount";
 import {
   handleOneTimeUse,
@@ -302,7 +302,7 @@ export default function ManageGrantPage() {
 
   const sectionStyle = {
     backgroundColor: themeColors.card,
-    borderRadius: 8,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: cardBorderColor(isDark),
   };

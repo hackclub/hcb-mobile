@@ -16,7 +16,7 @@ import { Text } from "@/components/Text";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import GrantCard from "@/lib/types/GrantCard";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 import * as Haptics from "@/utils/haptics";
 import { orgColor } from "@/utils/org";
@@ -110,7 +110,7 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
         style={[
           {
             backgroundColor: themeColors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             overflow: "hidden",
             borderWidth: 1,
             borderColor: palette.primary,

@@ -1,12 +1,11 @@
 import { useTheme } from "expo-router/react-navigation";
-import { View } from "react-native";
 
 import BalanceChart from "./BalanceChart";
 
 import { Text } from "@/components/Text";
+import Card from "@/components/ui/Card";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
-import { useIsDark } from "@/lib/useColorScheme";
-import { cardBorderColor, palette } from "@/styles/theme";
+import { palette, typography } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 
 interface HeaderProps {
@@ -19,62 +18,23 @@ export default function Header({
   showChart = true,
 }: HeaderProps) {
   const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-
-  const balanceValue =
+  const balance =
     "balance_cents" in organization ? organization.balance_cents : 0;
-  const formattedBalance = renderMoney(balanceValue);
 
   return (
-    <View
-      style={{
-        backgroundColor: themeColors.card,
-        borderRadius: 8,
-        padding: 20,
-        overflow: "hidden",
-        borderWidth: 1,
-        borderColor: cardBorderColor(isDark),
-      }}
-    >
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-        }}
+    <Card style={{ padding: 20 }}>
+      <Text style={{ color: palette.muted, fontSize: 15, marginBottom: 2 }}>
+        Account balance
+      </Text>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        style={[typography.display, { color: themeColors.text }]}
       >
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 13,
-              fontWeight: "600",
-              textTransform: "uppercase",
-              letterSpacing: 0.8,
-              marginBottom: 6,
-            }}
-            bold
-          >
-            Account Balance
-          </Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-            style={{
-              color: themeColors.text,
-              fontSize: 38,
-              fontWeight: "700",
-              letterSpacing: -1.5,
-              fontVariant: ["tabular-nums"],
-            }}
-            bold
-          >
-            {formattedBalance}
-          </Text>
-        </View>
-      </View>
+        {renderMoney(balance)}
+      </Text>
       {showChart && <BalanceChart organizationId={organization.id} />}
-    </View>
+    </Card>
   );
 }

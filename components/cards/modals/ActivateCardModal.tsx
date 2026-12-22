@@ -3,7 +3,7 @@ import { Modal, View, TextInput } from "react-native";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 
 interface ActivateCardModalProps {
   visible: boolean;
@@ -43,7 +43,7 @@ export default function ActivateCardModal({
         <View
           style={{
             backgroundColor: themeColors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             padding: 20,
             width: "100%",
             maxWidth: 400,

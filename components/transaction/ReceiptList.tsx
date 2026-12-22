@@ -14,6 +14,7 @@ import FileViewerModal from "@/components/FileViewerModal";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
 import DeleteReceiptButton from "@/components/receipts/DeleteReceiptButton";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { getReceiptDeadline } from "@/lib/receiptDeadlines";
@@ -24,7 +25,7 @@ import Transaction from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
-import { cardBorderColor, palette } from "@/styles/theme";
+import { cardBorderColor, palette, radii } from "@/styles/theme";
 
 export function ZoomAndFadeIn() {
   "worklet";
@@ -227,19 +228,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
   return (
     <View style={{ marginBottom: 30 }}>
-      <Text
-        style={{
-          color: palette.muted,
-          fontSize: 13,
-          fontWeight: "600",
-          textTransform: "uppercase",
-          letterSpacing: 0.5,
-          marginBottom: 10,
-          marginLeft: 2,
-        }}
-      >
-        Receipts
-      </Text>
+      <SectionTitle>Receipts</SectionTitle>
       {deadline && (
         <Text
           style={{
@@ -280,7 +269,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
                         width: 150,
                         height: 200,
                         backgroundColor: themeColors.card,
-                        borderRadius: 14,
+                        borderRadius: radii.lg,
                       }}
                     />
                   ) : (
@@ -289,7 +278,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
                         width: 150,
                         height: 200,
                         backgroundColor: themeColors.card,
-                        borderRadius: 14,
+                        borderRadius: radii.lg,
                         justifyContent: "center",
                         alignItems: "center",
                       }}
@@ -335,7 +324,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
             style={{
               width: 150,
               height: 200,
-              borderRadius: 8,
+              borderRadius: radii.lg,
               backgroundColor: themeColors.card,
               borderWidth: 1,
               borderColor: cardBorderColor(isDark),

@@ -45,7 +45,7 @@ export default function TeamAvatars({ users }: { users: OrgUser[] }) {
         flexDirection: "row",
         alignItems: "center",
         paddingHorizontal: PADDING_HORIZONTAL,
-        paddingBottom: 16,
+        paddingVertical: 12,
       }}
     >
       {shown.map((u, i) => (

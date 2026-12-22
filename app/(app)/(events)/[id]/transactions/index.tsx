@@ -17,9 +17,10 @@ import Header from "@/components/organizations/Header";
 import { LoadingSkeleton } from "@/components/organizations/LoadingSkeleton";
 import OfflineNoData from "@/components/organizations/OfflineNoData";
 import PlaygroundBanner from "@/components/organizations/PlaygroundBanner";
-import SectionHeader from "@/components/organizations/SectionHeader";
 import TransactionFilterBar from "@/components/organizations/TransactionFilterBar";
 import TransactionWrapper from "@/components/organizations/TransactionWrapper";
+import Card from "@/components/ui/Card";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { filterCallbackStore } from "@/lib/filterCallbackStore";
 import useTransactions, {
   TransactionFilters,
@@ -292,12 +293,12 @@ export default function Page() {
               {...(isFiltered &&
                 (transactionsError
                   ? {
-                      title: "Couldn't Search",
-                      message: "Something went wrong.\nPull down to try again.",
+                      title: "Couldn't search",
+                      message: "Something went wrong. Pull down to try again.",
                     }
                   : {
-                      title: "No Matches",
-                      message: "Try changing your search\nor filters",
+                      title: "No matches",
+                      message: "Try changing your search or filters.",
                     }))}
             />
           )}
@@ -320,23 +321,16 @@ export default function Page() {
   const renderItem = useCallback(
     ({ item }: { item: ListItemType }) => {
       if (item.type === "header") {
-        return <SectionHeader title={item.title} />;
+        return (
+          <SectionTitle style={{ paddingHorizontal: 24, marginTop: 20 }}>
+            {item.title}
+          </SectionTitle>
+        );
       }
 
       return (
         <View style={{ paddingHorizontal: 20 }}>
-          {/* Opaque card backing: transaction rows use translucent tints and
-              are designed to sit on themeColors.card. Backing them here keeps
-              row colors correct and makes the seams between rows render a
-              consistent card color instead of the page background (which on
-              Android rounds inconsistently and looks like varying gaps). */}
-          <View
-            style={{
-              borderRadius: 8,
-              overflow: "hidden",
-              backgroundColor: themeColors.card,
-            }}
-          >
+          <Card>
             {item.transactions.map((transaction, index) => (
               <TransactionWrapper
                 key={(transaction as ITransaction).id || index}
@@ -345,14 +339,13 @@ export default function Page() {
                 organization={organization}
                 orgId={params.id as `org_${string}`}
                 isFirst={index === 0}
-                isLast={index === item.transactions.length - 1}
               />
             ))}
-          </View>
+          </Card>
         </View>
       );
     },
-    [user, organization, params.id, themeColors.card],
+    [user, organization, params.id],
   );
 
   const getItemType = useCallback((item: ListItemType) => item.type, []);

@@ -1,7 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
-import { View, Text } from "react-native";
-
 import Button from "@/components/Button";
+import Card from "@/components/ui/Card";
+import EmptyMessage from "@/components/ui/EmptyMessage";
 
 interface CardErrorProps {
   error: string;
@@ -10,26 +9,19 @@ interface CardErrorProps {
 
 export default function CardError({ error, onRetry }: CardErrorProps) {
   return (
-    <View
-      style={{
-        padding: 20,
-        backgroundColor: "rgba(239, 68, 68, 0.1)",
-        borderRadius: 10,
-        alignItems: "center",
-        marginBottom: 20,
-      }}
-    >
-      <Ionicons name="alert-circle" size={24} color="#EF4444" />
-      <Text
-        style={{
-          color: "#EF4444",
-          marginVertical: 10,
-          textAlign: "center",
-        }}
+    <Card style={{ marginBottom: 20 }}>
+      <EmptyMessage
+        ionicon="alert-circle-outline"
+        title="Something went wrong"
+        message={error}
+        style={{ paddingVertical: 24 }}
       >
-        {error}
-      </Text>
-      {onRetry && <Button onPress={onRetry}>Retry</Button>}
-    </View>
+        {onRetry && (
+          <Button variant="secondary" onPress={onRetry}>
+            Try again
+          </Button>
+        )}
+      </EmptyMessage>
+    </Card>
   );
 }

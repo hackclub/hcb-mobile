@@ -10,7 +10,7 @@ import {
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
-import { cardBorderColor, palette } from "@/styles/theme";
+import { cardBorderColor, palette, radii } from "@/styles/theme";
 
 export default function CardActionButton({
   icon,
@@ -45,7 +45,7 @@ export default function CardActionButton({
           backgroundColor: themeColors.card,
           borderWidth: 1,
           borderColor: cardBorderColor(isDark),
-          borderRadius: 8,
+          borderRadius: radii.lg,
           paddingVertical: 12,
           paddingHorizontal: 14,
           opacity: pressed ? 0.6 : 1,

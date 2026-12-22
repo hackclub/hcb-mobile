@@ -14,11 +14,12 @@ import { useSWRConfig } from "swr";
 import Button from "@/components/Button";
 import TagChip, { TAG_COLORS } from "@/components/tags/TagChip";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { TagColor } from "@/lib/types/Tag";
 import { useHeaderInset } from "@/lib/useHeaderInset";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import { capitalize } from "@/utils/format";
 
 const COLORS = Object.keys(TAG_COLORS) as TagColor[];
@@ -73,7 +74,7 @@ export default function NewTagPage() {
 
   const inputContainerStyle = {
     backgroundColor: themeColors.card,
-    borderRadius: 8,
+    borderRadius: radii.lg,
     paddingHorizontal: 14,
     paddingVertical: 12,
   };
@@ -97,22 +98,13 @@ export default function NewTagPage() {
         <View
           style={{
             backgroundColor: themeColors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             padding: 20,
             alignItems: "center",
             gap: 8,
           }}
         >
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 12,
-              textTransform: "uppercase",
-              letterSpacing: 0.4,
-            }}
-          >
-            Preview
-          </Text>
+          <SectionTitle>Preview</SectionTitle>
           <TagChip
             tag={{
               label: label.trim() || "Tag label",
@@ -192,7 +184,6 @@ export default function NewTagPage() {
         </View>
 
         <Button
-          variant="primary"
           loading={submitting}
           onPress={handleSubmit}
           style={{ marginTop: 4 }}

@@ -15,7 +15,7 @@ import UserMention from "@/components/UserMention";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import User from "@/lib/types/User";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 import { maybeRequestReview } from "@/utils/storeReview";
 
@@ -120,7 +120,7 @@ export default function CommentField({
         <TextInput
           style={{
             borderWidth: 1,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             padding: 12,
             minHeight: 80,
             fontSize: 16,

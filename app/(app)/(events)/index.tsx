@@ -1,10 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import { ObserveInteractiveMarker } from "expo-observe";
 import { router } from "expo-router";
-import { useFocusEffect, useTheme } from "expo-router/react-navigation";
+import { useFocusEffect } from "expo-router/react-navigation";
 import * as WebBrowser from "expo-web-browser";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
-import { Platform, Pressable, RefreshControl, View } from "react-native";
+import { Platform, RefreshControl, View } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 import ReorderableList, {
@@ -20,6 +19,8 @@ import { HomeLoadingSkeleton } from "@/components/organizations/HomeLoadingSkele
 import InvitationCard from "@/components/organizations/InvitationCard";
 import { NoOrganizationsEmptyState } from "@/components/organizations/NoOrganizationsEmptyState";
 import { Text } from "@/components/Text";
+import { ListRow, ListSection } from "@/components/ui/List";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { asArray } from "@/lib/asArray";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
 import useReorderedOrgs from "@/lib/organization/useReorderedOrgs";
@@ -28,15 +29,14 @@ import { REORDER_PAN_MS } from "@/lib/reorderTiming";
 import GrantCard from "@/lib/types/GrantCard";
 import Invitation from "@/lib/types/Invitation";
 import Organization from "@/lib/types/Organization";
-import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette } from "@/styles/theme";
+import { palette } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 import { BASE } from "@/utils/shareUrl";
 
-const ItemSeparator = () => <View style={{ height: 16 }} />;
+const ItemSeparator = () => <View style={{ height: 12 }} />;
 
 const EventItem = memo(
   ({
@@ -143,8 +143,6 @@ export default function App() {
   );
 
   const { fetcher, mutate } = useSWRConfig();
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const panGesture = useMemo(
     () => Gesture.Pan().activateAfterLongPress(REORDER_PAN_MS),
@@ -217,19 +215,10 @@ export default function App() {
     if (invitations.length === 0 && grantInvites.length === 0) return null;
 
     return (
-      <View style={{ marginTop: 10, marginBottom: 20, borderRadius: 10 }}>
+      <View style={{ marginBottom: 24, gap: 24 }}>
         {invitations.length > 0 && (
-          <>
-            <Text
-              style={{
-                color: palette.muted,
-                fontSize: 12,
-                textTransform: "uppercase",
-                marginBottom: 10,
-              }}
-            >
-              Pending invitations
-            </Text>
+          <View>
+            <SectionTitle>Pending invitations</SectionTitle>
             <View style={{ gap: 10 }}>
               {invitations.map((invitation) => (
                 <InvitationCard
@@ -247,28 +236,18 @@ export default function App() {
                 />
               ))}
             </View>
-          </>
+          </View>
         )}
 
         {grantInvites.length > 0 && (
-          <>
-            <Text
-              style={{
-                color: palette.muted,
-                fontSize: 12,
-                textTransform: "uppercase",
-                marginBottom: 10,
-                marginTop: invitations.length > 0 ? 20 : 0,
-              }}
-            >
-              Available grants
-            </Text>
+          <View>
+            <SectionTitle>Available grants</SectionTitle>
             <View style={{ gap: 10 }}>
               {grantInvites.map((grant) => (
                 <GrantInvite key={grant.id} grant={grant} />
               ))}
             </View>
-          </>
+          </View>
         )}
       </View>
     );
@@ -279,53 +258,31 @@ export default function App() {
 
     return (
       <>
-        <Pressable
-          accessibilityLabel="Apply for new organization"
-          accessibilityHint="Opens the HCB application form in browser"
-          accessibilityRole="button"
-          onPress={openApply}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            marginTop: 10,
-            paddingHorizontal: 16,
-            paddingVertical: 14,
-            borderRadius: 8,
-            justifyContent: "center",
-            backgroundColor: themeColors.card,
-            borderWidth: 1,
-            borderColor: cardBorderColor(isDark),
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <Ionicons name="add" size={20} color={palette.muted} />
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 15,
-              fontWeight: "500",
-            }}
-          >
-            Start a new organization
-          </Text>
-        </Pressable>
+        <ListSection inset="icon" style={{ marginTop: 24 }}>
+          <ListRow
+            ionicon="add"
+            title="Start a new organization"
+            chevron={false}
+            accessibilityHint="Opens the HCB application form in browser"
+            onPress={openApply}
+          />
+        </ListSection>
 
         {orgCount > 2 && (
           <Text
             style={{
               color: palette.muted,
               textAlign: "center",
-              marginTop: 10,
-              marginBottom: 10,
+              fontSize: 13,
+              marginTop: 12,
             }}
           >
-            Drag to reorder organizations
+            Hold and drag to reorder organizations
           </Text>
         )}
       </>
     );
-  }, [orgCount, openApply, themeColors.card, isDark]);
+  }, [orgCount, openApply]);
 
   // While offline nothing is requested, so there is no `error` to go by. Without
   // this check, someone with nothing saved is told they have no organizations.

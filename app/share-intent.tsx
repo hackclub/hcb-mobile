@@ -26,7 +26,7 @@ import Organization from "@/lib/types/Organization";
 import Transaction from "@/lib/types/Transaction";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 import { maybeRequestReview } from "@/utils/storeReview";
 
@@ -572,7 +572,7 @@ function ShareIntent() {
                       style={{
                         width: 120,
                         height: 160,
-                        borderRadius: 8,
+                        borderRadius: radii.lg,
                         backgroundColor: themeColors.card,
                         borderWidth: isSelected ? 3 : 0,
                         borderColor: isSelected ? "#ef4444" : palette.primary,
@@ -698,7 +698,7 @@ function ShareIntent() {
                 <View
                   style={{
                     backgroundColor: themeColors.card,
-                    borderRadius: 8,
+                    borderRadius: radii.lg,
                     padding: 16,
                     marginBottom: 12,
                     borderWidth: 1,
@@ -850,7 +850,7 @@ function ShareIntent() {
                 <View
                   style={{
                     backgroundColor: themeColors.card,
-                    borderRadius: 8,
+                    borderRadius: radii.lg,
                     padding: 16,
                     marginBottom: 12,
                     borderWidth: 1,

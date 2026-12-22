@@ -7,7 +7,7 @@ import { Text } from "@/components/Text";
 import Invitation from "@/lib/types/Invitation";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
-import { palette } from "@/styles/theme";
+import { cardBorderColor, palette, radii } from "@/styles/theme";
 import { orgColor } from "@/utils/org";
 
 export default function InvitationCard({
@@ -34,18 +34,18 @@ export default function InvitationCard({
       underlayColor={themeColors.background}
       activeOpacity={0.7}
       style={{
-        borderRadius: 8,
+        borderRadius: radii.lg,
         overflow: "hidden",
         backgroundColor: themeColors.card,
         borderWidth: 1,
-        borderColor: palette.primary,
+        borderColor: cardBorderColor(isDark),
       }}
     >
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
-          padding: 12,
+          padding: 16,
           gap: 12,
         }}
       >
@@ -54,14 +54,14 @@ export default function InvitationCard({
             source={{ uri: org.icon }}
             cachePolicy="memory-disk"
             contentFit="cover"
-            style={{ width: 40, height: 40, borderRadius: 8 }}
+            style={{ width: 44, height: 44, borderRadius: 11 }}
           />
         ) : (
           <View
             style={{
-              width: 40,
-              height: 40,
-              borderRadius: 8,
+              width: 44,
+              height: 44,
+              borderRadius: 11,
               // Falls back to the invitation's own id so the colour stays
               // stable per-invite even with no organization to key off.
               backgroundColor: orgColor(org?.id ?? invitation.id),
@@ -79,7 +79,7 @@ export default function InvitationCard({
             numberOfLines={largeText ? undefined : 1}
             style={{
               color: themeColors.text,
-              fontSize: 15,
+              fontSize: 17,
               fontWeight: "600",
             }}
           >
@@ -87,18 +87,14 @@ export default function InvitationCard({
           </Text>
           <Text
             numberOfLines={largeText ? undefined : 1}
-            style={{ color: palette.muted, fontSize: 13, marginTop: 2 }}
+            style={{ color: palette.muted, fontSize: 15, marginTop: 2 }}
           >
             {invitation.sender
               ? `${invitation.sender.name} invited you`
               : "You've been invited"}
           </Text>
         </View>
-        <Ionicons
-          name="chevron-forward"
-          size={16}
-          color={isDark ? palette.muted : palette.slate}
-        />
+        <Ionicons name="chevron-forward" size={18} color={palette.muted} />
       </View>
     </TouchableHighlight>
   );

@@ -8,6 +8,7 @@ import { Modal, View, Text } from "react-native";
 
 import Button from "@/components/Button";
 import { useIsDark } from "@/lib/useColorScheme";
+import { radii } from "@/styles/theme";
 
 interface WalletModalProps {
   visible: boolean;
@@ -68,7 +69,7 @@ export default function WalletModal({
         <View
           style={{
             backgroundColor: themeColors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             padding: 20,
             width: "100%",
             maxWidth: 400,

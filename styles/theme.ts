@@ -67,27 +67,45 @@ export function placeholderColor(isDark: boolean): string {
   return isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.24)";
 }
 
+/** Corner sizes. Nested shapes step down one size: sheet, card, control. */
 export const radii = {
-  sm: 4,
-  md: 6,
-  lg: 8,
-  xl: 12,
-  xxl: 18,
+  /** Small marks inside a row, such as an icon tile. */
+  sm: 6,
+  /** Buttons, inputs and segmented controls. */
+  md: 12,
+  /** Cards and grouped lists. */
+  lg: 16,
+  /** Dialogs and toasts. */
+  xl: 20,
+  /** Sheets. */
+  xxl: 24,
+  pill: 9999,
 };
 
+/** Left and right edge of every screen. The card artwork's math assumes 20. */
+export const screenPadding = 20;
+
+/** Text sizes. They follow the iOS text styles so screens match the system. */
 export const typography = {
-  h1: { fontSize: 32, fontWeight: "700" as const, letterSpacing: -0.5 },
-  h2: { fontSize: 22, fontWeight: "700" as const },
+  title: { fontSize: 22, fontWeight: "700" as const, letterSpacing: -0.3 },
+  headline: { fontSize: 17, fontWeight: "600" as const },
   body: { fontSize: 16, fontWeight: "400" as const },
-  small: { fontSize: 13, fontWeight: "400" as const },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: "600" as const,
-    letterSpacing: 0.8,
-    textTransform: "uppercase" as const,
+  subhead: { fontSize: 15, fontWeight: "400" as const },
+  footnote: { fontSize: 13, fontWeight: "400" as const },
+  caption: { fontSize: 12, fontWeight: "500" as const },
+  /** The one big number on a screen. */
+  display: {
+    fontSize: 38,
+    fontWeight: "700" as const,
+    letterSpacing: -1.2,
+    fontVariant: ["tabular-nums"] as "tabular-nums"[],
   },
-  mono: { fontFamily: "JetBrainsMono-Regular", fontSize: 14 },
 };
+
+/** Quiet fill for icon tiles, segmented controls and disabled buttons. */
+export function fillColor(isDark: boolean): string {
+  return isDark ? "rgba(255,255,255,0.08)" : "rgba(60,72,88,0.08)";
+}
 
 export const theme: Theme = {
   ...DarkTheme,
@@ -96,6 +114,7 @@ export const theme: Theme = {
     background: palette.background,
     card: palette.darkless,
     text: palette.smoke,
+    border: "#3b3b45",
     primary: palette.primary,
     notification: palette.primary,
   },
@@ -105,7 +124,9 @@ export const lightTheme: Theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    text: "#1f2d3d",
+    background: "#f3f5f8",
+    text: palette.black,
+    border: palette.smoke,
     card: "#fff",
     primary: palette.primary,
     notification: palette.primary,

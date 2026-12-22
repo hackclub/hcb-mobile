@@ -2,6 +2,8 @@ import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef } from "react";
 import { Animated, View, useWindowDimensions } from "react-native";
 
+import { radii } from "@/styles/theme";
+
 export default function CardListSkeleton() {
   const { colors: themeColors } = useTheme();
   const { width } = useWindowDimensions();
@@ -75,7 +77,7 @@ export default function CardListSkeleton() {
                   width: 80,
                   height: 20,
                   backgroundColor: themeColors.card,
-                  borderRadius: 15,
+                  borderRadius: radii.lg,
                   position: "absolute",
                   right: 0,
                   opacity: shimmerOpacity,

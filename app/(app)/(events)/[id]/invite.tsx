@@ -16,11 +16,12 @@ import useSWRMutation from "swr/mutation";
 import Button from "@/components/Button";
 import KeyboardDoneBar from "@/components/KeyboardDoneBar";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { OrganizerPositionRole } from "@/lib/types/OrganizerPosition";
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import { parseAmountCents } from "@/utils/amount";
 
 const ALLOWANCE_ACCESSORY_ID = "invite-allowance";
@@ -86,20 +87,7 @@ function RoleToggle({
 }
 
 function FieldLabel({ children }: { children: string }) {
-  return (
-    <Text
-      style={{
-        fontSize: 13,
-        fontWeight: "600",
-        color: palette.muted,
-        textTransform: "uppercase",
-        letterSpacing: 0.4,
-        marginBottom: 8,
-      }}
-    >
-      {children}
-    </Text>
-  );
+  return <SectionTitle>{children}</SectionTitle>;
 }
 
 export default function InvitePage() {
@@ -173,14 +161,14 @@ export default function InvitePage() {
   const inputStyle = {
     backgroundColor: themeColors.card,
     color: themeColors.text,
-    borderRadius: 10,
+    borderRadius: radii.lg,
     padding: 12,
     fontSize: 15,
   } as const;
 
   const sectionStyle = {
     backgroundColor: themeColors.card,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     overflow: "hidden",
   } as const;
 
@@ -356,7 +344,6 @@ export default function InvitePage() {
         )}
 
         <Button
-          variant="primary"
           icon="send"
           iconSize={24}
           loading={isMutating}

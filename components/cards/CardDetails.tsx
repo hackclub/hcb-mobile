@@ -12,6 +12,7 @@ import CopyableRow from "./CopyableRow";
 
 import Divider from "@/components/Divider";
 import { Text } from "@/components/Text";
+import SectionTitle from "@/components/ui/SectionTitle";
 import UserAvatar from "@/components/UserAvatar";
 import UserMention from "@/components/UserMention";
 import { toast } from "@/lib/toast";
@@ -20,7 +21,7 @@ import GrantCard from "@/lib/types/GrantCard";
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { CardDetails as StripeCardDetails } from "@/lib/useStripeCardDetails";
-import { cardBorderColor, palette } from "@/styles/theme";
+import { cardBorderColor, palette, radii } from "@/styles/theme";
 import {
   redactedCardNumber,
   renderCardNumber,
@@ -143,7 +144,7 @@ export default function CardDetails({
       style={{
         marginBottom: 24,
         padding: 20,
-        borderRadius: 8,
+        borderRadius: radii.lg,
         backgroundColor: themeColors.card,
         borderWidth: 1,
         borderColor: cardBorderColor(isDark),
@@ -514,15 +515,7 @@ export default function CardDetails({
           }}
         >
           <View>
-            <Text
-              style={{
-                fontSize: 12,
-                color: palette.muted,
-                textTransform: "uppercase",
-              }}
-            >
-              Spending Limit
-            </Text>
+            <SectionTitle>Spending Limit</SectionTitle>
             <Text
               style={{
                 fontSize: 16,
@@ -534,16 +527,7 @@ export default function CardDetails({
             </Text>
           </View>
           <View>
-            <Text
-              style={{
-                fontSize: 12,
-                textAlign: "right",
-                color: palette.muted,
-                textTransform: "uppercase",
-              }}
-            >
-              Total Spent
-            </Text>
+            <SectionTitle>Total Spent</SectionTitle>
             <Text
               style={{
                 fontSize: 16,

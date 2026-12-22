@@ -8,7 +8,7 @@ import { Text } from "@/components/Text";
 import Organization from "@/lib/types/Organization";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 
 export default function SubOrganizationsPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,7 +47,7 @@ export default function SubOrganizationsPage() {
         <View
           style={{
             backgroundColor: themeColors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             overflow: "hidden",
           }}
         >

@@ -27,7 +27,7 @@ import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import useOfflineSWR from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 import { handleCreateCard } from "@/utils/cardActions";
 
 export default function Page() {
@@ -314,7 +314,7 @@ export default function Page() {
               style={{
                 backgroundColor: themeColors.card,
                 color: themeColors.text,
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 padding: 12,
                 marginBottom: 16,
                 fontSize: 15,
@@ -328,7 +328,7 @@ export default function Page() {
               style={{
                 backgroundColor: themeColors.card,
                 color: themeColors.text,
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 padding: 12,
                 marginBottom: 16,
                 fontSize: 15,
@@ -342,7 +342,7 @@ export default function Page() {
               style={{
                 backgroundColor: themeColors.card,
                 color: themeColors.text,
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 padding: 12,
                 marginBottom: 16,
                 fontSize: 15,
@@ -364,7 +364,7 @@ export default function Page() {
                 style={{
                   backgroundColor: themeColors.card,
                   color: themeColors.text,
-                  borderRadius: 8,
+                  borderRadius: radii.lg,
                   padding: 12,
                   width: "48%",
                   fontSize: 15,
@@ -378,7 +378,7 @@ export default function Page() {
                 style={{
                   backgroundColor: themeColors.card,
                   color: themeColors.text,
-                  borderRadius: 8,
+                  borderRadius: radii.lg,
                   padding: 12,
                   width: "48%",
                   fontSize: 15,
@@ -401,7 +401,7 @@ export default function Page() {
                 style={{
                   backgroundColor: themeColors.card,
                   color: themeColors.text,
-                  borderRadius: 8,
+                  borderRadius: radii.lg,
                   padding: 12,
                   width: "48%",
                   fontSize: 15,
@@ -413,7 +413,7 @@ export default function Page() {
                 style={{
                   backgroundColor: themeColors.card,
                   color: themeColors.text,
-                  borderRadius: 8,
+                  borderRadius: radii.lg,
                   padding: 12,
                   width: "48%",
                   fontSize: 15,

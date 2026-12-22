@@ -16,7 +16,7 @@ interface TransactionWrapperProps {
   orgId: `org_${string}`;
   index?: number;
   isFirst?: boolean;
-  isLast?: boolean;
+  showDate?: boolean;
 }
 
 function TransactionWrapper({
@@ -25,7 +25,7 @@ function TransactionWrapper({
   organization,
   orgId,
   isFirst = false,
-  isLast = false,
+  showDate,
 }: TransactionWrapperProps) {
   const { colors: themeColors } = useTheme();
 
@@ -84,7 +84,7 @@ function TransactionWrapper({
           orgId={orgId}
           transaction={item}
           top={isFirst}
-          bottom={isLast}
+          showDate={showDate}
         />
       </TouchableHighlight>
     </View>
@@ -95,11 +95,13 @@ export default memo(TransactionWrapper, (prevProps, nextProps) => {
   return (
     prevProps.item.id === nextProps.item.id &&
     prevProps.item.missing_receipt === nextProps.item.missing_receipt &&
+    prevProps.item.memo === nextProps.item.memo &&
+    prevProps.item.amount_cents === nextProps.item.amount_cents &&
+    prevProps.item.date === nextProps.item.date &&
     prevProps.item.pending === nextProps.item.pending &&
     prevProps.item.declined === nextProps.item.declined &&
     prevProps.item.reversed === nextProps.item.reversed &&
     prevProps.isFirst === nextProps.isFirst &&
-    prevProps.isLast === nextProps.isLast &&
     prevProps.user?.id === nextProps.user?.id &&
     prevProps.organization?.id === nextProps.organization?.id
   );

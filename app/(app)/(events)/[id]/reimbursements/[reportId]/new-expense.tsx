@@ -28,7 +28,7 @@ import {
   reimbursementReportsKey,
 } from "@/lib/types/Reimbursement";
 import { useIsDark } from "@/lib/useColorScheme";
-import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { cardBorderColor, palette, subTextColor, radii } from "@/styles/theme";
 import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 
 type ReceiptImage = {
@@ -60,7 +60,7 @@ export default function NewExpensePage() {
 
   const cardStyle = {
     backgroundColor: themeColors.card,
-    borderRadius: 8,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor,
   } as const;
@@ -380,7 +380,7 @@ export default function NewExpensePage() {
           </View>
         </View>
 
-        <Button variant="primary" loading={submitting} onPress={handleSubmit}>
+        <Button loading={submitting} onPress={handleSubmit}>
           Add Expense
         </Button>
       </ScrollView>

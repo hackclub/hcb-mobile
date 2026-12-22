@@ -8,6 +8,7 @@ export function renderMoney(cents: number) {
     "$" +
     (Math.abs(cents) / 100).toLocaleString(undefined, {
       minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     })
   );
 }
@@ -18,6 +19,15 @@ export function renderDate(date: string) {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC", // Prevent JS from doing timezone conversion
+  });
+}
+
+/** "Dec 20", for rows where the year is clear from context. */
+export function renderShortDate(date: string) {
+  return new Date(date).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
     timeZone: "UTC", // Prevent JS from doing timezone conversion
   });
 }

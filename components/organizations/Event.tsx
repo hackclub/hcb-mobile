@@ -7,12 +7,13 @@ import useSWR from "swr";
 
 import EventBalance from "./EventBalance";
 
+import Badge from "@/components/Badge";
 import { Text } from "@/components/Text";
 import { REORDER_LONG_PRESS_MS } from "@/lib/reorderTiming";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useLargeText } from "@/lib/useLargeText";
-import { cardBorderColor, palette } from "@/styles/theme";
+import { cardBorderColor, palette, radii } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 import { orgColor } from "@/utils/org";
 
@@ -54,24 +55,31 @@ const Event = memo(
               cachePolicy="memory-disk"
               contentFit="cover"
               style={{
-                width: 52,
-                height: 52,
-                borderRadius: 10,
+                width: 48,
+                height: 48,
+                borderRadius: 12,
                 marginRight: 14,
               }}
             />
           ) : (
             <View
               style={{
-                borderRadius: 10,
-                width: 52,
-                height: 52,
+                borderRadius: 12,
+                width: 48,
+                height: 48,
                 backgroundColor: color,
                 marginRight: 14,
                 alignItems: "center",
                 justifyContent: "center",
               }}
-            />
+            >
+              <Text
+                maxFontSizeMultiplier={1}
+                style={{ color: "#fff", fontSize: 22, fontWeight: "700" }}
+              >
+                {event.name.trim().charAt(0).toUpperCase()}
+              </Text>
+            </View>
           )}
           <View style={{ flexDirection: "column", flex: 1 }}>
             <View
@@ -86,7 +94,7 @@ const Event = memo(
                 numberOfLines={largeText ? undefined : 1}
                 style={{
                   color: themeColors.text,
-                  fontSize: 16,
+                  fontSize: 17,
                   fontWeight: "600",
                   flexShrink: 1,
                 }}
@@ -94,37 +102,16 @@ const Event = memo(
                 {event.name}
               </Text>
               {data?.playground_mode && (
-                <View
-                  style={{
-                    backgroundColor: isDark ? "#1a2d45" : "#dbeeff",
-                    paddingVertical: 3,
-                    paddingHorizontal: 10,
-                    borderRadius: 9999,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: isDark ? "#6cb4f5" : "#1a6fbf",
-                      fontSize: 12,
-                      fontWeight: "500",
-                    }}
-                  >
-                    Playground
-                  </Text>
-                </View>
+                <Badge color={palette.blue}>Playground</Badge>
               )}
             </View>
             {!hideBalance && (
-              <View style={{ marginTop: 4 }}>
+              <View style={{ marginTop: 2 }}>
                 <EventBalance balance_cents={data?.balance_cents} />
               </View>
             )}
           </View>
-          <Ionicons
-            name="chevron-forward"
-            size={18}
-            color={isDark ? palette.muted : palette.slate}
-          />
+          <Ionicons name="chevron-forward" size={18} color={palette.muted} />
         </View>
       </>
     );
@@ -141,13 +128,13 @@ const Event = memo(
         disabled={isActive}
         underlayColor={isActive ? "transparent" : themeColors.background}
         activeOpacity={isActive ? 1 : 0.7}
-        style={{ borderRadius: 8, overflow: "hidden" }}
+        style={{ borderRadius: radii.lg, overflow: "hidden" }}
       >
         {event.background_image ? (
           <View
             style={{
               backgroundColor: themeColors.card,
-              borderRadius: 8,
+              borderRadius: radii.lg,
               overflow: "hidden",
               position: "relative",
               borderWidth: 1,
@@ -171,7 +158,7 @@ const Event = memo(
                 width: "100%",
                 height: "100%",
                 backgroundColor: themeColors.card,
-                borderRadius: 8,
+                borderRadius: radii.lg,
               }}
               contentFit="cover"
             />
@@ -180,7 +167,7 @@ const Event = memo(
                 backgroundColor: isDark
                   ? "rgba(37, 36, 41, 0.85)"
                   : "rgba(255, 255, 255, 0.88)",
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 position: "relative",
                 zIndex: 1,
               }}
@@ -193,7 +180,7 @@ const Event = memo(
             style={StyleSheet.compose(
               {
                 backgroundColor: themeColors.card,
-                borderRadius: 8,
+                borderRadius: radii.lg,
                 overflow: "hidden",
                 borderWidth: 1,
                 borderColor: cardBorderColor(isDark),

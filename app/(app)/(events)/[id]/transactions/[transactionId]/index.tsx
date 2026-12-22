@@ -33,6 +33,7 @@ import ExpensePayoutTransaction from "@/components/transaction/types/ExpensePayo
 import InvoiceTransaction from "@/components/transaction/types/InvoiceTransaction";
 import TransferTransaction from "@/components/transaction/types/TransferTransaction";
 import WiseTransaction from "@/components/transaction/types/WiseTransaction";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { TransactionPolicy } from "@/lib/policies";
 import { invalidateReceiptCaches } from "@/lib/receipts";
 import IComment from "@/lib/types/Comment";
@@ -262,19 +263,7 @@ export default function TransactionPage({
 
         {transaction.tags && transaction.tags.length > 0 && (
           <View style={{ marginBottom: 20 }}>
-            <Text
-              style={{
-                color: palette.muted,
-                fontSize: 13,
-                fontWeight: "600",
-                textTransform: "uppercase",
-                letterSpacing: 0.5,
-                marginBottom: 8,
-                marginLeft: 2,
-              }}
-            >
-              Tags
-            </Text>
+            <SectionTitle>Tags</SectionTitle>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {transaction.tags.map((tag) => (
                 <TagChip key={tag.id} tag={tag} />
@@ -287,18 +276,7 @@ export default function TransactionPage({
           <View style={{ gap: 12 }}>
             {comments && comments.length > 0 && (
               <>
-                <Text
-                  style={{
-                    color: palette.muted,
-                    fontSize: 13,
-                    fontWeight: "600",
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5,
-                    marginLeft: 2,
-                  }}
-                >
-                  Comments
-                </Text>
+                <SectionTitle>Comments</SectionTitle>
                 <View style={{ gap: 12 }}>
                   {comments.map((comment) => (
                     <Comment comment={comment} key={comment.id} />

@@ -13,6 +13,7 @@ import TransactionTitle, {
 } from "@/components/transaction/TransactionTitle";
 import UserMention from "@/components/UserMention";
 import { TransactionCheckDeposit } from "@/lib/types/Transaction";
+import { radii } from "@/styles/theme";
 import { renderMoney, statusColor } from "@/utils/format";
 
 export default function CheckDepositTransaction(
@@ -39,7 +40,7 @@ export default function CheckDepositTransaction(
           style={{
             width: "100%",
             height: 150,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             marginBottom: 30,
             backgroundColor: themeColors.card,
           }}
@@ -50,7 +51,7 @@ export default function CheckDepositTransaction(
           style={{
             width: "100%",
             height: 150,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             marginBottom: 30,
             backgroundColor: themeColors.card,
           }}

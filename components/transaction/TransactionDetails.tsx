@@ -2,12 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import React, { ReactElement } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/Text";
+import Card from "@/components/ui/Card";
+import { ListSeparator } from "@/components/ui/List";
+import SectionTitle from "@/components/ui/SectionTitle";
 import Transaction from "@/lib/types/Transaction";
-import { useIsDark } from "@/lib/useColorScheme";
-import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
+import { palette } from "@/styles/theme";
 
 interface Detail {
   label: string;
@@ -23,7 +25,7 @@ export function descriptionDetail(
 ): Detail {
   return {
     label: "Memo",
-    value: transaction.memo ? transaction.memo : "Add Description",
+    value: transaction.memo ? transaction.memo : "Add a memo",
     onPress() {
       router.push({
         pathname: "/(app)/(events)/[id]/transactions/[transactionId]/rename",
@@ -45,37 +47,11 @@ export default function TransactionDetails({
   title?: string;
 }) {
   const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-  const borderColor = cardBorderColor(isDark);
-  const subColor = subTextColor(isDark);
 
   return (
-    <View style={{ marginBottom: 20 }}>
-      {title && (
-        <Text
-          style={{
-            color: palette.muted,
-            fontSize: 13,
-            fontWeight: "600",
-            textTransform: "uppercase",
-            letterSpacing: 0.5,
-            marginBottom: 8,
-            marginLeft: 2,
-          }}
-        >
-          {title}
-        </Text>
-      )}
-
-      <View
-        style={{
-          backgroundColor: themeColors.card,
-          borderRadius: 8,
-          borderWidth: 1,
-          borderColor,
-          overflow: "hidden",
-        }}
-      >
+    <View style={{ marginBottom: 24 }}>
+      {title && <SectionTitle>{title}</SectionTitle>}
+      <Card>
         {details.map(
           (
             {
@@ -93,12 +69,15 @@ export default function TransactionDetails({
                   flexDirection: "row",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  paddingHorizontal: 14,
+                  minHeight: 48,
+                  paddingHorizontal: 16,
                   paddingVertical: 12,
-                  gap: 12,
+                  gap: 16,
                 }}
               >
-                <Text style={{ color: subColor, fontSize: 14, flexShrink: 0 }}>
+                <Text
+                  style={{ color: palette.muted, fontSize: 15, flexShrink: 0 }}
+                >
                   {label}
                 </Text>
                 {typeof value === "string" ? (
@@ -109,7 +88,7 @@ export default function TransactionDetails({
                       flex: 1,
                       textAlign: "right",
                       fontFamily,
-                      fontSize: 14,
+                      fontSize: 15,
                     }}
                     selectable
                   >
@@ -138,8 +117,9 @@ export default function TransactionDetails({
                 {onPress && (
                   <Ionicons
                     name={pressIconName}
-                    size={16}
+                    size={18}
                     color={palette.muted}
+                    style={{ marginLeft: -8 }}
                   />
                 )}
               </View>
@@ -147,22 +127,14 @@ export default function TransactionDetails({
 
             return (
               <View key={label}>
-                {index > 0 && (
-                  <View
-                    style={{
-                      height: StyleSheet.hairlineWidth,
-                      backgroundColor: borderColor,
-                      marginHorizontal: 14,
-                    }}
-                  />
-                )}
+                {index > 0 && <ListSeparator />}
                 {onPress ? (
                   <Pressable
                     accessibilityRole="button"
                     onPress={onPress}
-                    style={({ pressed }) => ({
-                      opacity: pressed ? 0.6 : 1,
-                    })}
+                    style={({ pressed }) =>
+                      pressed && { backgroundColor: themeColors.background }
+                    }
                   >
                     {rowContent}
                   </Pressable>
@@ -173,7 +145,7 @@ export default function TransactionDetails({
             );
           },
         )}
-      </View>
+      </Card>
     </View>
   );
 }

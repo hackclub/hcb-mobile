@@ -1,14 +1,10 @@
+import { useTheme } from "expo-router/react-navigation";
 import React from "react";
-import {
-  Dimensions,
-  Modal,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Modal, StyleSheet, TouchableOpacity, View } from "react-native";
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
+import { palette, radii, readableTextColor } from "@/styles/theme";
 
 interface AlertButton {
   text: string;
@@ -24,8 +20,6 @@ interface CustomAlertProps {
   onDismiss?: () => void;
 }
 
-const { width } = Dimensions.get("window");
-
 export const CustomAlert: React.FC<CustomAlertProps> = ({
   visible,
   title,
@@ -33,6 +27,7 @@ export const CustomAlert: React.FC<CustomAlertProps> = ({
   buttons = [{ text: "OK" }],
   onDismiss,
 }) => {
+  const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
 
   const handleButtonPress = (button: AlertButton) => {
@@ -40,28 +35,6 @@ export const CustomAlert: React.FC<CustomAlertProps> = ({
       button.onPress();
     }
     onDismiss?.();
-  };
-
-  const getButtonStyle = (style?: "default" | "cancel" | "destructive") => {
-    switch (style) {
-      case "destructive":
-        return [styles.button, styles.destructiveButton];
-      case "cancel":
-        return [styles.button, styles.cancelButton];
-      default:
-        return [styles.button, styles.defaultButton];
-    }
-  };
-
-  const getButtonTextStyle = (style?: "default" | "cancel" | "destructive") => {
-    switch (style) {
-      case "destructive":
-        return [styles.buttonText, styles.destructiveText];
-      case "cancel":
-        return [styles.buttonText, styles.cancelText];
-      default:
-        return [styles.buttonText, styles.defaultText];
-    }
   };
 
   return (
@@ -73,38 +46,37 @@ export const CustomAlert: React.FC<CustomAlertProps> = ({
     >
       <View style={styles.overlay}>
         <View
-          style={[
-            styles.alertContainer,
-            { backgroundColor: isDark ? "#2c2c2e" : "#ffffff" },
-          ]}
+          accessibilityViewIsModal
+          style={[styles.alertContainer, { backgroundColor: themeColors.card }]}
         >
           {title && (
-            <Text
-              style={[styles.title, { color: isDark ? "#ffffff" : "#000000" }]}
-            >
+            <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
           )}
-          {message && (
-            <Text
-              style={[
-                styles.message,
-                { color: isDark ? "#ffffff" : "#000000" },
-              ]}
-            >
-              {message}
-            </Text>
-          )}
+          {message && <Text style={styles.message}>{message}</Text>}
           <View style={styles.buttonContainer}>
             {buttons.map((button, index) => (
               <TouchableOpacity
                 accessibilityRole="button"
                 key={index}
-                style={getButtonStyle(button.style)}
+                style={styles.button}
                 onPress={() => handleButtonPress(button)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
-                <Text style={getButtonTextStyle(button.style)}>
+                <Text
+                  style={[
+                    styles.buttonText,
+                    {
+                      color:
+                        button.style === "destructive"
+                          ? readableTextColor(palette.red, isDark)
+                          : button.style === "cancel"
+                            ? palette.muted
+                            : palette.blue,
+                    },
+                  ]}
+                >
                   {button.text}
                 </Text>
               </TouchableOpacity>
@@ -122,57 +94,41 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "center",
     alignItems: "center",
+    padding: 32,
   },
   alertContainer: {
-    width: width * 0.8,
-    maxWidth: 300,
-    borderRadius: 13,
-    padding: 20,
+    width: "100%",
+    maxWidth: 340,
+    borderRadius: radii.xxl,
+    paddingTop: 24,
+    paddingHorizontal: 24,
+    paddingBottom: 12,
   },
   title: {
-    fontSize: 17,
+    fontSize: 20,
     fontWeight: "600",
-    textAlign: "center",
     marginBottom: 8,
   },
   message: {
-    fontSize: 13,
-    textAlign: "center",
-    marginBottom: 20,
-    lineHeight: 18,
+    fontSize: 15,
+    lineHeight: 21,
+    color: palette.muted,
   },
+  // Wraps and stacks when the labels are long or the text is large.
   buttonContainer: {
     flexDirection: "row",
-    justifyContent: "space-around",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    marginTop: 16,
+    marginHorizontal: -12,
   },
   button: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 6,
-    marginHorizontal: 4,
-  },
-  defaultButton: {
-    backgroundColor: "#007AFF",
-  },
-  cancelButton: {
-    backgroundColor: "transparent",
-  },
-  destructiveButton: {
-    backgroundColor: "#FF3B30",
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: 12,
   },
   buttonText: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "600",
-    textAlign: "center",
-  },
-  defaultText: {
-    color: "#ffffff",
-  },
-  cancelText: {
-    color: "#ffffff",
-  },
-  destructiveText: {
-    color: "#ffffff",
   },
 });

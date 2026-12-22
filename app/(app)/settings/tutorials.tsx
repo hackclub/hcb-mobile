@@ -5,6 +5,7 @@ import { Platform, ScrollView, TouchableOpacity, View } from "react-native";
 
 import { Text } from "@/components/Text";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { radii } from "@/styles/theme";
 const ExpoTtpEdu = Platform.OS === "ios" ? require("expo-ttp-edu") : null;
 
 export default function Page() {
@@ -32,7 +33,7 @@ export default function Page() {
           onPress={handleTapToPayEducation}
           style={{
             backgroundColor: colors.card,
-            borderRadius: 8,
+            borderRadius: radii.lg,
             padding: 24,
             width: "100%",
             shadowColor: "#000",

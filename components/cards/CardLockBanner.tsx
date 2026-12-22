@@ -10,7 +10,7 @@ import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
 import Transaction from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 
 /**
  * Tells a cardholder that their cards are locked over missing receipts, or are
@@ -59,10 +59,10 @@ export default function CardLockBanner({
           flexDirection: "row",
           alignItems: "center",
           gap: 12,
-          padding: 14,
-          borderRadius: 8,
+          padding: 16,
+          borderRadius: radii.lg,
           borderWidth: 1,
-          borderColor: color,
+          borderColor: `${color}66`,
           backgroundColor: colors.card,
           opacity: pressed ? 0.7 : 1,
         },
