@@ -1,12 +1,12 @@
 import Checkbox from "expo-checkbox";
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
-import { Linking, Modal, Pressable, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 
 import Button from "@/components/Button";
+import CardDialog from "@/components/cards/modals/CardDialog";
 import { Text } from "@/components/Text";
-import { useIsDark } from "@/lib/useColorScheme";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
+import { palette, radii } from "@/styles/theme";
 
 const CONDUCT_URL = "https://hackclub.com/conduct";
 const ISSUING_TERMS_URL =
@@ -41,8 +41,8 @@ function TermRow({
       <Checkbox
         value={checked}
         onValueChange={onToggle}
-        color={checked ? palette.primary : undefined}
-        style={{ marginTop: 2, borderRadius: 4 }}
+        color={checked ? palette.blue : undefined}
+        style={{ marginTop: 2, borderRadius: radii.sm }}
       />
       <Text
         style={{
@@ -65,9 +65,6 @@ export default function GrantTermsModal({
   organizationName,
   activating,
 }: GrantTermsModalProps) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-
   const [purposeChecked, setPurposeChecked] = useState(false);
   const [conductChecked, setConductChecked] = useState(false);
   const [termsChecked, setTermsChecked] = useState(false);
@@ -83,108 +80,58 @@ export default function GrantTermsModal({
   const allChecked = purposeChecked && conductChecked && termsChecked;
 
   const linkStyle = {
-    color: palette.info,
+    fontSize: 14,
+    color: palette.blue,
     textDecorationLine: "underline" as const,
   };
 
   return (
-    <Modal
+    <CardDialog
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      onClose={onClose}
+      title="Activate your grant card"
+      message="Before you can start spending, you need to agree to the Card Issuing Terms and pledge to use the card responsibly."
     >
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "rgba(0, 0, 0, 0.5)",
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 20,
-        }}
-      >
-        <View
-          style={{
-            backgroundColor: themeColors.card,
-            borderRadius: radii.xl,
-            borderWidth: 1,
-            borderColor: cardBorderColor(isDark),
-            padding: 20,
-            width: "100%",
-            maxWidth: 400,
-          }}
+      <View style={{ gap: 16 }}>
+        <TermRow
+          checked={purposeChecked}
+          onToggle={() => setPurposeChecked((c) => !c)}
         >
+          I will only use this card for the intended purpose and adhere to the
+          instructions provided by {organizationName}
+        </TermRow>
+        <TermRow
+          checked={conductChecked}
+          onToggle={() => setConductChecked((c) => !c)}
+        >
+          I will abide by the{" "}
+          <Text style={linkStyle} onPress={() => Linking.openURL(CONDUCT_URL)}>
+            Code of Conduct
+          </Text>{" "}
+          and understand that fraudulent activity will result in a ban
+        </TermRow>
+        <TermRow
+          checked={termsChecked}
+          onToggle={() => setTermsChecked((c) => !c)}
+        >
+          I agree to the{" "}
           <Text
-            style={{
-              fontSize: 20,
-              fontWeight: "700",
-              color: themeColors.text,
-              marginBottom: 8,
-            }}
+            style={linkStyle}
+            onPress={() => Linking.openURL(ISSUING_TERMS_URL)}
           >
-            Activate your grant card
+            Card Issuing Terms
           </Text>
-          <Text
-            style={{
-              fontSize: 14,
-              lineHeight: 20,
-              color: palette.muted,
-              marginBottom: 20,
-            }}
-          >
-            Before you can start spending, you need to agree to the Card Issuing
-            Terms and pledge to use the card responsibly.
-          </Text>
-
-          <View style={{ gap: 16, marginBottom: 24 }}>
-            <TermRow
-              checked={purposeChecked}
-              onToggle={() => setPurposeChecked((c) => !c)}
-            >
-              I will only use this card for the intended purpose and adhere to
-              the instructions provided by {organizationName}
-            </TermRow>
-            <TermRow
-              checked={conductChecked}
-              onToggle={() => setConductChecked((c) => !c)}
-            >
-              I will abide by the{" "}
-              <Text
-                style={linkStyle}
-                onPress={() => Linking.openURL(CONDUCT_URL)}
-              >
-                Code of Conduct
-              </Text>{" "}
-              and understand that fraudulent activity will result in a ban
-            </TermRow>
-            <TermRow
-              checked={termsChecked}
-              onToggle={() => setTermsChecked((c) => !c)}
-            >
-              I agree to the{" "}
-              <Text
-                style={linkStyle}
-                onPress={() => Linking.openURL(ISSUING_TERMS_URL)}
-              >
-                Card Issuing Terms
-              </Text>
-            </TermRow>
-          </View>
-
-          <View style={{ gap: 10 }}>
-            <Button
-              onPress={onAgree}
-              loading={activating}
-              disabled={!allChecked}
-            >
-              Start spending
-            </Button>
-            <Button variant="ghost" onPress={onClose} disabled={activating}>
-              Cancel
-            </Button>
-          </View>
-        </View>
+        </TermRow>
       </View>
-    </Modal>
+
+      <View style={{ gap: 10 }}>
+        <Button onPress={onAgree} loading={activating} disabled={!allChecked}>
+          Start spending
+        </Button>
+        <Button variant="ghost" onPress={onClose} disabled={activating}>
+          Cancel
+        </Button>
+      </View>
+    </CardDialog>
   );
 }

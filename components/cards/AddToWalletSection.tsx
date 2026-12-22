@@ -42,7 +42,7 @@ export default function AddToWalletSection({
             style={{
               height: 48,
               width: "100%",
-              marginBottom: 20,
+              marginBottom: 24,
             }}
             iOSButtonStyle={isDark ? "onDarkBackground" : "onLightBackground"}
             cardDetails={{

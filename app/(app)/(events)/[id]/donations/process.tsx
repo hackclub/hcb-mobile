@@ -4,8 +4,8 @@ import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { router, useNavigation } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { useEffect, useState } from "react";
-import { Alert, Platform, StatusBar, View, ViewStyle } from "react-native";
+import { ReactNode, useEffect, useState } from "react";
+import { Alert, Platform, StatusBar, View } from "react-native";
 // @ts-expect-error react-native-qrcode-styled has no TypeScript definitions
 import QRCodeStyled from "react-native-qrcode-styled";
 import {
@@ -13,14 +13,21 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-import StyledButton from "@/components/Button";
+import Button from "@/components/Button";
 import HeaderTextButton from "@/components/HeaderTextButton";
 import { Text } from "@/components/Text";
+import Card from "@/components/ui/Card";
 import { clearPaymentData, getPaymentData } from "@/lib/paymentStore";
 import { TerminalErrorCopy } from "@/lib/stripeTerminalErrors";
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette } from "@/styles/theme";
+import {
+  fillColor,
+  palette,
+  readableTextColor,
+  typography,
+} from "@/styles/theme";
 import { buildDonationStartUrl } from "@/utils/donationLink";
+import { renderMoney } from "@/utils/format";
 
 function QRCodeCard({
   donationUrl,
@@ -29,19 +36,13 @@ function QRCodeCard({
   donationUrl: string;
   amount?: string;
 }) {
-  const isDark = useIsDark();
   return (
-    <View
+    <Card
       style={{
         alignItems: "center",
+        // White in dark mode too, or cameras can't read the code.
         backgroundColor: "#fff",
         padding: 24,
-        borderRadius: 20,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: isDark ? 0.3 : 0.12,
-        shadowRadius: 12,
-        elevation: 5,
         marginBottom: Platform.OS === "android" ? 96 : 64,
       }}
     >
@@ -53,16 +54,16 @@ function QRCodeCard({
         pieceCornerType="rounded"
         isPiecesGlued={true}
         pieceBorderRadius={2}
-        color="#1f2d3d"
+        color={palette.black}
       />
       {amount && (
         <Text
           style={{
-            color: "#1f2d3d",
-            marginTop: 16,
+            ...typography.title,
+            color: palette.black,
+            marginTop: 12,
             textAlign: "center",
             fontSize: 28,
-            fontWeight: "600",
           }}
         >
           {amount}
@@ -70,58 +71,57 @@ function QRCodeCard({
       )}
       <Text
         style={{
-          color: palette.muted,
-          marginTop: 8,
+          color: palette.slate,
+          marginTop: 4,
           textAlign: "center",
-          fontSize: 14,
+          fontSize: 15,
         }}
       >
         Scan to complete donation
       </Text>
-    </View>
+    </Card>
   );
 }
 
-function StatusIcon({ status }: { status: string }) {
+function StatusIcon({ status }: { status: "ready" | "success" | "error" }) {
   const isDark = useIsDark();
-  const color = status === "success" ? palette.success : palette.primary;
-  const bgColor =
-    status === "success"
-      ? isDark
-        ? "rgba(51, 214, 166, 0.15)"
-        : "rgba(51, 214, 166, 0.1)"
-      : isDark
-        ? "rgba(236, 55, 80, 0.15)"
-        : "rgba(236, 55, 80, 0.1)";
+  const { colors: themeColors } = useTheme();
+  const { name, color, fill } = {
+    ready: {
+      name: "card-outline" as const,
+      color: themeColors.text,
+      fill: fillColor(isDark),
+    },
+    success: {
+      name: "checkmark" as const,
+      color: readableTextColor(palette.green, isDark),
+      fill: `${palette.green}26`,
+    },
+    error: {
+      name: "close" as const,
+      color: readableTextColor(palette.red, isDark),
+      fill: `${palette.red}26`,
+    },
+  }[status];
 
   return (
     <View
       style={{
-        width: 120,
-        height: 120,
-        borderRadius: 60,
-        backgroundColor: bgColor,
+        width: 88,
+        height: 88,
+        borderRadius: 44,
+        backgroundColor: fill,
         justifyContent: "center",
         alignItems: "center",
         marginBottom: 24,
       }}
     >
-      <Ionicons
-        name={status === "success" ? "checkmark-circle" : "close-circle"}
-        size={72}
-        color={color}
-      />
+      <Ionicons name={name} size={44} color={color} />
     </View>
   );
 }
 
-function ButtonGroup({
-  children,
-  style,
-}: {
-  children: React.ReactNode;
-  style?: ViewStyle;
-}) {
+function ButtonGroup({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   // On Android, safe area insets at bottom are often 0, so add minimum padding
   const bottomPadding =
@@ -132,47 +132,11 @@ function ButtonGroup({
         width: "100%",
         position: "absolute",
         bottom: bottomPadding,
-        alignItems: "center",
-        ...style,
+        gap: 10,
       }}
     >
       {children}
     </View>
-  );
-}
-
-function ActionButton({
-  onPress,
-  children,
-  style,
-  variant = "primary",
-  loading,
-  disabled,
-}: {
-  onPress: () => void;
-  children: React.ReactNode;
-  style?: ViewStyle;
-  variant?: "primary" | "secondary" | "outline" | "ghost";
-  loading?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <StyledButton
-      onPress={onPress}
-      variant={variant}
-      fontSize={17}
-      loading={loading}
-      disabled={disabled}
-      style={{
-        width: "100%",
-        alignSelf: "center",
-        marginBottom: 12,
-        paddingVertical: 16,
-        ...style,
-      }}
-    >
-      {children}
-    </StyledButton>
   );
 }
 
@@ -212,7 +176,7 @@ export default function Page() {
     message,
     receivingGoods,
   });
-  const donationAmount = `$${((payment?.amount ?? 0) / 100).toFixed(2)}`;
+  const donationAmount = renderMoney(payment?.amount ?? 0);
 
   const handlePayment = async () => {
     if (!collectPayment) return;
@@ -229,12 +193,12 @@ export default function Page() {
 
   const handleCopyLink = async () => {
     await Clipboard.setStringAsync(donationUrl);
-    Alert.alert("Copied!", "Donation link copied to clipboard.");
+    Alert.alert("Link copied", "The donation link is on your clipboard.");
   };
 
   useEffect(() => {
     navigation.setOptions({
-      title: showQR ? "Donation Link" : "Process Donation",
+      title: showQR ? "Donation link" : "Process donation",
       headerLeft: () => (
         <>
           {Platform.OS === "android" ? (
@@ -274,22 +238,17 @@ export default function Page() {
           >
             <StatusIcon status="success" />
             <Text
-              style={{
-                fontSize: 32,
-                fontWeight: "700",
-                marginBottom: 8,
-                color: theme.colors.text,
-                letterSpacing: -0.5,
-              }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ ...typography.display, marginBottom: 8 }}
             >
               {donationAmount}
             </Text>
             <Text
               style={{
-                fontSize: 18,
-                fontWeight: "500",
+                ...typography.headline,
                 marginBottom: 4,
-                color: theme.colors.text,
+                textAlign: "center",
               }}
             >
               {name ? `Thank you, ${name}!` : "Thank you!"}
@@ -304,20 +263,22 @@ export default function Page() {
               Donation completed successfully
             </Text>
             {email && (
-              <View
+              <Card
                 style={{
-                  marginTop: 20,
+                  marginTop: 24,
                   alignItems: "center",
-                  backgroundColor: isDark ? theme.colors.card : "#f1f5f9",
                   paddingVertical: 12,
                   paddingHorizontal: 20,
-                  borderRadius: 12,
                 }}
               >
                 <View
                   style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
                 >
-                  <Icon glyph="email" size={18} color={palette.muted} />
+                  <Icon
+                    glyph="email"
+                    size={20}
+                    color={readableTextColor(palette.muted, isDark)}
+                  />
                   <Text
                     style={{
                       fontSize: 14,
@@ -337,19 +298,17 @@ export default function Page() {
                 >
                   {email}
                 </Text>
-              </View>
+              </Card>
             )}
             <ButtonGroup>
-              <ActionButton onPress={router.back} style={{ marginBottom: 0 }}>
-                Done
-              </ActionButton>
+              <Button onPress={router.back}>Done</Button>
             </ButtonGroup>
           </View>
         );
 
       case "error":
         return (
-          <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+          <View style={{ flex: 1 }}>
             <View
               style={{
                 flex: 1,
@@ -362,15 +321,13 @@ export default function Page() {
                   <StatusIcon status="error" />
                   <Text
                     style={{
-                      fontSize: 24,
-                      fontWeight: "600",
-                      color: theme.colors.text,
+                      ...typography.title,
                       marginBottom: 8,
                       textAlign: "center",
                       paddingHorizontal: 24,
                     }}
                   >
-                    {failure?.title || "Payment Failed"}
+                    {failure?.title || "Payment failed"}
                   </Text>
                   <Text
                     style={{
@@ -394,27 +351,17 @@ export default function Page() {
             <ButtonGroup>
               {showQR ? (
                 <>
-                  <ActionButton onPress={handleCopyLink}>
-                    Copy Link
-                  </ActionButton>
-                  <ActionButton
-                    onPress={() => setShowQR(false)}
-                    variant="ghost"
-                    style={{ marginBottom: 0 }}
-                  >
+                  <Button onPress={handleCopyLink}>Copy link</Button>
+                  <Button onPress={() => setShowQR(false)} variant="ghost">
                     Back
-                  </ActionButton>
+                  </Button>
                 </>
               ) : (
                 <>
-                  <ActionButton onPress={handlePayment}>Try Again</ActionButton>
-                  <ActionButton
-                    onPress={() => setShowQR(true)}
-                    variant="outline"
-                    style={{ marginBottom: 0 }}
-                  >
-                    Use QR Code Instead
-                  </ActionButton>
+                  <Button onPress={handlePayment}>Try again</Button>
+                  <Button onPress={() => setShowQR(true)} variant="secondary">
+                    Use a QR code instead
+                  </Button>
                 </>
               )}
             </ButtonGroup>
@@ -437,14 +384,10 @@ export default function Page() {
             >
               <QRCodeCard donationUrl={donationUrl} amount={donationAmount} />
               <ButtonGroup>
-                <ActionButton onPress={handleCopyLink}>Copy Link</ActionButton>
-                <ActionButton
-                  onPress={() => setShowQR(false)}
-                  variant="ghost"
-                  style={{ marginBottom: 0 }}
-                >
+                <Button onPress={handleCopyLink}>Copy link</Button>
+                <Button onPress={() => setShowQR(false)} variant="ghost">
                   Back to Tap to Pay
-                </ActionButton>
+                </Button>
               </ButtonGroup>
             </View>
           );
@@ -460,33 +403,14 @@ export default function Page() {
               paddingBottom: 140,
             }}
           >
-            <View
-              style={{
-                width: 100,
-                height: 100,
-                borderRadius: 50,
-                backgroundColor: isDark
-                  ? "rgba(236, 55, 80, 0.12)"
-                  : "rgba(236, 55, 80, 0.08)",
-                justifyContent: "center",
-                alignItems: "center",
-                marginBottom: 32,
-              }}
-            >
-              <Icon glyph="card" size={48} color={palette.primary} />
-            </View>
-            <Text
-              style={{ color: palette.muted, fontSize: 16, marginBottom: 8 }}
-            >
+            <StatusIcon status="ready" />
+            <Text style={{ color: palette.muted, fontSize: 15 }}>
               Donation amount
             </Text>
             <Text
-              style={{
-                fontSize: 56,
-                color: theme.colors.text,
-                fontWeight: "300",
-                letterSpacing: -2,
-              }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ ...typography.display, fontSize: 56 }}
             >
               {donationAmount}
             </Text>
@@ -495,23 +419,19 @@ export default function Page() {
                 style={{
                   fontSize: 15,
                   color: palette.muted,
-                  marginTop: 12,
+                  marginTop: 4,
                 }}
               >
                 from {name}
               </Text>
             )}
             <ButtonGroup>
-              <ActionButton onPress={handlePayment} loading={isProcessing}>
+              <Button onPress={handlePayment} loading={isProcessing}>
                 Tap to Pay{Platform.OS === "ios" ? " on iPhone" : ""}
-              </ActionButton>
-              <ActionButton
-                onPress={() => setShowQR(true)}
-                variant="outline"
-                style={{ marginBottom: 0 }}
-              >
-                Show QR Code
-              </ActionButton>
+              </Button>
+              <Button onPress={() => setShowQR(true)} variant="secondary">
+                Show a QR code
+              </Button>
             </ButtonGroup>
           </View>
         );

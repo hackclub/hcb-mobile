@@ -1,97 +1,74 @@
-import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef } from "react";
-import { View, Animated } from "react-native";
+import { Animated, View } from "react-native";
 
-export const LoadingSkeleton = () => {
-  const { colors: themeColors } = useTheme();
-  const shimmerAnim = useRef(new Animated.Value(0)).current;
+import Card from "@/components/ui/Card";
+import { ListSeparator } from "@/components/ui/List";
+import { useIsDark } from "@/lib/useColorScheme";
+import { fillColor, radii } from "@/styles/theme";
+
+/** Placeholder for titled cards of rows, such as transactions by day. */
+export const LoadingSkeleton = ({ sections = 4 }: { sections?: number }) => {
+  const isDark = useIsDark();
+  const opacity = useRef(new Animated.Value(0.5)).current;
 
   useEffect(() => {
-    Animated.loop(
+    const animation = Animated.loop(
       Animated.sequence([
-        Animated.timing(shimmerAnim, {
+        Animated.timing(opacity, {
           toValue: 1,
-          duration: 1200,
+          duration: 1000,
           useNativeDriver: true,
         }),
-        Animated.timing(shimmerAnim, {
-          toValue: 0,
-          duration: 1200,
+        Animated.timing(opacity, {
+          toValue: 0.5,
+          duration: 1000,
           useNativeDriver: true,
         }),
       ]),
-    ).start();
-  }, [shimmerAnim]);
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [opacity]);
 
-  const shimmerOpacity = shimmerAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.4, 0.8],
-  });
+  const bar = {
+    height: 14,
+    borderRadius: radii.sm,
+    backgroundColor: fillColor(isDark),
+  };
 
   return (
-    <View style={{ flex: 1, backgroundColor: themeColors.background }}>
-      {[1, 2, 3, 4].map((section) => (
-        <View key={section} style={{ marginBottom: 20 }}>
-          <Animated.View
-            style={{
-              height: 14,
-              backgroundColor: themeColors.border,
-              borderRadius: 4,
-              width: "25%",
-              marginBottom: 12,
-              opacity: shimmerOpacity,
-            }}
+    <Animated.View style={{ opacity }}>
+      {Array.from({ length: sections }, (_, section) => (
+        <View key={section} style={{ marginBottom: 24 }}>
+          <View
+            style={[bar, { width: "30%", marginLeft: 4, marginBottom: 12 }]}
           />
-
-          {[1, 2].map((item) => (
-            <View
-              key={item}
-              style={{
-                marginBottom: 1,
-                backgroundColor: themeColors.card,
-                padding: 10,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-                borderRadius: item === 1 ? 8 : 0,
-                borderBottomLeftRadius: item === 2 ? 8 : 0,
-                borderBottomRightRadius: item === 2 ? 8 : 0,
-                borderTopLeftRadius: item === 1 ? 8 : 0,
-                borderTopRightRadius: item === 1 ? 8 : 0,
-              }}
-            >
-              <View
-                style={{
-                  width: 20,
-                  height: 20,
-                  backgroundColor: themeColors.border,
-                  borderRadius: 10,
-                }}
-              />
-
-              <View style={{ flex: 1 }}>
+          <Card>
+            {[0, 1].map((row) => (
+              <View key={row}>
+                {row > 0 && <ListSeparator inset={60} />}
                 <View
                   style={{
-                    height: 14,
-                    backgroundColor: themeColors.border,
-                    borderRadius: 4,
-                    width: "80%",
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                    minHeight: 60,
+                    paddingHorizontal: 16,
                   }}
-                />
+                >
+                  <View
+                    style={[bar, { width: 32, height: 32, borderRadius: 16 }]}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <View style={[bar, { width: row === 0 ? "70%" : "50%" }]} />
+                  </View>
+                  <View style={[bar, { width: 56 }]} />
+                </View>
               </View>
-
-              <View
-                style={{
-                  height: 14,
-                  backgroundColor: themeColors.border,
-                  borderRadius: 4,
-                  width: "15%",
-                }}
-              />
-            </View>
-          ))}
+            ))}
+          </Card>
         </View>
       ))}
-    </View>
+    </Animated.View>
   );
 };

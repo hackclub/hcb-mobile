@@ -7,7 +7,6 @@ import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -155,12 +154,12 @@ export default function Page() {
             actions={[
               {
                 id: "toggleCanceledCards",
-                title: "Hide Canceled Cards",
+                title: "Hide canceled cards",
                 state: canceledCardsShown ? "off" : "on",
               },
               {
                 id: "toggleFrozenCards",
-                title: "Hide Frozen Cards",
+                title: "Hide frozen cards",
                 state: frozenCardsShown ? "off" : "on",
               },
             ]}
@@ -318,19 +317,7 @@ export default function Page() {
   }
 
   if (!sortedCards) {
-    return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{
-          flex: 1,
-          paddingTop: headerInset,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <CardListSkeleton />
-      </ScrollView>
-    );
+    return <CardListSkeleton />;
   }
 
   if (filteredCards.length === 0) {
@@ -362,12 +349,13 @@ export default function Page() {
           <Text
             style={{
               color: palette.muted,
+              fontSize: 13,
               textAlign: "center",
               marginTop: 10,
               marginBottom: 10,
             }}
           >
-            Drag to reorder cards
+            Touch and hold a card to move it
           </Text>
         ) : null
       }

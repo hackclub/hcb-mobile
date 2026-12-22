@@ -1,64 +1,62 @@
 import Icon from "@thedev132/hackclub-icons-rn";
 import { useTheme } from "expo-router/react-navigation";
 import { ComponentProps } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleProp,
-  ViewStyle,
-} from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
+import { cardBorderColor, radii } from "@/styles/theme";
 
+/** An everyday action on a card. Sits in a row of 1–3 under the artwork. */
 export default function CardActionButton({
   icon,
   label,
   onPress,
   loading,
-  destructive,
-  style,
+  accessibilityLabel,
 }: {
   icon: ComponentProps<typeof Icon>["glyph"];
   label: string;
-  onPress?: () => void;
+  onPress: () => void;
   loading?: boolean;
-  destructive?: boolean;
-  style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
-  const color = destructive ? palette.primary : (themeColors.text as string);
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: loading, busy: loading }}
       onPress={onPress}
       disabled={loading}
-      style={({ pressed }) => [
-        {
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          backgroundColor: themeColors.card,
-          borderWidth: 1,
-          borderColor: cardBorderColor(isDark),
-          borderRadius: radii.lg,
-          paddingVertical: 12,
-          paddingHorizontal: 14,
-          opacity: pressed ? 0.6 : 1,
-        },
-        style,
-      ]}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: 72,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 4,
+        paddingVertical: 10,
+        paddingHorizontal: 8,
+        backgroundColor: themeColors.card,
+        borderRadius: radii.lg,
+        borderCurve: "continuous",
+        borderWidth: 1,
+        borderColor: cardBorderColor(isDark),
+        opacity: pressed ? 0.6 : 1,
+      })}
     >
-      {loading ? (
-        <ActivityIndicator size="small" color={color} />
-      ) : (
-        <Icon glyph={icon} size={20} color={color} />
-      )}
-      <Text style={{ fontSize: 16, fontWeight: "600", color }}>{label}</Text>
+      <View style={{ height: 26, justifyContent: "center" }}>
+        {loading ? (
+          <ActivityIndicator size="small" color={themeColors.text} />
+        ) : (
+          <Icon glyph={icon} size={26} color={themeColors.text as string} />
+        )}
+      </View>
+      <Text style={{ fontSize: 14, fontWeight: "600", textAlign: "center" }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

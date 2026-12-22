@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
+import Button from "@/components/Button";
 import AddToWalletSection from "@/components/cards/AddToWalletSection";
 import CardActionButton from "@/components/cards/CardActionButton";
 import CardDetails from "@/components/cards/CardDetails";
@@ -23,6 +24,7 @@ import CardSkeleton from "@/components/cards/CardSkeleton";
 import CardTransactions from "@/components/cards/CardTransactions";
 import ActivateCardModal from "@/components/cards/modals/ActivateCardModal";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
+import { ListRow, ListSection } from "@/components/ui/List";
 import useClient from "@/lib/client";
 import useTransactions from "@/lib/organization/useTransactions";
 import { CardPolicy } from "@/lib/policies";
@@ -34,7 +36,6 @@ import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import useSkeletonAnimation from "@/lib/useSkeletonAnimation";
 import useStripeCardDetails from "@/lib/useStripeCardDetails";
 import { palette } from "@/styles/theme";
 import {
@@ -98,15 +99,12 @@ export default function CardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const { isOnline } = useOffline();
   const cardError = cardFetchError
-    ? "Unable to load card details. Please try again later."
+    ? "We couldn't load this card. Please try again."
     : !card && !isOnline
       ? "You're offline. This card will load when you're back online."
       : null;
-  const [transactionError, setTransactionError] = useState<string | null>(null);
-  const [cardExpanded, setCardExpanded] = useState(false);
   const fadeAnim = useState(new Animated.Value(0))[0];
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-  const createSkeletonStyle = useSkeletonAnimation();
   const [errorDisplayReady, setErrorDisplayReady] = useState(false);
   const [showActivateModal, setShowActivateModal] = useState(false);
   const [last4, setLast4] = useState("");
@@ -211,16 +209,6 @@ export default function CardPage() {
     mutate: mutateTransactions,
   } = useTransactions(id, "cards");
 
-  useEffect(() => {
-    if (transactionsError && errorDisplayReady) {
-      setTransactionError(
-        "Unable to load transaction history. Pull down to retry.",
-      );
-    } else if (!transactionsError) {
-      setTransactionError(null);
-    }
-  }, [transactionsError, errorDisplayReady]);
-
   const { mutate } = useSWRConfig();
   const [cardLoaded, setCardLoaded] = useState(false);
 
@@ -249,13 +237,22 @@ export default function CardPage() {
     try {
       await mutateCard();
       await mutateTransactions();
-      setTransactionError(null);
     } catch (err) {
       console.error("Refresh error", err, { context: { cardId: card?.id } });
     } finally {
       setRefreshing(false);
     }
   }, [mutateCard, card?.id, mutateTransactions]);
+
+  // Only a load that worked may say there are no transactions.
+  const transactionsMessage =
+    transactions.length > 0
+      ? null
+      : !isOnline
+        ? "You're offline. They'll load when you're back online."
+        : transactionsError && errorDisplayReady
+          ? "Pull down to try again."
+          : null;
 
   const cardPattern = useCardPattern(card, !!isVirtualCard);
   const pattern = cardPattern?.pattern;
@@ -326,56 +323,53 @@ export default function CardPage() {
         {card && (
           <CardDisplay
             card={card}
-            isGrantCard={false}
-            cardExpanded={cardExpanded}
-            setCardExpanded={setCardExpanded}
             details={details}
             onCardLoad={() => setCardLoaded(true)}
             pattern={pattern}
             patternDimensions={patternDimensions}
-            cardName={cardName}
           />
         )}
 
-        {card?.status != "canceled" &&
-          (canActivate || canFreeze || canBurn) && (
-            <View style={{ flexDirection: "row", gap: 12, marginBottom: 20 }}>
-              {canActivate && (
+        {canActivate && (
+          <Button
+            style={{ marginBottom: 24 }}
+            onPress={() => setShowActivateModal(true)}
+          >
+            Activate card
+          </Button>
+        )}
+
+        {card &&
+          card.status !== "canceled" &&
+          (canToggleDetails || canFreeze) && (
+            <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
+              {canToggleDetails && (
                 <CardActionButton
-                  icon="rep"
-                  label="Activate Card"
-                  style={{ flex: 1 }}
-                  onPress={() => setShowActivateModal(true)}
+                  icon={detailsRevealed ? "private" : "view"}
+                  label={detailsRevealed ? "Hide details" : "Show details"}
+                  accessibilityLabel={
+                    detailsRevealed ? "Hide card details" : "Show card details"
+                  }
+                  loading={detailsLoading || cardDetailsLoading}
+                  onPress={() =>
+                    toggleCardDetails(
+                      detailsRevealed,
+                      setCardDetailsLoading,
+                      toggleDetailsRevealed,
+                    )
+                  }
                 />
               )}
               {canFreeze && (
                 <CardActionButton
                   icon="freeze"
-                  label={card?.status === "active" ? "Freeze" : "Defrost"}
-                  loading={!!isUpdatingStatus}
-                  style={{ flex: 1 }}
+                  label={card.status === "active" ? "Freeze" : "Defrost"}
+                  loading={isUpdatingStatus}
                   onPress={() =>
                     toggleCardFrozen(
-                      card as Card,
+                      card,
                       setIsUpdatingStatus,
                       onSuccessfulStatusChange,
-                      hcb,
-                    )
-                  }
-                />
-              )}
-              {canBurn && (
-                <CardActionButton
-                  icon="fire"
-                  label="Burn Card"
-                  destructive
-                  loading={isBurningCard}
-                  style={{ flex: 1 }}
-                  onPress={() =>
-                    handleBurnCard(
-                      card as Card,
-                      setIsBurningCard,
-                      () => mutateCard(),
                       hcb,
                     )
                   }
@@ -395,33 +389,43 @@ export default function CardPage() {
         {card && (
           <CardDetails
             card={card}
-            isGrantCard={false}
             isCardholder={isCardholder}
-            cardName={cardName}
             details={details}
             detailsRevealed={detailsRevealed}
-            detailsLoading={detailsLoading}
-            cardDetailsLoading={cardDetailsLoading}
-            createSkeletonStyle={createSkeletonStyle}
+            detailsLoading={detailsLoading || cardDetailsLoading}
             user={user}
-            onToggleDetails={
-              canToggleDetails
-                ? () =>
-                    toggleCardDetails(
-                      detailsRevealed,
-                      setCardDetailsLoading,
-                      toggleDetailsRevealed,
-                    )
-                : undefined
-            }
           />
         )}
 
-        {!transactionError && !transactionsLoading && (
+        {/* Above the transactions: they load as you scroll, so nothing below
+            them stays put. */}
+        {card && card.status !== "canceled" && canBurn && (
+          <ListSection inset="icon" style={{ marginBottom: 28 }}>
+            <ListRow
+              icon="fire"
+              title="Burn card"
+              destructive
+              loading={isBurningCard}
+              onPress={() =>
+                handleBurnCard(
+                  card as Card,
+                  setIsBurningCard,
+                  () => mutateCard(),
+                  hcb,
+                )
+              }
+            />
+          </ListSection>
+        )}
+
+        {(card || transactions.length > 0) && (
           <CardTransactions
             transactions={transactions}
-            transactionsLoading={transactionsLoading}
-            transactionError={transactionError}
+            transactionsLoading={
+              transactions.length === 0 &&
+              (transactionsLoading || !!transactionsError)
+            }
+            transactionError={transactionsMessage}
             isLoadingMore={isLoadingMore || false}
             card={card as Card}
             _card={card as Card}

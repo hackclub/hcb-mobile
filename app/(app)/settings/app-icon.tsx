@@ -4,12 +4,13 @@ import Constants from "expo-constants";
 import { Stack } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { Image, ScrollView } from "react-native";
 
-import { Text } from "@/components/Text";
+import { ListRow, ListSection } from "@/components/ui/List";
+import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { radii } from "@/styles/theme";
+import { palette, readableTextColor, screenPadding } from "@/styles/theme";
 
 const icons: { [key: string]: number | null } = {
   default: require("../../../assets/icons/default.png"),
@@ -55,14 +56,14 @@ const iconKeyMap: { [key: string]: string } = {
 const getDisplayName = (key: string) => {
   const nameMap: { [key: string]: string } = {
     default: "Default",
-    hackathongrant: "Hackathon Grant",
-    cashmoney: "Cash Money",
+    hackathongrant: "Hackathon grant",
+    cashmoney: "Cash money",
     christmas: "Christmas",
     frc: "FRC",
-    "admin light": "Admin Light",
-    "admin dark": "Admin Dark",
+    "admin light": "Admin light",
+    "admin dark": "Admin dark",
     platinum: "Platinum",
-    testflight: "Testflight",
+    testflight: "TestFlight",
     hacknight: "Hacknight",
     premium: "Premium",
   };
@@ -78,6 +79,7 @@ const isChristmasSeason = () => {
 
 export default function Page() {
   const { colors } = useTheme();
+  const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const [currentIcon, setCurrentIcon] = useState<string>("default");
   const { data: availableIcons } = useOfflineSWR<Record<string, boolean>>(
@@ -168,54 +170,39 @@ export default function Page() {
       contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={{
-        paddingHorizontal: 20,
-        paddingBottom: 100,
-        paddingTop: headerInset,
+        paddingHorizontal: screenPadding,
+        paddingTop: 4 + headerInset,
+        paddingBottom: 40,
       }}
     >
       <Stack.Screen options={{ headerLargeTitle: true, title: "App icon" }} />
-      <View style={{ gap: 12 }}>
-        <View style={{ gap: 12 }}>
-          {iconList.map(({ key, value }) => (
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ selected: currentIcon === key }}
-              key={key}
-              style={{
-                backgroundColor: colors.card,
-                borderRadius: radii.lg,
-                padding: 18,
-                flexDirection: "row",
-                alignItems: "center",
-                borderWidth: 2,
-                borderColor:
-                  currentIcon === key ? colors.primary : "transparent",
-              }}
-              onPress={() => handleSelect(key)}
-            >
+      <ListSection inset="avatar">
+        {iconList.map(({ key, value }) => (
+          <ListRow
+            key={key}
+            leading={
               <Image
                 source={value}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 8,
-                  marginRight: 12,
-                }}
+                style={{ width: 40, height: 40, borderRadius: 9 }}
               />
-              <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>
-                {getDisplayName(key)}
-              </Text>
-              {currentIcon === key && (
+            }
+            title={getDisplayName(key)}
+            trailing={
+              currentIcon === key && (
                 <Ionicons
-                  name="checkmark-circle"
+                  name="checkmark"
                   size={24}
-                  color={colors.primary}
+                  color={readableTextColor(palette.blue, isDark)}
                 />
-              )}
-            </Pressable>
-          ))}
-        </View>
-      </View>
+              )
+            }
+            chevron={false}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: currentIcon === key }}
+            onPress={() => handleSelect(key)}
+          />
+        ))}
+      </ListSection>
     </ScrollView>
   );
 }

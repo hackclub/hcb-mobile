@@ -6,20 +6,22 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
+import {
+  Field,
+  FormField,
+  FormSection,
+} from "@/components/organizations/transfer/TransferFormUI";
 import TagChip, { TAG_COLORS } from "@/components/tags/TagChip";
-import { Text } from "@/components/Text";
-import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { TagColor } from "@/lib/types/Tag";
-import { useHeaderInset } from "@/lib/useHeaderInset";
-import { palette, radii } from "@/styles/theme";
+import { screenPadding } from "@/styles/theme";
 import { capitalize } from "@/utils/format";
 
 const COLORS = Object.keys(TAG_COLORS) as TagColor[];
@@ -27,7 +29,7 @@ const COLORS = Object.keys(TAG_COLORS) as TagColor[];
 export default function NewTagPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors: themeColors } = useTheme();
-  const headerInset = useHeaderInset();
+  const { bottom } = useSafeAreaInsets();
   const hcb = useClient();
   const { mutate } = useSWRConfig();
 
@@ -64,47 +66,28 @@ export default function NewTagPage() {
     }
   };
 
-  const labelStyle = {
-    fontSize: 13,
-    fontWeight: "600" as const,
-    color: palette.muted,
-    textTransform: "uppercase" as const,
-    letterSpacing: 0.4,
-  };
-
-  const inputContainerStyle = {
-    backgroundColor: themeColors.card,
-    borderRadius: radii.lg,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  };
-
   return (
+    // No backgroundColor: the formSheet's own material shows through.
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 16 + headerInset,
-          paddingBottom: 32,
-          gap: 16,
+          paddingHorizontal: screenPadding,
+          paddingTop: 8,
+          paddingBottom: bottom + 24,
+          gap: 20,
         }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Preview */}
         <View
           style={{
-            backgroundColor: themeColors.card,
-            borderRadius: radii.lg,
-            padding: 20,
-            alignItems: "center",
-            gap: 8,
+            flexDirection: "row",
+            justifyContent: "center",
+            paddingVertical: 8,
           }}
         >
-          <SectionTitle>Preview</SectionTitle>
           <TagChip
             tag={{
               label: label.trim() || "Tag label",
@@ -114,80 +97,77 @@ export default function NewTagPage() {
           />
         </View>
 
-        {/* Label */}
-        <View style={{ gap: 6 }}>
-          <Text style={labelStyle}>Label</Text>
-          <View style={inputContainerStyle}>
-            <TextInput
-              value={label}
-              onChangeText={setLabel}
-              placeholder="e.g. Travel, Equipment"
-              placeholderTextColor={palette.muted}
-              style={{ color: themeColors.text, fontSize: 16 }}
-              autoFocus
-              maxLength={50}
-            />
-          </View>
-        </View>
+        <FormSection>
+          <FormField
+            label="Label"
+            value={label}
+            onChangeText={setLabel}
+            placeholder="Travel, equipment…"
+            autoFocus
+            maxLength={50}
+          />
+          <Field label="Color">
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Color"
+              style={{ flexDirection: "row", flexWrap: "wrap" }}
+            >
+              {COLORS.map((c) => (
+                <Pressable
+                  key={c}
+                  onPress={() => setColor(c)}
+                  accessibilityRole="radio"
+                  accessibilityLabel={c === "muted" ? "Gray" : capitalize(c)}
+                  accessibilityState={{
+                    selected: color === c,
+                    checked: color === c,
+                  }}
+                  style={({ pressed }) => ({
+                    width: "25%",
+                    height: 48,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <View
+                    style={{
+                      width: 40,
+                      height: 40,
+                      padding: 3,
+                      borderRadius: 20,
+                      borderWidth: 2,
+                      borderColor:
+                        color === c ? themeColors.text : "transparent",
+                    }}
+                  >
+                    <View
+                      style={{
+                        flex: 1,
+                        borderRadius: 15,
+                        backgroundColor: TAG_COLORS[c],
+                      }}
+                    />
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </Field>
+          <FormField
+            label="Emoji"
+            optional
+            description="Shown instead of the color dot."
+            value={emoji}
+            onChangeText={(t) => {
+              // keep only the first grapheme cluster (emoji or char)
+              const chars = [...t];
+              setEmoji(chars.slice(0, 1).join(""));
+            }}
+            placeholder="🚀"
+          />
+        </FormSection>
 
-        {/* Color */}
-        <View style={{ gap: 10 }}>
-          <Text style={labelStyle}>Color</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            {COLORS.map((c) => (
-              <Pressable
-                key={c}
-                onPress={() => setColor(c)}
-                hitSlop={5}
-                accessibilityRole="button"
-                accessibilityLabel={c === "muted" ? "Gray" : capitalize(c)}
-                accessibilityState={{ selected: color === c }}
-                style={({ pressed }) => ({
-                  width: 38,
-                  height: 38,
-                  borderRadius: 19,
-                  backgroundColor: TAG_COLORS[c],
-                  alignItems: "center",
-                  justifyContent: "center",
-                  opacity: pressed ? 0.7 : 1,
-                  borderWidth: color === c ? 3 : 0,
-                  borderColor: "#fff",
-                  shadowColor: color === c ? TAG_COLORS[c] : "transparent",
-                  shadowOpacity: 0.6,
-                  shadowRadius: 6,
-                  shadowOffset: { width: 0, height: 2 },
-                })}
-              />
-            ))}
-          </View>
-        </View>
-
-        {/* Emoji */}
-        <View style={{ gap: 6 }}>
-          <Text style={labelStyle}>Emoji (optional)</Text>
-          <View style={inputContainerStyle}>
-            <TextInput
-              value={emoji}
-              onChangeText={(t) => {
-                // keep only the first grapheme cluster (emoji or char)
-                const chars = [...t];
-                setEmoji(chars.slice(0, 1).join(""));
-              }}
-              placeholder="🚀"
-              placeholderTextColor={palette.muted}
-              style={{ color: themeColors.text, fontSize: 22 }}
-            />
-          </View>
-          <Text style={{ color: palette.muted, fontSize: 13 }}>
-            Shown instead of the color dot on tag chips.
-          </Text>
-        </View>
-
-        <Button
-          loading={submitting}
-          onPress={handleSubmit}
-          style={{ marginTop: 4 }}
-        >
+        <Button variant="green" loading={submitting} onPress={handleSubmit}>
           Create tag
         </Button>
       </ScrollView>

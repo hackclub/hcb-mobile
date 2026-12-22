@@ -1,5 +1,6 @@
 import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Ionicons } from "@expo/vector-icons";
+import { format } from "date-fns";
 import { Image } from "expo-image";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
@@ -21,8 +22,12 @@ import { useSWRConfig } from "swr";
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import ErrorHandoff from "@/components/ErrorHandoff";
+import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
-import SectionTitle from "@/components/ui/SectionTitle";
+import TransactionDetails from "@/components/transaction/TransactionDetails";
+import Card from "@/components/ui/Card";
+import EmptyMessage from "@/components/ui/EmptyMessage";
+import { ListRow, ListSection } from "@/components/ui/List";
 import { parseApiError } from "@/lib/alertUtils";
 import { takePhoto } from "@/lib/camera";
 import useClient from "@/lib/client";
@@ -37,8 +42,15 @@ import {
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
-import { renderDate, renderMoney } from "@/utils/format";
+import {
+  fillColor,
+  palette,
+  radii,
+  readableTextColor,
+  screenPadding,
+  typography,
+} from "@/styles/theme";
+import { renderMoney } from "@/utils/format";
 import { shareUrl } from "@/utils/shareUrl";
 
 interface PaginatedExpenses {
@@ -51,69 +63,18 @@ interface ViewerState {
   expenseId: string;
 }
 
-function StatusBanner({
-  color,
-  icon,
-  children,
-}: {
-  color: string;
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  children: string;
-}) {
-  return (
-    <View
-      style={{
-        backgroundColor: `${color}20`,
-        borderRadius: 8,
-        padding: 14,
-        flexDirection: "row",
-        gap: 10,
-        alignItems: "flex-start",
-      }}
-    >
-      <Ionicons name={icon} size={18} color={color} />
-      <Text style={{ color, fontSize: 14, flex: 1, lineHeight: 20 }}>
-        {children}
-      </Text>
-    </View>
-  );
-}
+/** What happens next, for the states a person waits in. */
+const STATUS_MESSAGES: Partial<Record<ReimbursementReport["status"], string>> =
+  {
+    submitted: "Your report has been submitted and is awaiting review.",
+    reimbursement_requested:
+      "The HCB team is processing your reimbursement. This typically takes up to 2 business days.",
+    reimbursement_approved: "Approved! Your reimbursement is on its way.",
+    reimbursed: "Your reimbursement has been sent.",
+    rejected: "This report was rejected.",
+  };
 
-function Divider() {
-  const { colors: themeColors } = useTheme();
-  return (
-    <View
-      style={{
-        height: 1,
-        backgroundColor: themeColors.border,
-        marginHorizontal: 16,
-      }}
-    />
-  );
-}
-
-function DetailRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-      }}
-    >
-      <Text style={{ color: palette.muted, fontSize: 15 }}>{label}</Text>
-      <View style={{ flex: 1, alignItems: "flex-end" }}>{children}</View>
-    </View>
-  );
-}
+const RECEIPT_SIZE = 64;
 
 function ExpenseReceiptsSection({
   expense,
@@ -129,9 +90,12 @@ function ExpenseReceiptsSection({
   const { showActionSheetWithOptions } = useActionSheet();
   const [uploading, setUploading] = useState(false);
 
-  const { data: receipts, mutate: mutateReceipts } = useOfflineSWR<Receipt[]>(
-    `receipts?expense_id=${expense.id}`,
-  );
+  const {
+    data: receipts,
+    isLoading,
+    mutate: mutateReceipts,
+  } = useOfflineSWR<Receipt[]>(`receipts?expense_id=${expense.id}`);
+  const failedToLoad = !receipts && !isLoading;
   const receiptList = receipts ?? [];
 
   const uploadReceipt = async (uri: string) => {
@@ -151,7 +115,7 @@ function ExpenseReceiptsSection({
       await mutateReceipts();
     } catch (err) {
       Alert.alert(
-        "Upload failed",
+        "Couldn't upload the receipt",
         await parseApiError(err, "Please try again."),
       );
     } finally {
@@ -162,7 +126,7 @@ function ExpenseReceiptsSection({
   const handleAddReceipt = () => {
     showActionSheetWithOptions(
       {
-        options: ["Take Photo", "Choose from Library", "Cancel"],
+        options: ["Take photo", "Choose from library", "Cancel"],
         cancelButtonIndex: 2,
         userInterfaceStyle: isDark ? "dark" : "light",
       },
@@ -193,7 +157,7 @@ function ExpenseReceiptsSection({
             await mutateReceipts();
           } catch (err) {
             Alert.alert(
-              "Delete failed",
+              "Couldn't delete the receipt",
               await parseApiError(err, "Please try again."),
             );
           }
@@ -202,101 +166,109 @@ function ExpenseReceiptsSection({
     ]);
   };
 
-  if (receiptList.length === 0 && !isDraft) return null;
+  if (receiptList.length === 0 && !isDraft && !failedToLoad) return null;
 
   return (
-    <View
-      style={{
-        paddingHorizontal: 16,
-        paddingBottom: 12,
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{
+        alignItems: "center",
         gap: 8,
+        paddingHorizontal: 16,
+        paddingBottom: 14,
       }}
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
-      >
-        {receiptList.map((receipt, i) => (
-          <View key={receipt.id}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`View receipt ${i + 1} of ${receiptList.length}`}
-              onPress={() => onOpenViewer(receiptList, i)}
-              onLongPress={
-                isDraft ? () => handleDeleteReceipt(receipt) : undefined
-              }
-              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-            >
-              <Image
-                source={{ uri: receipt.preview_url }}
-                style={{
-                  width: 72,
-                  height: 72,
-                  borderRadius: 10,
-                  backgroundColor: palette.muted + "30",
-                }}
-                contentFit="cover"
-              />
-            </Pressable>
-            {isDraft && (
-              <Pressable
-                onPress={() => handleDeleteReceipt(receipt)}
-                style={{
-                  position: "absolute",
-                  top: -6,
-                  right: -6,
-                  backgroundColor: palette.primary,
-                  borderRadius: 10,
-                  width: 20,
-                  height: 20,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel={`Delete receipt ${i + 1}`}
-              >
-                <Ionicons name="close" size={12} color="#fff" />
-              </Pressable>
-            )}
-          </View>
-        ))}
-
-        {isDraft && (
+      {receiptList.map((receipt, i) => (
+        <View key={receipt.id}>
           <Pressable
             accessibilityRole="button"
-            onPress={handleAddReceipt}
-            disabled={uploading}
-            style={({ pressed }) => ({
-              width: 72,
-              height: 72,
-              borderRadius: 10,
-              borderWidth: 1.5,
-              borderStyle: "dashed",
-              borderColor: palette.muted + "80",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 2,
-              opacity: pressed || uploading ? 0.5 : 1,
-            })}
+            accessibilityLabel={`View receipt ${i + 1} of ${receiptList.length}`}
+            onPress={() => onOpenViewer(receiptList, i)}
+            onLongPress={
+              isDraft ? () => handleDeleteReceipt(receipt) : undefined
+            }
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
-            {uploading ? (
-              <ActivityIndicator size="small" />
-            ) : (
-              <>
-                <Ionicons
-                  name="camera-outline"
-                  size={22}
-                  color={palette.muted}
-                />
-                <Text style={{ color: palette.muted, fontSize: 10 }}>Add</Text>
-              </>
-            )}
+            <Image
+              source={{ uri: receipt.preview_url }}
+              style={{
+                width: RECEIPT_SIZE,
+                height: RECEIPT_SIZE,
+                borderRadius: radii.md,
+                backgroundColor: fillColor(isDark),
+              }}
+              contentFit="cover"
+            />
           </Pressable>
-        )}
-      </ScrollView>
-    </View>
+          {isDraft && (
+            <Pressable
+              onPress={() => handleDeleteReceipt(receipt)}
+              style={{
+                position: "absolute",
+                top: 4,
+                right: 4,
+                backgroundColor: "rgba(0,0,0,0.6)",
+                borderRadius: 10,
+                width: 20,
+                height: 20,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              hitSlop={{ top: 4, right: 4, bottom: 12, left: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete receipt ${i + 1}`}
+            >
+              <Ionicons name="close" size={12} color="#fff" />
+            </Pressable>
+          )}
+        </View>
+      ))}
+
+      {isDraft && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add receipt"
+          accessibilityState={{ busy: uploading }}
+          onPress={handleAddReceipt}
+          disabled={uploading}
+          style={({ pressed }) => ({
+            width: RECEIPT_SIZE,
+            height: RECEIPT_SIZE,
+            borderRadius: radii.md,
+            borderWidth: 1.5,
+            borderStyle: "dashed",
+            borderColor: `${palette.muted}80`,
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: pressed || uploading ? 0.5 : 1,
+          })}
+        >
+          {uploading ? (
+            <ActivityIndicator size="small" />
+          ) : (
+            <Ionicons
+              name="camera-outline"
+              size={24}
+              color={readableTextColor(palette.muted, isDark)}
+            />
+          )}
+        </Pressable>
+      )}
+
+      {failedToLoad ? (
+        <Text style={{ color: palette.muted, fontSize: 14 }}>
+          Couldn&apos;t load receipts
+        </Text>
+      ) : (
+        isDraft &&
+        receipts?.length === 0 && (
+          <Badge color={palette.orange} style={{ alignSelf: "center" }}>
+            Missing receipt
+          </Badge>
+        )
+      )}
+    </ScrollView>
   );
 }
 
@@ -306,7 +278,7 @@ function DeleteAction({ onDelete }: { onDelete: () => void }) {
       accessibilityRole="button"
       onPress={onDelete}
       style={{
-        backgroundColor: "#ec3750",
+        backgroundColor: palette.red,
         justifyContent: "center",
         alignItems: "center",
         width: 80,
@@ -314,7 +286,7 @@ function DeleteAction({ onDelete }: { onDelete: () => void }) {
       }}
     >
       <Ionicons name="trash-outline" size={20} color="#fff" />
-      <Text style={{ color: "#fff", fontSize: 11, fontWeight: "600" }}>
+      <Text style={{ color: "#fff", fontSize: 13, fontWeight: "600" }}>
         Delete
       </Text>
     </Pressable>
@@ -334,8 +306,6 @@ function ExpenseRow({
 }) {
   const { colors: themeColors } = useTheme();
   const swipeableRef = useRef<ComponentRef<typeof ReanimatedSwipeable>>(null);
-  const expenseColor =
-    expense.status === "approved" ? palette.success : palette.muted;
 
   const handleDelete = () => {
     Alert.alert("Delete expense?", expense.memo ?? "This expense", [
@@ -349,43 +319,24 @@ function ExpenseRow({
   };
 
   const inner = (
-    <View>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: 16,
-          paddingTop: 14,
-          paddingBottom: 10,
-          gap: 12,
-        }}
-      >
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text
-            style={{ color: themeColors.text, fontSize: 15, fontWeight: "500" }}
-            numberOfLines={1}
-          >
-            {expense.memo ?? "Untitled expense"}
-          </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            {expense.category && (
-              <Text style={{ color: palette.muted, fontSize: 13 }}>
-                {expense.category} ·{" "}
-              </Text>
+    // Opaque, so the delete action behind it only shows once it slides away.
+    <View style={{ backgroundColor: themeColors.card }}>
+      <ListRow
+        title={expense.memo ?? "Untitled expense"}
+        subtitle={expense.category ?? undefined}
+        trailing={
+          <View style={{ alignItems: "flex-end", gap: 4 }}>
+            <Text style={{ fontWeight: "500", fontVariant: ["tabular-nums"] }}>
+              {renderMoney(expense.amount_cents)}
+            </Text>
+            {expense.status === "approved" && (
+              <Badge color={palette.green} style={{ alignSelf: "flex-end" }}>
+                Approved
+              </Badge>
             )}
-            <Badge color={expenseColor}>
-              {expense.status === "approved" ? "Approved" : "Pending"}
-            </Badge>
           </View>
-        </View>
-        <View style={{ alignItems: "flex-end" }}>
-          <Text
-            style={{ color: themeColors.text, fontSize: 15, fontWeight: "600" }}
-          >
-            {renderMoney(expense.amount_cents)}
-          </Text>
-        </View>
-      </View>
+        }
+      />
       <ExpenseReceiptsSection
         expense={expense}
         isDraft={isDraft}
@@ -417,10 +368,10 @@ export default function ReportDetailPage() {
   const navigation = useNavigation();
   const hcb = useClient();
   const { mutate } = useSWRConfig();
-  const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [viewerState, setViewerState] = useState<ViewerState | null>(null);
 
   const {
@@ -438,34 +389,32 @@ export default function ReportDetailPage() {
     `reimbursement_expenses?report_id=${reportId}`,
   );
   const expenses = expensesData?.data ?? [];
+  const expenseCount = `${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}`;
 
   const isDraft = report?.status === "draft";
   const isLocked =
     report?.status === "submitted" ||
     report?.status === "reimbursement_requested";
 
-  const handleOpenSettings = () =>
-    router.push({
-      pathname: "/(events)/[id]/reimbursements/[reportId]/edit-report",
-      params: { id, reportId },
-    });
-
   const handleDeleteReport = () => {
-    Alert.alert("Delete Report", "This cannot be undone.", [
+    Alert.alert("Delete report?", "This can't be undone.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
         onPress: async () => {
+          setDeleting(true);
           try {
             await hcb.delete(`reimbursement_reports/${reportId}`);
             await mutate(reimbursementReportsKey(id));
             router.back();
           } catch (err) {
             Alert.alert(
-              "Failed to delete",
+              "Couldn't delete the report",
               await parseApiError(err, "Please try again."),
             );
+          } finally {
+            setDeleting(false);
           }
         },
       },
@@ -477,43 +426,26 @@ export default function ReportDetailPage() {
     navigation.setOptions({
       title: report.name,
       headerRight: () => (
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={handleOpenSettings}
-            style={({ pressed }) => ({
-              padding: 8,
-              opacity: pressed ? 0.6 : 1,
-            })}
-            accessibilityLabel="Edit report"
-          >
-            <Ionicons
-              name="settings-outline"
-              size={22}
-              color={themeColors.text}
-            />
-          </Pressable>
-          {isDraft && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleDeleteReport}
-              style={({ pressed }) => ({
-                padding: 8,
-                opacity: pressed ? 0.6 : 1,
-              })}
-              accessibilityLabel="Delete report"
-            >
-              <Ionicons
-                name="trash-outline"
-                size={22}
-                color={palette.primary}
-              />
-            </Pressable>
-          )}
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            router.push({
+              pathname: "/(events)/[id]/reimbursements/[reportId]/edit-report",
+              params: { id, reportId },
+            })
+          }
+          style={({ pressed }) => ({ padding: 8, opacity: pressed ? 0.6 : 1 })}
+          accessibilityLabel="Edit report"
+        >
+          <Ionicons
+            name="settings-outline"
+            size={22}
+            color={themeColors.text}
+          />
+        </Pressable>
       ),
     });
-  }, [report, navigation, isDraft, themeColors.text]);
+  }, [report, navigation, id, reportId, themeColors.text]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -533,8 +465,8 @@ export default function ReportDetailPage() {
   const handleSubmit = async () => {
     if (!report) return;
     Alert.alert(
-      "Submit Report",
-      `Submit "${report.name}" with ${expenses.length} expense${expenses.length !== 1 ? "s" : ""} for ${renderMoney(report.amount_cents)}?`,
+      "Submit this report?",
+      `"${report.name}" has ${expenseCount} for ${renderMoney(report.amount_cents)}.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -547,7 +479,7 @@ export default function ReportDetailPage() {
               await mutate(reimbursementReportsKey(id));
             } catch (err) {
               Alert.alert(
-                "Submission failed",
+                "Couldn't submit the report",
                 await parseApiError(
                   err,
                   "Make sure all expenses have receipts and you have a payout method set up.",
@@ -564,12 +496,12 @@ export default function ReportDetailPage() {
 
   const handleReturnToDraft = async () => {
     Alert.alert(
-      "Return to Draft",
-      "This will allow you to make changes to your report.",
+      "Return to draft?",
+      "You can make changes, then submit it again.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Return to Draft",
+          text: "Return to draft",
           onPress: async () => {
             setSubmitting(true);
             try {
@@ -578,7 +510,7 @@ export default function ReportDetailPage() {
               await mutate(reimbursementReportsKey(id));
             } catch (err) {
               Alert.alert(
-                "Failed",
+                "Couldn't return it to draft",
                 await parseApiError(err, "Please try again."),
               );
             } finally {
@@ -597,7 +529,7 @@ export default function ReportDetailPage() {
       await mutateReport();
     } catch (err) {
       Alert.alert(
-        "Failed to delete",
+        "Couldn't delete the expense",
         await parseApiError(err, "Please try again."),
       );
     }
@@ -618,7 +550,7 @@ export default function ReportDetailPage() {
             await mutate(`receipts?expense_id=${viewerState.expenseId}`);
           } catch (err) {
             Alert.alert(
-              "Delete failed",
+              "Couldn't delete the receipt",
               await parseApiError(err, "Please try again."),
             );
           }
@@ -637,29 +569,109 @@ export default function ReportDetailPage() {
     );
   }
 
-  if (reportLoading && !report) {
+  if (!report) {
     return (
       <View
         style={{
           flex: 1,
           backgroundColor: themeColors.background,
           justifyContent: "center",
-          alignItems: "center",
         }}
       >
-        <ActivityIndicator />
+        {reportLoading ? (
+          <ActivityIndicator />
+        ) : (
+          <LoadFailed what="this report" onRetry={() => mutateReport()} />
+        )}
       </View>
     );
   }
 
-  if (!report) return null;
-
-  const statusColor = reportStatusColor(report.status);
-  const canSubmit = isDraft && expenses.length > 0;
+  const hasExpenses = expenses.length > 0;
+  const statusMessage = STATUS_MESSAGES[report.status];
   const userName =
     typeof report.user === "object"
       ? (report.user.full_name ?? report.user.name)
       : null;
+
+  const details = [
+    { label: "Requested by", value: userName },
+    {
+      label: "Maximum",
+      value: report.maximum_amount_cents
+        ? renderMoney(report.maximum_amount_cents)
+        : null,
+    },
+    ...[
+      { label: "Submitted", date: report.submitted_at },
+      { label: "Processing since", date: report.reimbursement_requested_at },
+      { label: "Approved", date: report.reimbursement_approved_at },
+      { label: "Reimbursed", date: report.reimbursed_at },
+      { label: "Rejected", date: report.rejected_at },
+    ].map(({ label, date }) => ({
+      label,
+      value: date ? format(new Date(date), "MMM d, yyyy") : null,
+    })),
+  ].flatMap(({ label, value }) => (value ? [{ label, value }] : []));
+
+  const renderExpenses = () => {
+    if (hasExpenses) {
+      return (
+        <ListSection
+          title="Expenses"
+          footer={
+            isDraft
+              ? "Each expense needs a memo, an amount and a receipt."
+              : undefined
+          }
+        >
+          {expenses.map((expense) => (
+            <ExpenseRow
+              key={expense.id}
+              expense={expense}
+              isDraft={isDraft}
+              onDelete={() => handleDeleteExpense(expense.id)}
+              onOpenViewer={(receipts, i) =>
+                setViewerState({ receipts, index: i, expenseId: expense.id })
+              }
+            />
+          ))}
+          {isDraft && (
+            <ListRow
+              title={
+                <Text style={{ color: palette.blue, fontWeight: "600" }}>
+                  Add expense
+                </Text>
+              }
+              chevron={false}
+              onPress={goToNewExpense}
+            />
+          )}
+        </ListSection>
+      );
+    }
+    return (
+      <Card>
+        {expensesLoading ? (
+          <ActivityIndicator style={{ paddingVertical: 40 }} />
+        ) : !expensesData ? (
+          <LoadFailed what="the expenses" onRetry={() => mutateExpenses()} />
+        ) : isDraft ? (
+          <EmptyMessage
+            icon="payment-docs"
+            title="Paid for something out of pocket?"
+            message="Add each expense with a memo, an amount and a receipt to get reimbursed."
+          />
+        ) : (
+          <EmptyMessage
+            icon="payment-docs"
+            title="No expenses"
+            message="This report was made without any expenses."
+          />
+        )}
+      </Card>
+    );
+  };
 
   return (
     <>
@@ -668,255 +680,90 @@ export default function ReportDetailPage() {
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 16 + headerInset,
+          paddingHorizontal: screenPadding,
+          paddingTop: 24 + headerInset,
           paddingBottom: 40,
-          gap: 20,
+          gap: 24,
         }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {/* Hero: status + amount */}
-        <View style={{ gap: 8 }}>
-          <Badge color={statusColor}>{reportStatusText(report.status)}</Badge>
+        <View style={{ alignItems: "center", gap: 4 }}>
+          <Badge
+            color={reportStatusColor(report.status)}
+            style={{ alignSelf: "center" }}
+          >
+            {reportStatusText(report.status)}
+          </Badge>
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.5}
-            style={{
-              color: themeColors.text,
-              fontSize: 32,
-              fontWeight: "700",
-              letterSpacing: -0.5,
-            }}
+            style={typography.display}
           >
             {renderMoney(report.amount_cents)}
           </Text>
-          <Text style={{ color: palette.muted, fontSize: 15 }}>
-            {expenses.length === 0
-              ? "No expenses yet"
-              : `across ${expenses.length} expense${expenses.length !== 1 ? "s" : ""}`}
-            {report.maximum_amount_cents
-              ? ` · cap ${renderMoney(report.maximum_amount_cents)}`
-              : ""}
-          </Text>
-          {userName && (
-            <Text style={{ color: palette.muted, fontSize: 14, marginTop: 2 }}>
-              Submitted by{" "}
-              <Text style={{ color: themeColors.text, fontWeight: "600" }}>
-                {userName}
-              </Text>
+          {expensesData && (
+            <Text style={{ color: palette.muted, fontSize: 15 }}>
+              {hasExpenses ? expenseCount : "No expenses yet"}
+            </Text>
+          )}
+          {statusMessage && (
+            <Text
+              style={{
+                color: palette.muted,
+                fontSize: 15,
+                lineHeight: 21,
+                textAlign: "center",
+                maxWidth: 320,
+              }}
+            >
+              {statusMessage}
             </Text>
           )}
         </View>
 
-        {/* Draft instruction */}
-        {isDraft && (
-          <View
-            style={{
-              backgroundColor: `${palette.primary}15`,
-              borderRadius: 8,
-              padding: 14,
-              gap: 4,
-            }}
-          >
-            <Text
-              style={{
-                color: palette.primary,
-                fontWeight: "700",
-                fontSize: 14,
-              }}
-            >
-              Paid for something out of pocket?
-            </Text>
-            <Text
-              style={{ color: palette.primary, fontSize: 14, lineHeight: 20 }}
-            >
-              Get reimbursed by uploading your receipts. Add an expense below —
-              each one needs a memo, amount, and receipt.
-            </Text>
-          </View>
-        )}
+        {renderExpenses()}
 
-        {/* Status banners */}
-        {report.status === "submitted" && (
-          <StatusBanner color="#338eda" icon="time-outline">
-            Your report has been submitted and is awaiting review.
-          </StatusBanner>
-        )}
-
-        {report.status === "reimbursement_requested" && (
-          <StatusBanner color="#9a5fd4" icon="hourglass-outline">
-            The HCB team is processing your reimbursement. This typically takes
-            up to 2 business days.
-          </StatusBanner>
-        )}
-
-        {(report.status === "reimbursement_approved" ||
-          report.status === "reimbursed") && (
-          <StatusBanner color="#33a854" icon="checkmark-circle-outline">
-            {report.status === "reimbursed"
-              ? "Your reimbursement has been sent."
-              : "Approved! Your reimbursement is on its way."}
-          </StatusBanner>
-        )}
-
-        {report.status === "rejected" && (
-          <StatusBanner color={palette.primary} icon="close-circle-outline">
-            This report was rejected.
-          </StatusBanner>
-        )}
-
-        {/* Expenses */}
-        <View style={{ gap: 8 }}>
-          <SectionTitle>Expenses</SectionTitle>
-
-          {expensesLoading && !expensesData && (
-            <View style={{ alignItems: "center", paddingTop: 16 }}>
-              <ActivityIndicator />
-            </View>
-          )}
-
-          {!expensesLoading && expenses.length === 0 && (
-            <View
-              style={{
-                backgroundColor: themeColors.card,
-                borderRadius: radii.lg,
-                padding: 24,
-                alignItems: "center",
-                gap: 8,
-                borderWidth: 1,
-                borderColor: cardBorderColor(isDark),
-              }}
-            >
-              <Ionicons
-                name="receipt-outline"
-                size={28}
-                color={palette.muted}
-              />
-              <Text style={{ color: palette.muted, fontSize: 14 }}>
-                {isDraft
-                  ? "Get started by adding an expense."
-                  : "No expenses in this report."}
-              </Text>
-            </View>
-          )}
-
-          {expenses.length > 0 && (
-            <View
-              style={{
-                backgroundColor: themeColors.card,
-                borderRadius: radii.lg,
-                overflow: "hidden",
-                borderWidth: 1,
-                borderColor: cardBorderColor(isDark),
-              }}
-            >
-              {expenses.map((expense, index) => (
-                <View key={expense.id}>
-                  {index > 0 && <Divider />}
-                  <ExpenseRow
-                    expense={expense}
-                    isDraft={isDraft ?? false}
-                    onDelete={() => handleDeleteExpense(expense.id)}
-                    onOpenViewer={(receipts, i) =>
-                      setViewerState({
-                        receipts,
-                        index: i,
-                        expenseId: expense.id,
-                      })
-                    }
-                  />
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* Draft actions */}
-        {isDraft && (
-          <View style={{ gap: 10 }}>
-            <Button onPress={goToNewExpense} icon="plus" iconSize={24}>
-              Add standard expense
+        {isDraft &&
+          (hasExpenses ? (
+            <Button onPress={handleSubmit} loading={submitting}>
+              Submit for review
             </Button>
-
-            <Button
-              variant="secondary"
-              onPress={canSubmit ? handleSubmit : undefined}
-              disabled={!canSubmit || submitting}
-              loading={submitting}
-            >
-              Submit & request review
+          ) : (
+            <Button variant="green" onPress={goToNewExpense}>
+              Add expense
             </Button>
+          ))}
 
-            {!canSubmit && (
-              <Text
-                style={{
-                  color: palette.muted,
-                  fontSize: 13,
-                  textAlign: "center",
-                }}
-              >
-                Add at least one expense to submit
-              </Text>
-            )}
-          </View>
-        )}
-
-        {/* Return to draft */}
         {isLocked && (
           <Button
             variant="secondary"
             onPress={handleReturnToDraft}
-            disabled={submitting}
             loading={submitting}
           >
-            Return to Draft
+            Return to draft
           </Button>
         )}
 
-        {/* Timeline */}
-        {(report.submitted_at ||
-          report.reimbursement_requested_at ||
-          report.reimbursement_approved_at ||
-          report.reimbursed_at ||
-          report.rejected_at) && (
-          <View style={{ gap: 8 }}>
-            <SectionTitle>Timeline</SectionTitle>
-            <View
-              style={{
-                backgroundColor: themeColors.card,
-                borderRadius: radii.lg,
-                overflow: "hidden",
-              }}
-            >
-              {[
-                { label: "Submitted", date: report.submitted_at },
-                {
-                  label: "Reimbursement Requested",
-                  date: report.reimbursement_requested_at,
-                },
-                {
-                  label: "Approved",
-                  date: report.reimbursement_approved_at,
-                },
-                { label: "Reimbursed", date: report.reimbursed_at },
-                { label: "Rejected", date: report.rejected_at },
-              ]
-                .filter(({ date }) => !!date)
-                .map(({ label, date }, index) => (
-                  <View key={label}>
-                    {index > 0 && <Divider />}
-                    <DetailRow label={label}>
-                      <Text style={{ color: themeColors.text, fontSize: 15 }}>
-                        {renderDate(date!)}
-                      </Text>
-                    </DetailRow>
-                  </View>
-                ))}
-            </View>
+        {details.length > 0 && (
+          // TransactionDetails brings its own bottom margin.
+          <View style={{ marginBottom: -24 }}>
+            <TransactionDetails title="Details" details={details} />
           </View>
+        )}
+
+        {isDraft && (
+          <ListSection>
+            <ListRow
+              icon="delete"
+              title="Delete report"
+              destructive
+              loading={deleting}
+              onPress={handleDeleteReport}
+            />
+          </ListSection>
         )}
       </ScrollView>
 
@@ -939,31 +786,16 @@ export default function ReportDetailPage() {
                     alignItems: "center",
                   }}
                 >
-                  <Pressable
-                    accessibilityRole="button"
+                  {/* The viewer is black in both themes. */}
+                  <Button
+                    variant="error"
+                    color={palette.red}
+                    icon="delete"
+                    iconPosition="left"
                     onPress={handleDeleteViewedReceipt}
-                    style={({ pressed }) => ({
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 6,
-                      backgroundColor: "rgba(255,0,0,0.15)",
-                      paddingHorizontal: 20,
-                      paddingVertical: 10,
-                      borderRadius: 20,
-                      opacity: pressed ? 0.7 : 1,
-                    })}
                   >
-                    <Ionicons name="trash-outline" size={16} color="#ff3b30" />
-                    <Text
-                      style={{
-                        color: "#ff3b30",
-                        fontSize: 15,
-                        fontWeight: "600",
-                      }}
-                    >
-                      Delete Receipt
-                    </Text>
-                  </Pressable>
+                    Delete receipt
+                  </Button>
                 </View>
               )
             : undefined

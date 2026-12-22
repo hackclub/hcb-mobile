@@ -1,20 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, TextInput, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { SearchField } from "./TransferFormUI";
 
 import { Text } from "@/components/Text";
+import EmptyMessage from "@/components/ui/EmptyMessage";
+import { ListSeparator } from "@/components/ui/List";
 import { setPendingCountry } from "@/lib/countryPickerStore";
-import { useIsDark } from "@/lib/useColorScheme";
 import { WIRE_COUNTRIES } from "@/lib/wireCountryFields";
-import { cardBorderColor, palette, radii, subTextColor } from "@/styles/theme";
+import { palette, screenPadding } from "@/styles/theme";
 
 export default function CountryPickerSheet() {
   const { selected } = useLocalSearchParams<{ selected?: string }>();
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-  const subColor = subTextColor(isDark);
+  const { bottom } = useSafeAreaInsets();
   const [query, setQuery] = useState("");
 
   const results = useMemo(() => {
@@ -42,67 +43,35 @@ export default function CountryPickerSheet() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
-          paddingHorizontal: 16,
+          paddingHorizontal: screenPadding,
           paddingTop: 8,
-          paddingBottom: 24,
+          paddingBottom: bottom + 24,
         }}
-        ItemSeparatorComponent={() => (
-          <View
-            style={{ height: 1, backgroundColor: cardBorderColor(isDark) }}
-          />
-        )}
+        ItemSeparatorComponent={() => <ListSeparator inset={0} />}
         ListHeaderComponent={
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              backgroundColor: themeColors.card,
-              borderRadius: radii.md,
-              borderWidth: 1,
-              borderColor: cardBorderColor(isDark),
-              paddingHorizontal: 14,
-              paddingVertical: 10,
-            }}
-          >
-            <Ionicons name="search-outline" size={16} color={subColor} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search countries"
-              placeholderTextColor={subColor}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-              clearButtonMode="while-editing"
-              style={{
-                color: themeColors.text,
-                fontSize: 15,
-                flex: 1,
-                paddingVertical: 0,
-              }}
-            />
-          </View>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search countries"
+            style={{ marginBottom: 8 }}
+          />
         }
         ListEmptyComponent={
-          <Text
-            style={{
-              color: subColor,
-              fontSize: 15,
-              textAlign: "center",
-              paddingTop: 24,
-            }}
-          >
-            No countries match &quot;{query}&quot;.
-          </Text>
+          <EmptyMessage
+            ionicon="search"
+            title="No countries found"
+            message={`Nothing matches “${query}”.`}
+          />
         }
         renderItem={({ item }) => {
           const isSelected = item.code === selected;
           return (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
               onPress={() => handleSelect(item.code)}
               style={({ pressed }) => ({
+                minHeight: 50,
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 12,
@@ -110,25 +79,14 @@ export default function CountryPickerSheet() {
                 opacity: pressed ? 0.6 : 1,
               })}
             >
-              <Text
-                style={{
-                  flex: 1,
-                  color: themeColors.text,
-                  fontSize: 16,
-                  fontWeight: isSelected ? "600" : "400",
-                }}
-              >
+              <Text style={{ flex: 1, fontWeight: isSelected ? "600" : "400" }}>
                 {item.name}
               </Text>
-              <Text style={{ color: palette.muted, fontSize: 14 }}>
+              <Text style={{ color: palette.muted, fontSize: 15 }}>
                 {item.code}
               </Text>
               {isSelected ? (
-                <Ionicons
-                  name="checkmark"
-                  size={20}
-                  color={themeColors.primary}
-                />
+                <Ionicons name="checkmark" size={20} color={palette.blue} />
               ) : null}
             </Pressable>
           );

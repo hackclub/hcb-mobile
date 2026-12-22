@@ -41,6 +41,7 @@ import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import Transaction, { TransactionType } from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { palette } from "@/styles/theme";
 import { shareUrl } from "@/utils/shareUrl";
@@ -76,6 +77,7 @@ export default function TransactionPage({
   const orgId = _orgId as string | undefined;
 
   const [refreshing, setRefreshing] = useState(false);
+  const { isOnline } = useOffline();
   const { mutate } = useSWRConfig();
   // filter in case of deeplink with #commentId
   const txnId = transactionId.split("#")[0];
@@ -91,7 +93,11 @@ export default function TransactionPage({
       : `transactions/${txnId}`,
     { fallbackData: _transaction },
   );
-  const { data: comments } = useOfflineSWR<IComment[]>(
+  const {
+    data: comments,
+    error: commentsError,
+    isLoading: commentsLoading,
+  } = useOfflineSWR<IComment[]>(
     `organizations/${transaction?.organization?.id || orgId}/transactions/${txnId}/comments`,
   );
   const { data: organization } = useOfflineSWR<OrganizationExpanded>(
@@ -262,7 +268,7 @@ export default function TransactionPage({
           ))}
 
         {transaction.tags && transaction.tags.length > 0 && (
-          <View style={{ marginBottom: 20 }}>
+          <View style={{ marginBottom: 28 }}>
             <SectionTitle>Tags</SectionTitle>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {transaction.tags.map((tag) => (
@@ -273,20 +279,31 @@ export default function TransactionPage({
         )}
 
         {((comments && comments.length > 0) || canComment) && (
-          <View style={{ gap: 12 }}>
-            {comments && comments.length > 0 && (
-              <>
-                <SectionTitle>Comments</SectionTitle>
-                <View style={{ gap: 12 }}>
-                  {comments.map((comment) => (
-                    <Comment comment={comment} key={comment.id} />
-                  ))}
-                </View>
-              </>
-            )}
-            {canComment && (
-              <CommentField orgId={currentOrgId} transactionId={txnId} />
-            )}
+          <View>
+            <SectionTitle>Comments</SectionTitle>
+            <View style={{ gap: 12 }}>
+              {!comments &&
+                !commentsLoading &&
+                (commentsError || !isOnline) && (
+                  <Text
+                    style={{
+                      color: palette.muted,
+                      fontSize: 14,
+                      paddingHorizontal: 4,
+                    }}
+                  >
+                    {isOnline
+                      ? "Couldn't load the comments. Pull down to try again."
+                      : "Connect to the internet to see the comments."}
+                  </Text>
+                )}
+              {comments?.map((comment) => (
+                <Comment comment={comment} key={comment.id} />
+              ))}
+              {canComment && (
+                <CommentField orgId={currentOrgId} transactionId={txnId} />
+              )}
+            </View>
           </View>
         )}
       </ScrollView>

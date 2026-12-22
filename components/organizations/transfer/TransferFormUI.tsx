@@ -3,6 +3,7 @@ import { useTheme } from "expo-router/react-navigation";
 import { ReactNode, useState } from "react";
 import {
   Pressable,
+  StyleProp,
   StyleSheet,
   Switch,
   TextInput,
@@ -13,6 +14,7 @@ import {
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
+import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import { useIsDark } from "@/lib/useColorScheme";
 import {
@@ -20,12 +22,10 @@ import {
   palette,
   placeholderColor,
   radii,
+  readableTextColor,
 } from "@/styles/theme";
 
-/* -------------------------------------------------------------------------- */
-/*  Section — a plain bold title above a card that groups its fields.          */
-/* -------------------------------------------------------------------------- */
-
+/** A titled card that groups related fields. */
 export function FormSection({
   title,
   children,
@@ -35,37 +35,94 @@ export function FormSection({
   children: ReactNode;
   style?: ViewStyle;
 }) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-
   return (
     <View style={style}>
       {title ? <SectionTitle>{title}</SectionTitle> : null}
-      <View
-        style={{
-          backgroundColor: themeColors.card,
-          borderRadius: radii.lg,
-          borderWidth: 1,
-          borderColor: cardBorderColor(isDark),
-          padding: 16,
-          gap: 16,
-        }}
-      >
-        {children}
-      </View>
+      <Card style={{ padding: 16, gap: 18 }}>{children}</Card>
     </View>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Field — label, optional description, and an inset input box.               */
-/* -------------------------------------------------------------------------- */
+/** The label, help text and error around any kind of input. */
+export function Field({
+  label,
+  description,
+  optional,
+  error,
+  children,
+}: {
+  label: string;
+  description?: string;
+  optional?: boolean;
+  error?: string;
+  children: ReactNode;
+}) {
+  const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
+
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ gap: 2 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "baseline",
+            columnGap: 6,
+          }}
+        >
+          <Text style={[styles.label, { color: themeColors.text }]}>
+            {label}
+          </Text>
+          {optional ? <Text style={styles.optional}>Optional</Text> : null}
+        </View>
+        {description ? (
+          <Text style={styles.description}>{description}</Text>
+        ) : null}
+      </View>
+      {children}
+      {error ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{
+            color: readableTextColor(palette.red, isDark),
+            fontSize: 13,
+            lineHeight: 18,
+          }}
+        >
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** The inset box every input sits in. */
+export function useFieldBox(borderColor?: string): ViewStyle {
+  const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
+
+  return {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: themeColors.background,
+    borderRadius: radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: borderColor ?? cardBorderColor(isDark),
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  };
+}
 
 type FormFieldProps = TextInputProps & {
   label: string;
   description?: string;
   optional?: boolean;
   prefix?: string;
+  error?: string;
 };
 
 export function FormField({
@@ -73,35 +130,25 @@ export function FormField({
   description,
   optional,
   prefix,
+  error,
   style,
   ...inputProps
 }: FormFieldProps) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const [focused, setFocused] = useState(false);
+  const box = useFieldBox(
+    error ? palette.red : focused ? palette.blue : undefined,
+  );
 
   return (
-    <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Text style={[styles.label, { color: themeColors.text }]}>{label}</Text>
-        {optional ? <Text style={styles.optional}>Optional</Text> : null}
-      </View>
-      {description ? (
-        <Text style={styles.description}>{description}</Text>
-      ) : null}
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 4,
-          backgroundColor: themeColors.background,
-          borderRadius: radii.md,
-          borderWidth: 1,
-          borderColor: focused ? palette.blue : cardBorderColor(isDark),
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-        }}
-      >
+    <Field
+      label={label}
+      description={description}
+      optional={optional}
+      error={error}
+    >
+      <View style={[box, { gap: 4 }]}>
         {prefix ? (
           <Text
             style={{ color: palette.muted, fontSize: 16, fontWeight: "500" }}
@@ -110,6 +157,7 @@ export function FormField({
           </Text>
         ) : null}
         <TextInput
+          accessibilityLabel={label}
           {...inputProps}
           onFocus={(e) => {
             setFocused(true);
@@ -126,69 +174,55 @@ export function FormField({
           ]}
         />
       </View>
-    </View>
+    </Field>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Select field — looks like FormField but opens a picker on tap.             */
-/* -------------------------------------------------------------------------- */
-
+/** Looks like FormField but opens a picker on tap. */
 export function SelectField({
   label,
   description,
   value,
   placeholder,
+  leading,
   onPress,
 }: {
   label: string;
   description?: string;
   value?: string;
   placeholder?: string;
+  /** Sits before the value, such as a logo. */
+  leading?: ReactNode;
   onPress: () => void;
 }) {
   const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
+  const box = useFieldBox();
 
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={[styles.label, { color: themeColors.text }]}>{label}</Text>
-      {description ? (
-        <Text style={styles.description}>{description}</Text>
-      ) : null}
+    <Field label={label} description={description}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={[label, value || placeholder]
+          .filter(Boolean)
+          .join(", ")}
         onPress={onPress}
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          backgroundColor: themeColors.background,
-          borderRadius: radii.md,
-          borderWidth: 1,
-          borderColor: cardBorderColor(isDark),
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-          opacity: pressed ? 0.7 : 1,
-        })}
+        style={({ pressed }) => [box, pressed && { opacity: 0.6 }]}
       >
+        {leading}
         <Text
           style={{
+            flex: 1,
             color: value ? themeColors.text : palette.muted,
             fontSize: 16,
           }}
         >
           {value || placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={palette.muted} />
+        <Ionicons name="chevron-expand" size={18} color={palette.muted} />
       </Pressable>
-    </View>
+    </Field>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Toggle field — label/description on the left, a Switch on the right.        */
-/* -------------------------------------------------------------------------- */
 
 export function ToggleField({
   label,
@@ -212,22 +246,22 @@ export function ToggleField({
         gap: 12,
       }}
     >
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ flex: 1, gap: 2 }}>
         <Text style={[styles.label, { color: themeColors.text }]}>{label}</Text>
         {description ? (
           <Text style={styles.description}>{description}</Text>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onValueChange} />
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onValueChange}
+      />
     </View>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Attach field — label/description on the left, an attach button on the      */
-/*  right; once a file is picked it shows the filename with a remove button.    */
-/* -------------------------------------------------------------------------- */
-
+/** An attach button that becomes the file's name, with a way to remove it. */
 export function AttachField({
   label,
   description,
@@ -242,73 +276,33 @@ export function AttachField({
   onClear: () => void;
 }) {
   const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
+  const box = useFieldBox();
 
   return (
-    <View style={{ gap: 6 }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-        }}
+    <Field label={label} description={description}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={fileName ? "Replace file" : "Attach file"}
+        onPress={onPress}
+        style={({ pressed }) => [
+          box,
+          { justifyContent: "center" },
+          pressed && { opacity: 0.6 },
+        ]}
       >
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[styles.label, { color: themeColors.text }]}>
-            {label}
-          </Text>
-          {description ? (
-            <Text style={styles.description}>{description}</Text>
-          ) : null}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onPress}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            backgroundColor: themeColors.background,
-            borderRadius: radii.md,
-            borderWidth: 1,
-            borderColor: cardBorderColor(isDark),
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <Ionicons
-            name="cloud-upload-outline"
-            size={18}
-            color={themeColors.text}
-          />
-          <Text
-            style={{ color: themeColors.text, fontSize: 15, fontWeight: "600" }}
-          >
-            Attach file
-          </Text>
-        </Pressable>
-      </View>
+        <Ionicons
+          name="cloud-upload-outline"
+          size={18}
+          color={themeColors.text}
+        />
+        <Text style={{ flexShrink: 1, fontSize: 16, fontWeight: "500" }}>
+          {fileName ? "Replace file" : "Attach file"}
+        </Text>
+      </Pressable>
       {fileName ? (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            backgroundColor: themeColors.background,
-            borderRadius: radii.md,
-            borderWidth: 1,
-            borderColor: cardBorderColor(isDark),
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-          }}
-        >
+        <View style={box}>
           <Ionicons name="document-outline" size={18} color={palette.muted} />
-          <Text
-            numberOfLines={1}
-            style={{ color: themeColors.text, fontSize: 14, flex: 1 }}
-          >
+          <Text numberOfLines={1} style={{ fontSize: 15, flex: 1 }}>
             {fileName}
           </Text>
           <Pressable
@@ -321,14 +315,11 @@ export function AttachField({
           </Pressable>
         </View>
       ) : null}
-    </View>
+    </Field>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Read-only field — a non-editable value box (used for "From").              */
-/* -------------------------------------------------------------------------- */
-
+/** A value the person can't change here, such as "From". */
 export function ReadOnlyField({
   label,
   value,
@@ -338,43 +329,113 @@ export function ReadOnlyField({
   value: string;
   secondary?: string;
 }) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
+  const box = useFieldBox();
+
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={[styles.label, { color: themeColors.text }]}>{label}</Text>
+    <Field label={label}>
       <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          columnGap: 12,
-          backgroundColor: themeColors.background,
-          borderRadius: radii.md,
-          borderWidth: 1,
-          borderColor: cardBorderColor(isDark),
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-        }}
+        style={[
+          box,
+          {
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            columnGap: 12,
+            rowGap: 0,
+          },
+        ]}
       >
-        <Text style={{ color: themeColors.text, fontSize: 16, flexShrink: 1 }}>
-          {value}
-        </Text>
+        <Text style={{ fontSize: 16, flexShrink: 1 }}>{value}</Text>
         {secondary ? (
-          <Text style={{ color: palette.muted, fontSize: 15 }}>
+          <Text
+            style={{
+              color: palette.muted,
+              fontSize: 16,
+              fontVariant: ["tabular-nums"],
+            }}
+          >
             {secondary}
           </Text>
         ) : null}
       </View>
+    </Field>
+  );
+}
+
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+  style,
+}: {
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { colors: themeColors } = useTheme();
+  const iconColor = readableTextColor(palette.muted, useIsDark());
+  const box = useFieldBox();
+
+  return (
+    <View
+      style={[
+        box,
+        { minHeight: 44, paddingVertical: 10 },
+        { backgroundColor: themeColors.card },
+        style,
+      ]}
+    >
+      <Ionicons name="search" size={17} color={iconColor} />
+      <TextInput
+        accessibilityLabel={placeholder}
+        placeholder={placeholder}
+        placeholderTextColor={iconColor}
+        value={value}
+        onChangeText={onChangeText}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        style={{ flex: 1, color: themeColors.text, fontSize: 16, padding: 0 }}
+      />
+      {value.length > 0 && (
+        <Pressable
+          onPress={() => onChangeText("")}
+          hitSlop={13}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+        >
+          <Ionicons name="close-circle" size={18} color={iconColor} />
+        </Pressable>
+      )}
     </View>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Info callout — tinted box with icon, title and bullet points.             */
-/* -------------------------------------------------------------------------- */
+function CalloutTitle({
+  title,
+  color,
+  icon,
+}: {
+  title: string;
+  color: string;
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+}) {
+  const tint = readableTextColor(color, useIsDark());
 
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <Ionicons name={icon} size={20} color={tint} />
+      <Text
+        accessibilityRole="header"
+        style={{ flex: 1, color: tint, fontSize: 16, fontWeight: "600" }}
+      >
+        {title}
+      </Text>
+    </View>
+  );
+}
+
+/** Things to know before sending, as a list. */
 export function InfoCallout({
   title,
   points,
@@ -387,52 +448,27 @@ export function InfoCallout({
   icon?: React.ComponentProps<typeof Ionicons>["name"];
 }) {
   return (
-    <View
-      style={{
-        backgroundColor: color + "14",
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: color + "40",
-        padding: 14,
-        gap: 10,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Ionicons name={icon} size={20} color={color} />
-        <Text style={{ color, fontSize: 15, fontWeight: "600" }}>{title}</Text>
-      </View>
+    <Card style={{ padding: 16, gap: 10 }}>
+      <CalloutTitle title={title} color={color} icon={icon} />
       <View style={{ gap: 6 }}>
         {points.map((point, index) => (
           <View key={index} style={{ flexDirection: "row", gap: 8 }}>
-            <Text style={{ color, fontSize: 14, lineHeight: 20 }}>•</Text>
-            <Text
-              style={{
-                color: palette.muted,
-                fontSize: 14,
-                lineHeight: 20,
-                flex: 1,
-              }}
-            >
-              {point}
-            </Text>
+            <Text style={styles.calloutBody}>•</Text>
+            <Text style={[styles.calloutBody, { flex: 1 }]}>{point}</Text>
           </View>
         ))}
       </View>
-    </View>
+    </Card>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Notice callout — card with a colored title, a paragraph body, and an       */
-/*  optional muted footer section (e.g. "this requirement is waived …").        */
-/* -------------------------------------------------------------------------- */
-
+/** One thing to know, as a paragraph with an optional exception under it. */
 export function NoticeCallout({
   title,
   children,
   footer,
   color = palette.info,
-  icon = "information-circle-outline",
+  icon = "information-circle",
 }: {
   title: string;
   children: ReactNode;
@@ -440,76 +476,51 @@ export function NoticeCallout({
   color?: string;
   icon?: React.ComponentProps<typeof Ionicons>["name"];
 }) {
-  const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
 
   return (
-    <View
-      style={{
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: cardBorderColor(isDark),
-        backgroundColor: themeColors.card,
-        overflow: "hidden",
-      }}
-    >
+    <Card>
       <View style={{ padding: 16, gap: 10 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Ionicons name={icon} size={20} color={color} />
-          <Text style={{ color, fontSize: 17, fontWeight: "700" }}>
-            {title}
-          </Text>
-        </View>
-        <Text style={{ color: themeColors.text, fontSize: 15, lineHeight: 22 }}>
-          {children}
-        </Text>
+        <CalloutTitle title={title} color={color} icon={icon} />
+        <Text style={styles.calloutBody}>{children}</Text>
       </View>
       {footer ? (
         <View
           style={{
             paddingHorizontal: 16,
             paddingVertical: 14,
-            borderTopWidth: 1,
+            borderTopWidth: StyleSheet.hairlineWidth,
             borderTopColor: cardBorderColor(isDark),
-            backgroundColor: isDark
-              ? "rgba(255,255,255,0.04)"
-              : "rgba(0,0,0,0.03)",
           }}
         >
-          <Text style={{ color: palette.muted, fontSize: 14, lineHeight: 21 }}>
-            {footer}
-          </Text>
+          <Text style={styles.description}>{footer}</Text>
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Submit button — the shared button at the bottom of every transfer form.  */
-/* -------------------------------------------------------------------------- */
-
+/**
+ * The button under every transfer form. It is blue because it only continues
+ * to the review; the button that sends the money is green.
+ */
 export function TransferSubmitButton({
   loading,
   disabled,
   onPress,
   children,
-  icon = "send",
 }: {
   loading?: boolean;
   disabled?: boolean;
   onPress: () => void;
   children: string;
-  icon?: React.ComponentProps<typeof Button>["icon"];
 }) {
   return (
     <Button
-      variant="green"
       loading={loading}
       disabled={disabled}
       onPress={onPress}
-      icon={icon}
-      iconPosition="right"
+      icon="view-forward"
       iconSize={24}
     >
       {children}
@@ -517,16 +528,14 @@ export function TransferSubmitButton({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Footer reassurance note under the submit button.                          */
-/* -------------------------------------------------------------------------- */
-
+/** Reassurance, or what is still missing, under the submit button. */
 export function FooterNote({ children }: { children: ReactNode }) {
   return (
     <Text
       style={{
         color: palette.muted,
         fontSize: 13,
+        lineHeight: 18,
         textAlign: "center",
         marginBottom: 24,
       }}
@@ -542,13 +551,16 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   optional: {
-    fontSize: 12,
-    fontWeight: "500",
+    fontSize: 13,
     color: palette.muted,
   },
   description: {
     color: palette.muted,
     fontSize: 13,
     lineHeight: 18,
+  },
+  calloutBody: {
+    fontSize: 15,
+    lineHeight: 21,
   },
 });

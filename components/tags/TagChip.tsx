@@ -3,17 +3,17 @@ import { View } from "react-native";
 import { Text } from "@/components/Text";
 import { TagColor } from "@/lib/types/Tag";
 import { useIsDark } from "@/lib/useColorScheme";
-import { readableTextColor } from "@/styles/theme";
+import { palette, radii, readableTextColor } from "@/styles/theme";
 
 export const TAG_COLORS: Record<TagColor, string> = {
-  muted: "#8492a6",
-  red: "#ec3750",
-  orange: "#ff8c37",
-  yellow: "#f1c40f",
-  green: "#33d6a6",
-  cyan: "#5bc0de",
-  blue: "#338eda",
-  purple: "#a633d6",
+  muted: palette.muted,
+  red: palette.red,
+  orange: palette.orange,
+  yellow: palette.yellow,
+  green: palette.green,
+  cyan: palette.cyan,
+  blue: palette.blue,
+  purple: palette.purple,
 };
 
 export function resolveTagColor(color: string): string {
@@ -46,7 +46,7 @@ export default function TagChip({
         gap: 5,
         paddingHorizontal: small ? 7 : 10,
         paddingVertical: small ? 2 : 5,
-        borderRadius: 20,
+        borderRadius: radii.pill,
         backgroundColor: bg,
         borderWidth: 1,
         borderColor: border,

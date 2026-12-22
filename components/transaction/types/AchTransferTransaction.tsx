@@ -29,7 +29,7 @@ export default function AchTransferTransaction({
           {renderMoney(Math.abs(transaction.amount_cents))}{" "}
           <Muted>{isIncoming ? "received via" : "sent via"}</Muted>
           {"\n"}
-          ACH Transfer
+          ACH transfer
         </TransactionTitle>
       </View>
       <TransactionDetails

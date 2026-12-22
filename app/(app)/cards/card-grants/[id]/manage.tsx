@@ -1,30 +1,35 @@
-import Icon from "@thedev132/hackclub-icons-rn";
-import { format } from "date-fns";
 import { useLocalSearchParams } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
-import { ComponentProps, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   Switch,
-  TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
+import Button, { ButtonProps } from "@/components/Button";
+import { grantDetails } from "@/components/cards/CardDetails";
+import LoadFailed from "@/components/LoadFailed";
+import {
+  FormField,
+  FormSection,
+} from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
+import TransactionDetails from "@/components/transaction/TransactionDetails";
+import { ListRow, ListSection } from "@/components/ui/List";
 import useClient from "@/lib/client";
 import { CardGrantPolicy } from "@/lib/policies";
 import Card from "@/lib/types/Card";
 import GrantCardType from "@/lib/types/GrantCard";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import User from "@/lib/types/User";
-import { useIsDark } from "@/lib/useColorScheme";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette, subTextColor, radii } from "@/styles/theme";
+import { palette, screenPadding, typography } from "@/styles/theme";
 import { parseAmountCents } from "@/utils/amount";
 import {
   handleOneTimeUse,
@@ -33,223 +38,77 @@ import {
   handleWithdraw,
 } from "@/utils/cardActions";
 import { renderMoney } from "@/utils/format";
-import { formatCategoryNames, formatMerchantNames } from "@/utils/org";
-
-function AmountStat({ label, value }: { label: string; value: number }) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-  return (
-    <View style={{ flex: 1, alignItems: "center" }}>
-      <Text
-        style={{
-          fontSize: 14,
-          fontWeight: "600",
-          color: subTextColor(isDark),
-          marginBottom: 4,
-        }}
-      >
-        {label}
-      </Text>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.5}
-        style={{ fontSize: 26, fontWeight: "700", color: themeColors.text }}
-      >
-        {renderMoney(value)}
-      </Text>
-    </View>
-  );
-}
-
-function TintButton({
-  icon,
-  label,
-  backgroundColor,
-  color,
-  loading,
-  onPress,
-}: {
-  icon: ComponentProps<typeof Icon>["glyph"];
-  label: string;
-  backgroundColor: string;
-  color: string;
-  loading?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      disabled={loading}
-      style={({ pressed }) => ({
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        backgroundColor,
-        borderRadius: 8,
-        paddingVertical: 12,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      {loading ? (
-        <ActivityIndicator size="small" color={color} />
-      ) : (
-        <Icon glyph={icon} size={20} color={color} />
-      )}
-      <Text style={{ fontSize: 16, fontWeight: "600", color }}>{label}</Text>
-    </Pressable>
-  );
-}
 
 function InlineForm({
+  label,
   value,
   onChangeText,
   placeholder,
   amount,
   confirmLabel,
-  confirmColor,
-  confirmTextColor,
+  confirmVariant,
   confirmDisabled,
   loading,
   onCancel,
   onConfirm,
 }: {
+  label: string;
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
   amount?: boolean;
   confirmLabel: string;
-  confirmColor: string;
-  confirmTextColor: string;
+  confirmVariant?: ButtonProps["variant"];
   confirmDisabled?: boolean;
   loading?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-
-  const buttonStyle = {
-    flex: 1,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-    borderRadius: 8,
-    paddingVertical: 12,
-  };
-
   return (
-    <View style={{ gap: 12 }}>
-      <TextInput
-        style={{
-          backgroundColor: themeColors.card,
-          borderWidth: 1,
-          borderColor: cardBorderColor(isDark),
-          borderRadius: 8,
-          padding: 12,
-          fontSize: 16,
-          color: themeColors.text,
-          ...(amount && { fontFamily: "JetBrainsMono-Regular" }),
-        }}
+    <FormSection style={{ marginBottom: 28 }}>
+      <FormField
+        label={label}
+        accessibilityLabel={label}
+        prefix={amount ? "$" : undefined}
         placeholder={placeholder}
-        placeholderTextColor={subTextColor(isDark)}
         keyboardType={amount ? "decimal-pad" : "default"}
         value={value}
         onChangeText={onChangeText}
         autoFocus
       />
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <Pressable
-          accessibilityRole="button"
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <Button
+          variant="secondary"
+          style={{ flex: 1 }}
           onPress={onCancel}
           disabled={loading}
-          style={({ pressed }) => [
-            buttonStyle,
-            {
-              backgroundColor: themeColors.card,
-              borderWidth: 1,
-              borderColor: cardBorderColor(isDark),
-              opacity: pressed ? 0.6 : 1,
-            },
-          ]}
         >
-          <Text
-            style={{ fontSize: 16, fontWeight: "600", color: themeColors.text }}
-          >
-            Cancel
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
+          Cancel
+        </Button>
+        <Button
+          variant={confirmVariant}
+          style={{ flex: 1 }}
           onPress={onConfirm}
-          disabled={loading || confirmDisabled}
-          style={({ pressed }) => [
-            buttonStyle,
-            {
-              backgroundColor: confirmColor,
-              opacity: confirmDisabled ? 0.5 : pressed ? 0.7 : 1,
-            },
-          ]}
+          loading={loading}
+          disabled={confirmDisabled}
         >
-          {loading ? (
-            <ActivityIndicator size="small" color={confirmTextColor} />
-          ) : (
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "600",
-                color: confirmTextColor,
-              }}
-            >
-              {confirmLabel}
-            </Text>
-          )}
-        </Pressable>
+          {confirmLabel}
+        </Button>
       </View>
-    </View>
-  );
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  const isDark = useIsDark();
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        gap: 16,
-        paddingVertical: 10,
-      }}
-    >
-      <Text style={{ fontSize: 16, color: subTextColor(isDark) }}>{label}</Text>
-      <Text
-        style={{
-          fontSize: 16,
-          color: palette.muted,
-          fontWeight: "500",
-          fontFamily: "JetBrainsMono-Regular",
-          flexShrink: 1,
-          textAlign: "right",
-        }}
-      >
-        {value}
-      </Text>
-    </View>
+    </FormSection>
   );
 }
 
 export default function ManageGrantPage() {
   const { id: grantId } = useLocalSearchParams<{ id: string }>();
   const fullGrantId = grantId.startsWith("cdg_") ? grantId : `cdg_${grantId}`;
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
+  const { bottom } = useSafeAreaInsets();
+  const { isOnline } = useOffline();
   const hcb = useClient();
   const { mutate } = useSWRConfig();
 
   const grantKey = `card_grants/${fullGrantId}?expand=balance_cents`;
-  const { data: grantCard } = useOfflineSWR<GrantCardType>(grantKey);
+  const { data: grantCard, error } = useOfflineSWR<GrantCardType>(grantKey);
   const { data: user } = useOfflineSWR<User>(`user`);
   const { data: card } = useOfflineSWR<Card>(
     grantCard?.card_id ? `cards/${grantCard.card_id}` : null,
@@ -288,8 +147,12 @@ export default function ManageGrantPage() {
 
   if (!grantCard) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator color={palette.primary} />
+      <View style={{ flex: 1, justifyContent: "center" }}>
+        {error || !isOnline ? (
+          <LoadFailed what="this grant" onRetry={() => reloadGrant()} />
+        ) : (
+          <ActivityIndicator />
+        )}
       </View>
     );
   }
@@ -299,13 +162,8 @@ export default function ManageGrantPage() {
     card?.status !== "canceled" &&
     card?.status !== "expired";
   const canWithdraw = grantPolicy?.withdraw() && card?.status !== "canceled";
-
-  const sectionStyle = {
-    backgroundColor: themeColors.card,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: cardBorderColor(isDark),
-  };
+  const canToggleOneTimeUse = grantPolicy?.toggleOneTimeUse();
+  const canEditPurpose = grantPolicy?.editPurpose();
 
   return (
     <KeyboardAvoidingView
@@ -314,36 +172,45 @@ export default function ManageGrantPage() {
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }}
+        contentContainerStyle={{
+          padding: screenPadding,
+          paddingBottom: bottom + 24,
+        }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View
-          style={[
-            sectionStyle,
-            {
-              flexDirection: "row",
-              paddingVertical: 20,
-              paddingHorizontal: 16,
-            },
-          ]}
-        >
-          <AmountStat label="Initial amount" value={grantCard.amount_cents} />
-          <AmountStat
-            label="Balance remaining"
-            value={grantCard.balance_cents}
-          />
+        <View style={{ alignItems: "center", marginBottom: 20 }}>
+          <Text style={{ fontSize: 15, color: palette.muted }}>
+            Balance remaining
+          </Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            style={typography.display}
+          >
+            {renderMoney(grantCard.balance_cents)}
+          </Text>
+          <Text
+            style={{
+              fontSize: 15,
+              color: palette.muted,
+              fontVariant: ["tabular-nums"],
+            }}
+          >
+            of {renderMoney(grantCard.amount_cents)} granted
+          </Text>
         </View>
 
         {expanded === "topup" ? (
           <InlineForm
+            label="Amount to add"
             value={topupAmount}
             onChangeText={setTopupAmount}
             placeholder="500.00"
             amount
-            confirmLabel="Topup"
-            confirmColor="#50ECC0"
-            confirmTextColor="#114F3D"
+            confirmLabel="Top up"
+            confirmVariant="green"
             confirmDisabled={!isValidAmount(topupAmount)}
             loading={isToppingUp}
             onCancel={() => {
@@ -365,13 +232,12 @@ export default function ManageGrantPage() {
           />
         ) : expanded === "withdraw" ? (
           <InlineForm
+            label="Amount to withdraw"
             value={withdrawAmount}
             onChangeText={setWithdrawAmount}
             placeholder="500.00"
             amount
             confirmLabel="Withdraw"
-            confirmColor="#f47080"
-            confirmTextColor="#1f0008"
             confirmDisabled={!isValidAmount(withdrawAmount)}
             loading={isWithdrawing}
             onCancel={() => {
@@ -393,168 +259,108 @@ export default function ManageGrantPage() {
           />
         ) : (
           (canTopup || canWithdraw) && (
-            <View style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ flexDirection: "row", gap: 10, marginBottom: 28 }}>
               {canTopup && (
-                <TintButton
-                  icon="plus"
-                  label="Topup"
-                  backgroundColor="#50ECC0"
-                  color="#114F3D"
+                <Button
+                  variant="green"
+                  style={{ flex: 1 }}
                   onPress={() => setExpanded("topup")}
-                />
+                >
+                  Top up
+                </Button>
               )}
               {canWithdraw && (
-                <TintButton
-                  icon="minus"
-                  label="Withdraw"
-                  backgroundColor="#f47080"
-                  color="#1f0008"
+                <Button
+                  variant="secondary"
+                  style={{ flex: 1 }}
                   onPress={() => setExpanded("withdraw")}
-                />
+                >
+                  Withdraw
+                </Button>
               )}
             </View>
           )
         )}
 
-        <View
-          style={[sectionStyle, { paddingHorizontal: 16, paddingVertical: 8 }]}
-        >
-          {grantCard.user?.email && (
-            <InfoRow label="Grant sent to" value={grantCard.user.email} />
-          )}
-          {grantCard.expires_on && (
-            <InfoRow
-              label="Expires on"
-              value={format(new Date(grantCard.expires_on), "MMM d, yyyy")}
-            />
-          )}
-          <InfoRow
-            label="One time use?"
-            value={grantCard.one_time_use ? "Yes" : "No"}
+        {expanded === "purpose" && (
+          <InlineForm
+            label="Purpose"
+            value={purposeText}
+            onChangeText={setPurposeText}
+            placeholder="What should this grant be spent on?"
+            confirmLabel="Save"
+            confirmDisabled={!purposeText.trim()}
+            loading={isSettingPurpose}
+            onCancel={() => {
+              setPurposeText("");
+              setExpanded(null);
+            }}
+            onConfirm={() =>
+              handleSetPurpose(
+                card as Card,
+                setIsSettingPurpose,
+                setPurposeText,
+                collapse,
+                mutate,
+                hcb,
+                fullGrantId,
+                purposeText,
+              ).then(reloadGrant)
+            }
           />
-          <InfoRow
-            label="Allowed merchants"
-            value={formatMerchantNames(grantCard.allowed_merchants)}
-          />
-          <InfoRow
-            label="Allowed categories"
-            value={formatCategoryNames(grantCard.allowed_categories)}
-          />
-          {grantCard.purpose && (
-            <InfoRow label="Purpose" value={grantCard.purpose} />
-          )}
-        </View>
+        )}
 
-        {(grantPolicy?.toggleOneTimeUse() || grantPolicy?.editPurpose()) && (
-          <View
-            style={[
-              sectionStyle,
-              { paddingHorizontal: 16, paddingVertical: 4 },
-            ]}
-          >
-            {grantPolicy?.toggleOneTimeUse() && (
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  paddingVertical: 10,
+        {(canToggleOneTimeUse || canEditPurpose) && (
+          <ListSection title="Settings" style={{ marginBottom: 28 }}>
+            {canEditPurpose && expanded !== "purpose" && (
+              <ListRow
+                title={grantCard.purpose ? "Purpose" : "Set a purpose"}
+                subtitle={
+                  grantCard.purpose ||
+                  "Describe what this grant should be spent on"
+                }
+                accessibilityHint="Edits what this grant should be spent on"
+                onPress={() => {
+                  setPurposeText(grantCard.purpose ?? "");
+                  setExpanded("purpose");
                 }}
-              >
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: "600",
-                      color: themeColors.text,
-                    }}
-                  >
-                    One time use
-                  </Text>
-                  <Text style={{ fontSize: 13, color: subTextColor(isDark) }}>
-                    Cancel this grant after its next purchase
-                  </Text>
-                </View>
-                <Switch
-                  value={grantCard.one_time_use}
-                  disabled={isOneTimeUse}
-                  onValueChange={() =>
-                    handleOneTimeUse(
-                      card as Card,
-                      setIsOneTimeUse,
-                      mutate,
-                      hcb,
-                      fullGrantId,
-                      grantCard,
-                    ).then(reloadGrant)
-                  }
-                />
-              </View>
+              />
             )}
-            {grantPolicy?.editPurpose() &&
-              (expanded === "purpose" ? (
-                <View style={{ paddingVertical: 12 }}>
-                  <InlineForm
-                    value={purposeText}
-                    onChangeText={setPurposeText}
-                    placeholder="What should this grant be spent on?"
-                    confirmLabel="Save"
-                    confirmColor={palette.info}
-                    confirmTextColor="white"
-                    confirmDisabled={!purposeText.trim()}
-                    loading={isSettingPurpose}
-                    onCancel={() => {
-                      setPurposeText("");
-                      setExpanded(null);
-                    }}
-                    onConfirm={() =>
-                      handleSetPurpose(
+            {canToggleOneTimeUse && (
+              <ListRow
+                title="One-time use"
+                subtitle="Cancel this grant after its next purchase"
+                trailing={
+                  <Switch
+                    accessibilityLabel="One-time use"
+                    value={grantCard.one_time_use}
+                    disabled={isOneTimeUse}
+                    trackColor={{ true: palette.green }}
+                    onValueChange={() =>
+                      handleOneTimeUse(
                         card as Card,
-                        setIsSettingPurpose,
-                        setPurposeText,
-                        collapse,
+                        setIsOneTimeUse,
                         mutate,
                         hcb,
                         fullGrantId,
-                        purposeText,
+                        grantCard,
                       ).then(reloadGrant)
                     }
                   />
-                </View>
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setPurposeText(grantCard.purpose ?? "");
-                    setExpanded("purpose");
-                  }}
-                  style={({ pressed }) => ({
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    paddingVertical: 12,
-                    opacity: pressed ? 0.6 : 1,
-                  })}
-                >
-                  <View style={{ flex: 1, paddingRight: 12 }}>
-                    <Text
-                      style={{
-                        fontSize: 16,
-                        fontWeight: "600",
-                        color: themeColors.text,
-                      }}
-                    >
-                      Set purpose
-                    </Text>
-                    <Text style={{ fontSize: 13, color: subTextColor(isDark) }}>
-                      Describe what this grant should be spent on
-                    </Text>
-                  </View>
-                  <Icon glyph="edit" size={20} color={palette.muted} />
-                </Pressable>
-              ))}
-          </View>
+                }
+              />
+            )}
+          </ListSection>
         )}
+
+        <TransactionDetails
+          title="Details"
+          details={grantDetails(grantCard, true).filter(
+            ({ label }) =>
+              !(label === "Purpose" && canEditPurpose) &&
+              !(label === "One-time use" && canToggleOneTimeUse),
+          )}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );

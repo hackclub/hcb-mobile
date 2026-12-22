@@ -68,7 +68,7 @@ export default function CheckTransaction({
                   ? [{ label: "Check number", value: check.check_number }]
                   : []),
                 ...(check.payment_for
-                  ? [{ label: "Payment Purpose", value: check.payment_for }]
+                  ? [{ label: "Payment purpose", value: check.payment_for }]
                   : []),
                 {
                   label: "Addressed to",

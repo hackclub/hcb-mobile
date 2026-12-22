@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 
-import HeaderCloseButton from "@/components/HeaderCloseButton";
+import { sheetOptions } from "@/lib/sheetOptions";
 
 export default function Layout() {
   return (
@@ -21,41 +21,21 @@ export default function Layout() {
       <Stack.Screen name="[id]" options={{ title: "Card" }} />
       <Stack.Screen
         name="card-grants/[id]/index"
-        options={{ title: "Grant Card" }}
+        options={{ title: "Grant card" }}
       />
       <Stack.Screen
         name="card-grants/[id]/manage"
-        options={{
-          presentation: "formSheet",
-          title: "Manage Grant",
-          headerShown: true,
-          headerTransparent: false,
-          headerBlurEffect: "systemMaterial",
-          sheetAllowedDetents: [0.75, 1.0],
-          sheetGrabberVisible: true,
-          sheetCornerRadius: 20,
-          headerRight: () => <HeaderCloseButton />,
-        }}
+        options={sheetOptions("Manage grant")}
       />
       <Stack.Screen
         name="transactions/[transactionId]"
         options={{ title: "Transaction" }}
       />
-      <Stack.Screen name="order/index" options={{ title: "Order a Card" }} />
-      <Stack.Screen name="order/[id]" options={{ title: "Order a Card" }} />
+      <Stack.Screen name="order/index" options={{ title: "Order a card" }} />
+      <Stack.Screen name="order/[id]" options={{ title: "Order a card" }} />
       <Stack.Screen
         name="select-org"
-        options={{
-          presentation: "formSheet",
-          title: "Select organization",
-          headerShown: true,
-          headerTransparent: false,
-          headerBlurEffect: "systemMaterial",
-          sheetAllowedDetents: [0.75, 1.0],
-          sheetGrabberVisible: true,
-          sheetCornerRadius: 20,
-          headerRight: () => <HeaderCloseButton />,
-        }}
+        options={sheetOptions("Select organization")}
       />
     </Stack>
   );

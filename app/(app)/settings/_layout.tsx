@@ -16,8 +16,8 @@ export default function Layout() {
         name="index"
         options={{ title: "Settings", headerLargeTitle: true }}
       />
-      <Stack.Screen name="app-icon" options={{ title: "App Icon" }} />
-      <Stack.Screen name="deep-linking" options={{ title: "Deep Linking" }} />
+      <Stack.Screen name="app-icon" options={{ title: "App icon" }} />
+      <Stack.Screen name="deep-linking" options={{ title: "HCB links" }} />
       <Stack.Screen name="tutorials" options={{ title: "Tutorials" }} />
       <Stack.Screen name="about" options={{ title: "About" }} />
     </Stack>

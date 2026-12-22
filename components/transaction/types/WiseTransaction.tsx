@@ -27,7 +27,7 @@ export default function WiseTransaction({
           {renderMoney(Math.abs(wise_transfer.amount_cents)).slice(1)}{" "}
           {wise_transfer.currency} <Muted>sent via</Muted>
           {"\n"}
-          Wise Transfer
+          Wise transfer
         </TransactionTitle>
       </View>
       <TransactionDetails
@@ -39,13 +39,13 @@ export default function WiseTransaction({
           ...(wise_transfer.recipient_email
             ? [
                 {
-                  label: "Recipient Email",
+                  label: "Recipient email",
                   value: wise_transfer.recipient_email,
                 },
               ]
             : []),
           {
-            label: "Recipient Country",
+            label: "Recipient country",
             value: wise_transfer.recipient_country,
           },
           {
@@ -65,7 +65,7 @@ export default function WiseTransaction({
           ...(wise_transfer.return_reason
             ? [
                 {
-                  label: "Return Reason",
+                  label: "Return reason",
                   value: wise_transfer.return_reason,
                 },
               ]

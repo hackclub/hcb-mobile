@@ -34,7 +34,15 @@ export default function BankFeeTransaction({
         ]}
       />
       {organization && organization.fee_percentage > 0 && (
-        <Text style={{ color: palette.muted, textAlign: "center" }}>
+        <Text
+          style={{
+            color: palette.muted,
+            fontSize: 14,
+            marginTop: -12,
+            marginBottom: 24,
+            paddingHorizontal: 4,
+          }}
+        >
           HCB charges a {Math.round(organization.fee_percentage * 100)}% fiscal
           sponsorship fee on incoming funds.
         </Text>

@@ -1,32 +1,32 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
-import { capitalize } from "lodash";
 import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Switch,
-  TextInput,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useSWRMutation from "swr/mutation";
 
 import Button from "@/components/Button";
 import KeyboardDoneBar from "@/components/KeyboardDoneBar";
+import {
+  Field,
+  FormField,
+  FormSection,
+  ToggleField,
+} from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
-import SectionTitle from "@/components/ui/SectionTitle";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { OrganizerPositionRole } from "@/lib/types/OrganizerPosition";
-import { useIsDark } from "@/lib/useColorScheme";
-import { palette, radii } from "@/styles/theme";
+import { palette, screenPadding } from "@/styles/theme";
 import { parseAmountCents } from "@/utils/amount";
 
 const ALLOWANCE_ACCESSORY_ID = "invite-allowance";
 
-const ROLES: OrganizerPositionRole[] = ["reader", "member", "manager"];
+const ROLES: { key: OrganizerPositionRole; label: string }[] = [
+  { key: "reader", label: "Reader" },
+  { key: "member", label: "Member" },
+  { key: "manager", label: "Manager" },
+];
 
 const ROLE_DESCRIPTIONS: Record<OrganizerPositionRole, string> = {
   reader: "Can view the organization, but not change anything.",
@@ -34,66 +34,9 @@ const ROLE_DESCRIPTIONS: Record<OrganizerPositionRole, string> = {
   manager: "Can do everything in the organization.",
 };
 
-function RoleToggle({
-  value,
-  onChange,
-}: {
-  value: OrganizerPositionRole;
-  onChange: (v: OrganizerPositionRole) => void;
-}) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        borderRadius: 10,
-        backgroundColor: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
-        padding: 3,
-      }}
-    >
-      {ROLES.map((r) => (
-        <Pressable
-          accessibilityRole="radio"
-          accessibilityState={{ selected: value === r }}
-          key={r}
-          onPress={() => onChange(r)}
-          style={{
-            flex: 1,
-            paddingVertical: 8,
-            borderRadius: 8,
-            alignItems: "center",
-            backgroundColor: value === r ? themeColors.card : "transparent",
-          }}
-        >
-          <Text
-            style={{
-              fontWeight: value === r ? "600" : "400",
-              color:
-                value === r
-                  ? r === "manager"
-                    ? palette.warning
-                    : palette.info
-                  : palette.muted,
-              fontSize: 14,
-            }}
-          >
-            {capitalize(r)}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-function FieldLabel({ children }: { children: string }) {
-  return <SectionTitle>{children}</SectionTitle>;
-}
-
 export default function InvitePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
+  const { bottom } = useSafeAreaInsets();
   const hcb = useClient();
 
   const [email, setEmail] = useState("");
@@ -158,34 +101,6 @@ export default function InvitePage() {
     },
   );
 
-  const inputStyle = {
-    backgroundColor: themeColors.card,
-    color: themeColors.text,
-    borderRadius: radii.lg,
-    padding: 12,
-    fontSize: 15,
-  } as const;
-
-  const sectionStyle = {
-    backgroundColor: themeColors.card,
-    borderRadius: radii.lg,
-    overflow: "hidden",
-  } as const;
-
-  const rowStyle = {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  } as const;
-
-  const dividerStyle = {
-    height: 1,
-    backgroundColor: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
-    marginHorizontal: 16,
-  } as const;
-
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -193,166 +108,83 @@ export default function InvitePage() {
     >
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 20,
+          paddingHorizontal: screenPadding,
           paddingTop: 8,
-          paddingBottom: 32,
+          paddingBottom: bottom + 24,
           gap: 20,
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ gap: 8 }}>
-          <FieldLabel>Email</FieldLabel>
-          <TextInput
+        <FormSection>
+          <FormField
+            label="Email"
             placeholder="teammate@example.com"
-            placeholderTextColor={palette.muted}
             value={email}
             onChangeText={(v) => {
               setEmail(v);
               if (emailError) setEmailError("");
             }}
+            error={emailError}
             autoCapitalize="none"
             keyboardType="email-address"
             autoCorrect={false}
-            style={[
-              inputStyle,
-              emailError
-                ? { borderWidth: 1, borderColor: palette.primary }
-                : undefined,
-            ]}
           />
-          {!!emailError && (
-            <Text style={{ color: palette.primary, fontSize: 13 }}>
-              {emailError}
+          <Field label="Role">
+            <SegmentedControl
+              accessibilityLabel="Role"
+              options={ROLES}
+              value={role}
+              onChange={setRole}
+            />
+            <Text
+              style={{ color: palette.muted, fontSize: 13, lineHeight: 18 }}
+            >
+              {ROLE_DESCRIPTIONS[role]}
             </Text>
-          )}
-        </View>
-
-        <View style={{ gap: 8 }}>
-          <FieldLabel>Role</FieldLabel>
-          <RoleToggle value={role} onChange={setRole} />
-          <Text style={{ color: palette.muted, fontSize: 13 }}>
-            {ROLE_DESCRIPTIONS[role]}
-          </Text>
-        </View>
+          </Field>
+        </FormSection>
 
         {role === "member" && (
-          <View style={{ gap: 8 }}>
-            <FieldLabel>Spending Controls</FieldLabel>
-            <View style={sectionStyle}>
-              <View style={rowStyle}>
-                <View style={{ flex: 1, marginRight: 12 }}>
-                  <Text
-                    style={{
-                      color: themeColors.text,
-                      fontSize: 15,
-                      fontWeight: "500",
-                    }}
-                  >
-                    Enable spending controls
-                  </Text>
-                  <Text
-                    style={{
-                      color: palette.muted,
-                      fontSize: 13,
-                      marginTop: 2,
-                    }}
-                  >
-                    Limit how much this member can spend
-                  </Text>
-                </View>
-                <Switch
-                  value={spendingControls}
-                  onValueChange={(v) => {
-                    setSpendingControls(v);
-                    if (!v) setAmountError("");
+          <FormSection>
+            <ToggleField
+              label="Spending controls"
+              description="Limit how much this member can spend."
+              value={spendingControls}
+              onValueChange={(v) => {
+                setSpendingControls(v);
+                if (!v) setAmountError("");
+              }}
+            />
+            {spendingControls && (
+              <View>
+                <FormField
+                  label="Initial allowance"
+                  prefix="$"
+                  placeholder="0.00"
+                  value={initialAmount}
+                  onChangeText={(v) => {
+                    setInitialAmount(v);
+                    if (amountError) setAmountError("");
                   }}
+                  error={amountError}
+                  keyboardType="decimal-pad"
+                  inputAccessoryViewID={ALLOWANCE_ACCESSORY_ID}
                 />
+                <KeyboardDoneBar nativeID={ALLOWANCE_ACCESSORY_ID} />
               </View>
-
-              {spendingControls && (
-                <>
-                  <View style={dividerStyle} />
-                  {!!amountError && (
-                    <Text
-                      style={{
-                        color: palette.primary,
-                        fontSize: 13,
-                        paddingHorizontal: 16,
-                        paddingTop: 10,
-                      }}
-                    >
-                      {amountError}
-                    </Text>
-                  )}
-                  <View style={rowStyle}>
-                    <Text
-                      style={{
-                        color: themeColors.text,
-                        fontSize: 15,
-                        fontWeight: "500",
-                      }}
-                    >
-                      Initial allowance
-                    </Text>
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        backgroundColor: isDark
-                          ? "rgba(255,255,255,0.07)"
-                          : "rgba(0,0,0,0.05)",
-                        borderRadius: 8,
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          color: palette.muted,
-                          fontSize: 15,
-                          marginRight: 2,
-                        }}
-                      >
-                        $
-                      </Text>
-                      <TextInput
-                        placeholder="0.00"
-                        placeholderTextColor={palette.muted}
-                        value={initialAmount}
-                        onChangeText={(v) => {
-                          setInitialAmount(v);
-                          if (amountError) setAmountError("");
-                        }}
-                        keyboardType="decimal-pad"
-                        inputAccessoryViewID={ALLOWANCE_ACCESSORY_ID}
-                        style={{
-                          color: amountError
-                            ? palette.primary
-                            : themeColors.text,
-                          fontSize: 15,
-                          minWidth: 70,
-                          textAlign: "right",
-                        }}
-                      />
-                      <KeyboardDoneBar nativeID={ALLOWANCE_ACCESSORY_ID} />
-                    </View>
-                  </View>
-                </>
-              )}
-            </View>
-          </View>
+            )}
+          </FormSection>
         )}
 
         <Button
-          icon="send"
-          iconSize={24}
+          variant="green"
           loading={isMutating}
           disabled={!email.trim()}
           onPress={() => {
             if (validate()) sendInvite();
           }}
         >
-          Send Invite
+          Send invite
         </Button>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -140,7 +140,7 @@ export default function CardGrantScreen({
     <>
       <Stack.Screen options={{ headerLargeTitle: true, title: "Card grant" }} />
 
-      <View style={{ gap: 24 }}>
+      <View style={{ gap: 28 }}>
         <FormSection title="Grant details">
           <ReadOnlyField
             label="From"
@@ -219,7 +219,6 @@ export default function CardGrantScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          icon="view-forward"
           onPress={openReview}
         >
           Review grant

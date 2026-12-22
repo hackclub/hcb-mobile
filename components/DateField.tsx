@@ -5,7 +5,7 @@ import { Platform, Pressable, View } from "react-native";
 
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette, subTextColor } from "@/styles/theme";
+import { palette } from "@/styles/theme";
 import {
   formatDateParam,
   fromDateParam,
@@ -53,7 +53,6 @@ export default function DateField({
 }: DateFieldProps) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
-  const subColor = subTextColor(isDark);
 
   const selected = value ? fromDateParam(value) : (maximumDate ?? new Date());
 
@@ -79,20 +78,23 @@ export default function DateField({
             flex: 1,
             flexDirection: "row",
             justifyContent: "space-between",
-            paddingHorizontal: 14,
+            alignItems: "center",
+            flexWrap: "wrap",
+            columnGap: 12,
+            minHeight: 50,
+            paddingHorizontal: 16,
             paddingVertical: 12,
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <Text style={{ color: themeColors.text, fontSize: 15 }}>{label}</Text>
+          <Text style={{ color: themeColors.text }}>{label}</Text>
           <Text
             style={{
               color: open
-                ? palette.primary
+                ? palette.blue
                 : value
                   ? themeColors.text
-                  : subColor,
-              fontSize: 15,
+                  : palette.muted,
             }}
           >
             {value ? formatDateParam(value) : "Any"}
@@ -108,11 +110,11 @@ export default function DateField({
             accessibilityRole="button"
             accessibilityLabel={`Clear ${label.toLowerCase()} date`}
             style={({ pressed }) => ({
-              paddingRight: 14,
+              paddingRight: 16,
               opacity: pressed ? 0.6 : 1,
             })}
           >
-            <Ionicons name="close-circle" size={18} color={subColor} />
+            <Ionicons name="close-circle" size={18} color={palette.muted} />
           </Pressable>
         )}
       </View>
@@ -124,7 +126,7 @@ export default function DateField({
           presentation="dialog"
           minimumDate={minimumDate}
           maximumDate={maximumDate}
-          accentColor={palette.primary}
+          accentColor={palette.blue}
           themeVariant={isDark ? "dark" : "light"}
           onValueChange={(_event, date) => {
             onChange(toDateParam(fromPickerDate(date)));

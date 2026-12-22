@@ -58,7 +58,7 @@ export default function Layout() {
         />
         <Stack.Screen
           name="[id]/transfers/check"
-          options={{ title: "Check", headerLargeTitle: true }}
+          options={{ title: "Mailed check", headerLargeTitle: true }}
         />
         <Stack.Screen
           name="[id]/transfers/hcb"

@@ -5,13 +5,17 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  TextInput,
+  Pressable,
   View,
 } from "react-native";
 import { useSWRConfig } from "swr";
 import useSWRMutation from "swr/mutation";
 
 import Button from "@/components/Button";
+import {
+  FormField,
+  FormSection,
+} from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
 import SectionTitle from "@/components/ui/SectionTitle";
 import useClient from "@/lib/client";
@@ -19,7 +23,7 @@ import { revalidateMatching } from "@/lib/revalidate";
 import Transaction from "@/lib/types/Transaction";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, subTextColor, radii } from "@/styles/theme";
+import { cardBorderColor, palette, radii, screenPadding } from "@/styles/theme";
 
 export default function Page() {
   const { id, transaction: _transaction } = useLocalSearchParams();
@@ -30,9 +34,6 @@ export default function Page() {
   const isDark = useIsDark();
   const { mutate } = useSWRConfig();
   const hcb = useClient();
-
-  const subColor = subTextColor(isDark);
-  const borderColor = cardBorderColor(isDark);
 
   const {
     data: memoSuggestions,
@@ -84,27 +85,20 @@ export default function Page() {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={{ padding: 16, gap: 16 }}>
-        <TextInput
-          style={{
-            color: themeColors.text,
-            backgroundColor: themeColors.card,
-            borderWidth: 1,
-            borderColor,
-            padding: 12,
-            borderRadius: radii.lg,
-            fontSize: 15,
-          }}
-          placeholderTextColor={subColor}
-          selectTextOnFocus
-          enablesReturnKeyAutomatically
-          clearButtonMode="while-editing"
-          value={memo}
-          onChangeText={setMemo}
-          placeholder={transaction.memo}
-          returnKeyType="done"
-          onSubmitEditing={handleSave}
-        />
+      <View style={{ padding: screenPadding, gap: 20 }}>
+        <FormSection>
+          <FormField
+            label="Memo"
+            selectTextOnFocus
+            enablesReturnKeyAutomatically
+            clearButtonMode="while-editing"
+            value={memo}
+            onChangeText={setMemo}
+            placeholder={transaction.memo}
+            returnKeyType="done"
+            onSubmitEditing={handleSave}
+          />
+        </FormSection>
 
         {isLoading || isValidating ? (
           <View
@@ -116,33 +110,45 @@ export default function Page() {
               paddingVertical: 8,
             }}
           >
-            <ActivityIndicator color={subColor} />
-            <Text style={{ color: subColor }}>Thinking...</Text>
+            <ActivityIndicator color={palette.muted} />
+            <Text style={{ color: palette.muted }}>Finding suggestions…</Text>
           </View>
         ) : (
           Array.isArray(memoSuggestions) &&
           memoSuggestions.length > 0 && (
-            <View style={{ gap: 6 }}>
-              <SectionTitle>✨ Suggestions</SectionTitle>
+            <View>
+              <SectionTitle>Suggestions</SectionTitle>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {[...new Set(memoSuggestions)].map((suggestion, index) => (
-                  <Text
-                    key={index}
+                {[...new Set(memoSuggestions)].map((suggestion) => (
+                  <Pressable
+                    key={suggestion}
+                    accessibilityRole="button"
+                    accessibilityHint="Fills in this memo"
+                    hitSlop={4}
                     onPress={() => setMemo(suggestion)}
-                    numberOfLines={1}
-                    style={{
-                      color: themeColors.text,
-                      fontSize: 14,
+                    style={({ pressed }) => ({
+                      maxWidth: "100%",
+                      minHeight: 36,
+                      justifyContent: "center",
                       paddingVertical: 6,
-                      paddingHorizontal: 12,
-                      borderRadius: 9999,
+                      paddingHorizontal: 14,
+                      borderRadius: radii.pill,
                       borderWidth: 1,
-                      borderColor,
+                      borderColor:
+                        memo === suggestion
+                          ? palette.blue
+                          : cardBorderColor(isDark),
                       backgroundColor: themeColors.card,
-                    }}
+                      opacity: pressed ? 0.6 : 1,
+                    })}
                   >
-                    {suggestion}
-                  </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: themeColors.text, fontSize: 15 }}
+                    >
+                      {suggestion}
+                    </Text>
+                  </Pressable>
                 ))}
               </View>
             </View>

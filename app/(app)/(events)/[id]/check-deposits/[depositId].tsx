@@ -1,24 +1,37 @@
+import { format } from "date-fns";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View,
+} from "react-native";
 import ImageView from "react-native-image-viewing";
 
 import Badge from "@/components/Badge";
 import ErrorHandoff from "@/components/ErrorHandoff";
+import LoadFailed from "@/components/LoadFailed";
+import { NoticeCallout } from "@/components/organizations/transfer/TransferFormUI";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
 import { Text } from "@/components/Text";
-import SectionTitle from "@/components/ui/SectionTitle";
+import TransactionDetails from "@/components/transaction/TransactionDetails";
+import TransactionTitle, {
+  Muted,
+} from "@/components/transaction/TransactionTitle";
+import Card from "@/components/ui/Card";
 import UserMention from "@/components/UserMention";
 import Organization from "@/lib/types/Organization";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette, radii } from "@/styles/theme";
+import { palette, screenPadding } from "@/styles/theme";
 import {
   capitalize,
-  renderDate,
+  renderShortDate,
   renderMoney,
   statusColor,
 } from "@/utils/format";
@@ -40,39 +53,33 @@ interface CheckDepositDetail {
   submitter: User | null;
 }
 
-function DetailRow({
+function CheckPhoto({
   label,
-  children,
+  uri,
+  onPress,
 }: {
   label: string;
-  children: React.ReactNode;
+  uri: string;
+  onPress: () => void;
 }) {
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-      }}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`View ${label.toLowerCase()} of check`}
+      style={({ pressed }) => ({
+        flex: 1,
+        gap: 6,
+        opacity: pressed ? 0.7 : 1,
+      })}
     >
-      <Text style={{ color: palette.muted, fontSize: 15 }}>{label}</Text>
-      <View style={{ flex: 1, alignItems: "flex-end" }}>{children}</View>
-    </View>
-  );
-}
-
-function Divider() {
-  const { colors: themeColors } = useTheme();
-  return (
-    <View
-      style={{
-        height: 1,
-        backgroundColor: themeColors.border,
-        marginHorizontal: 16,
-      }}
-    />
+      <Card style={{ aspectRatio: 1.6 }}>
+        <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" />
+      </Card>
+      <Text style={{ color: palette.muted, fontSize: 13, textAlign: "center" }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -94,6 +101,7 @@ export default function CheckDepositDetailPage() {
   const { data: organization } = useOfflineSWR<Organization>(
     `organizations/${id}`,
   );
+  const [refreshing, setRefreshing] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -118,145 +126,117 @@ export default function CheckDepositDetailPage() {
     );
   }
 
-  if (isLoading || !deposit) {
+  if (!deposit) {
     return (
       <View
         style={{
           flex: 1,
           backgroundColor: themeColors.background,
           justifyContent: "center",
-          alignItems: "center",
         }}
       >
-        <ActivityIndicator />
+        {isLoading ? (
+          <ActivityIndicator />
+        ) : (
+          <LoadFailed
+            what="this check deposit"
+            onRetry={() => mutateDeposit()}
+          />
+        )}
       </View>
     );
   }
 
-  const statusLabel = capitalize(deposit.status.replace(/_/g, " "));
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await mutateDeposit();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: themeColors.background }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{
-        paddingHorizontal: 20,
-        paddingTop: 16 + headerInset,
+        paddingHorizontal: screenPadding,
+        paddingTop: 24 + headerInset,
         paddingBottom: 40,
-        gap: 20,
       }}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
     >
-      <View style={{ gap: 8 }}>
-        <Badge color={statusColor(deposit.status)}>{statusLabel}</Badge>
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-          style={{ fontSize: 32, fontWeight: "700", color: themeColors.text }}
-        >
-          {renderMoney(deposit.amount_cents)}
-        </Text>
-      </View>
+      <TransactionTitle
+        badge={
+          <Badge color={statusColor(deposit.status)}>
+            {capitalize(deposit.status.replace(/_/g, " "))}
+          </Badge>
+        }
+      >
+        {renderMoney(deposit.amount_cents)}
+        {"\n"}
+        <Muted>check deposit</Muted>
+      </TransactionTitle>
       {deposit.rejection && (
-        <View
-          style={{
-            backgroundColor: `${palette.primary}20`,
-            borderRadius: 12,
-            padding: 14,
-            gap: 4,
-          }}
-        >
-          <Text
-            style={{ color: palette.primary, fontWeight: "700", fontSize: 14 }}
+        <View style={{ marginBottom: 24 }}>
+          <NoticeCallout
+            title="This check was rejected"
+            color={palette.red}
+            icon="alert-circle-outline"
+            footer={deposit.rejection.description}
           >
-            Rejected: {deposit.rejection.reason.replace(/_/g, " ")}
-          </Text>
-          {deposit.rejection.description && (
-            <Text style={{ color: palette.primary, fontSize: 14 }}>
-              {deposit.rejection.description}
-            </Text>
-          )}
+            {capitalize(deposit.rejection.reason.replace(/_/g, " "))}
+          </NoticeCallout>
         </View>
       )}
       {(deposit.front_url || deposit.back_url) && (
-        <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: "row", gap: 12, marginBottom: 24 }}>
           {deposit.front_url && (
-            <View style={{ gap: 6 }}>
-              <SectionTitle>Front</SectionTitle>
-              <Pressable
-                onPress={() => setViewerIndex(0)}
-                accessibilityRole="button"
-                accessibilityLabel="View front of check"
-                style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
-              >
-                <Image
-                  source={{ uri: deposit.front_url }}
-                  style={{
-                    width: "100%",
-                    height: 160,
-                    borderRadius: radii.lg,
-                    backgroundColor: themeColors.card,
-                  }}
-                  contentFit="cover"
-                />
-              </Pressable>
-            </View>
+            <CheckPhoto
+              label="Front"
+              uri={deposit.front_url}
+              onPress={() => setViewerIndex(0)}
+            />
           )}
           {deposit.back_url && (
-            <View style={{ gap: 6 }}>
-              <SectionTitle>Back</SectionTitle>
-              <Pressable
-                onPress={() => setViewerIndex(deposit.front_url ? 1 : 0)}
-                accessibilityRole="button"
-                accessibilityLabel="View back of check"
-                style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
-              >
-                <Image
-                  source={{ uri: deposit.back_url }}
-                  style={{
-                    width: "100%",
-                    height: 160,
-                    borderRadius: radii.lg,
-                    backgroundColor: themeColors.card,
-                  }}
-                  contentFit="cover"
-                />
-              </Pressable>
-            </View>
+            <CheckPhoto
+              label="Back"
+              uri={deposit.back_url}
+              onPress={() => setViewerIndex(deposit.front_url ? 1 : 0)}
+            />
           )}
         </View>
       )}
-      <View
-        style={{
-          backgroundColor: themeColors.card,
-          borderRadius: radii.lg,
-          overflow: "hidden",
-        }}
-      >
-        <DetailRow label="Submitted">
-          <Text style={{ color: themeColors.text, fontSize: 15 }}>
-            {renderDate(deposit.created_at)}
-          </Text>
-        </DetailRow>
-        {deposit.estimated_arrival_date && (
-          <>
-            <Divider />
-            <DetailRow label="Est. arrival">
-              <Text style={{ color: themeColors.text, fontSize: 15 }}>
-                {renderDate(deposit.estimated_arrival_date)}
-              </Text>
-            </DetailRow>
-          </>
-        )}
-        {deposit.submitter && (
-          <>
-            <Divider />
-            <DetailRow label="Submitted by">
-              <UserMention user={deposit.submitter} />
-            </DetailRow>
-          </>
-        )}
-      </View>
+      <TransactionDetails
+        details={[
+          {
+            label: "Submitted",
+            value: format(
+              new Date(deposit.created_at),
+              "MMM d, yyyy 'at' h:mm a",
+            ),
+          },
+          ...(deposit.submitter
+            ? [
+                {
+                  label: "Submitted by",
+                  value: <UserMention user={deposit.submitter} fontSize={15} />,
+                },
+              ]
+            : []),
+          ...(deposit.estimated_arrival_date && !deposit.rejection
+            ? [
+                {
+                  label: "Estimated arrival",
+                  value: renderShortDate(deposit.estimated_arrival_date),
+                },
+              ]
+            : []),
+        ]}
+      />
       <ImageView
         images={[
           ...(deposit.front_url ? [{ uri: deposit.front_url }] : []),

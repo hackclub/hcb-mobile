@@ -1,119 +1,59 @@
-import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
-import Icon from "@thedev132/hackclub-icons-rn";
-import { formatDistanceToNowStrict, parseISO } from "date-fns";
-import * as ImagePicker from "expo-image-picker";
 import { ObserveInteractiveMarker } from "expo-observe";
 import { router } from "expo-router";
 import { useFocusEffect, useTheme } from "expo-router/react-navigation";
-import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  RefreshControl,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import Animated from "react-native-reanimated";
+import { Fragment, useCallback, useMemo, useRef, useState } from "react";
+import { RefreshControl, View } from "react-native";
 
 import Button from "@/components/Button";
 import CardLockBanner from "@/components/cards/CardLockBanner";
 import FileViewerModal from "@/components/FileViewerModal";
 import LoadFailed from "@/components/LoadFailed";
+import { LoadingSkeleton } from "@/components/organizations/LoadingSkeleton";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
-import DeleteReceiptButton from "@/components/receipts/DeleteReceiptButton";
-import MissingReceiptTransaction from "@/components/receipts/MissingReceiptTransaction";
+import MissingReceiptTransaction, {
+  MissingReceiptCharge,
+} from "@/components/receipts/MissingReceiptTransaction";
+import ReceiptThumbnail, {
+  RECEIPT_THUMBNAIL,
+} from "@/components/receipts/ReceiptThumbnail";
 import { Text } from "@/components/Text";
-import { ZoomAndFadeIn } from "@/components/transaction/ReceiptList";
+import Card from "@/components/ui/Card";
+import EmptyMessage from "@/components/ui/EmptyMessage";
+import { ListSeparator } from "@/components/ui/List";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { sortByReceiptDeadline } from "@/lib/receiptDeadlines";
 import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
-import { encodeJsonParam, SharedFile } from "@/lib/shareIntent";
 import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Receipt from "@/lib/types/Receipt";
-import { TransactionCardCharge } from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
+import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import p from "@/styles/palette";
-import { palette, radii } from "@/styles/theme";
+import {
+  fillColor,
+  palette,
+  radii,
+  screenPadding,
+  typography,
+} from "@/styles/theme";
 
-function OrganizationSection({
-  organization,
-  transactions,
-  onComplete,
-  onUpload,
-  onSelect,
-  onPress,
-}: {
+interface OrganizationCharges {
   organization: Organization;
-  transactions: (TransactionCardCharge & { organization: Organization })[];
-  onComplete: () => void;
-  onUpload: (
-    transaction: TransactionCardCharge & { organization: Organization },
-  ) => void;
-  onSelect: (
-    transaction: TransactionCardCharge & { organization: Organization },
-  ) => void;
-  onPress: (
-    transaction: TransactionCardCharge & { organization: Organization },
-  ) => void;
-}) {
-  const { colors: themeColors } = useTheme();
-
-  return (
-    <View style={{ marginBottom: 24 }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          marginBottom: 12,
-          paddingHorizontal: 4,
-        }}
-      >
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: "600",
-            color: themeColors.text,
-            flex: 1,
-          }}
-        >
-          {organization.name}
-        </Text>
-        <View
-          style={{
-            backgroundColor: themeColors.card,
-            paddingHorizontal: 8,
-            paddingVertical: 4,
-            borderRadius: radii.lg,
-          }}
-        >
-          <Text style={{ color: palette.muted, fontSize: 14 }}>
-            {transactions.length}
-          </Text>
-        </View>
-      </View>
-      {transactions.map((transaction) => (
-        <MissingReceiptTransaction
-          key={transaction.id}
-          transaction={transaction}
-          onComplete={onComplete}
-          _onUpload={onUpload}
-          onSelect={onSelect}
-          onPress={onPress}
-        />
-      ))}
-    </View>
-  );
+  transactions: MissingReceiptCharge[];
 }
+
+type ListItem =
+  | ({ type: "organization" } & OrganizationCharges)
+  | { type: "loading" | "load-failed" | "all-done" | "bin" };
 
 export default function Page() {
   const { colors: themeColors } = useTheme();
   const { data, mutate, isLoading } = useOfflineSWR<{
-    data: (TransactionCardCharge & { organization: Organization })[];
+    data: MissingReceiptCharge[];
   }>(MISSING_RECEIPTS_KEY);
   const { data: user } = useOfflineSWR<User>("user");
   const {
@@ -127,9 +67,10 @@ export default function Page() {
   const [deletingReceiptId, setDeletingReceiptId] = useState<string | null>(
     null,
   );
+  const isDark = useIsDark();
   const headerInset = useHeaderInset();
   const hcb = useClient();
-  const uploadButtonRef = useRef(null);
+  const uploadButtonRef = useRef<View>(null);
 
   const groupedTransactions = useMemo(() => {
     if (!data?.data) return [];
@@ -147,19 +88,20 @@ export default function Page() {
         acc[orgId].transactions.push(transaction);
         return acc;
       },
-      {} as Record<
-        string,
-        {
-          organization: Organization;
-          transactions: (TransactionCardCharge & {
-            organization: Organization;
-          })[];
-        }
-      >,
+      {} as Record<string, OrganizationCharges>,
     );
 
     return Object.values(groups);
   }, [data?.data, user]);
+
+  const sortedReceipts = useMemo(
+    () =>
+      [...(receipts ?? [])].sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      ),
+    [receipts],
+  );
 
   const onRefresh = useCallback(
     async (showIndicator = true) => {
@@ -181,7 +123,7 @@ export default function Page() {
     }, [onRefresh]),
   );
 
-  const { handleActionSheet } = useReceiptActionSheet({
+  const { handleActionSheet, isOnline } = useReceiptActionSheet({
     orgId: "",
     transactionId: "",
     onUploadComplete: () => {
@@ -189,14 +131,10 @@ export default function Page() {
     },
   });
 
-  const handleReceiptUpload = () => {
-    handleActionSheet(uploadButtonRef);
-  };
-
   const handleDeleteReceipt = async (receiptId: string) => {
     showAlert(
-      "Delete Receipt",
-      "Are you sure you want to delete this receipt? This action cannot be undone.",
+      "Delete this receipt?",
+      "It will be removed from your Receipt Bin. This can't be undone.",
       [
         {
           text: "Cancel",
@@ -212,8 +150,7 @@ export default function Page() {
 
               toast.show({
                 type: "success",
-                title: "Receipt Deleted",
-                message: "The receipt has been successfully deleted.",
+                title: "Receipt deleted",
               });
 
               refreshReceipts();
@@ -238,62 +175,7 @@ export default function Page() {
     );
   };
 
-  const handleTransactionUpload = async (
-    transaction: TransactionCardCharge & { organization: Organization },
-  ) => {
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsMultipleSelection: true,
-        quality: 1,
-      });
-
-      if (!result.canceled && result.assets.length > 0) {
-        router.push({
-          pathname: "/share-intent",
-          params: {
-            files: encodeJsonParam(
-              result.assets.map(
-                (asset): SharedFile => ({
-                  uri: asset.uri,
-                  mimeType: asset.mimeType,
-                  fileName: asset.fileName ?? undefined,
-                }),
-              ),
-            ),
-            missingTransactions: encodeJsonParam([transaction]),
-          },
-        });
-      }
-    } catch (error) {
-      console.error("Photo library picker failed", error, {
-        context: { transactionId: transaction.id },
-      });
-      // Stays a toast, not a modal: the picker failed to open, so nothing was
-      // ever attempted or uploaded. Titling it "Upload Failed" implied a write
-      // had been tried and lost.
-      toast.show({
-        type: "warning",
-        title: "Couldn't open your photo library",
-        message: "Check photo permissions and try again.",
-      });
-    }
-  };
-
-  const handleTransactionSelect = (
-    transaction: TransactionCardCharge & { organization: Organization },
-  ) => {
-    router.push({
-      pathname: "/receipt-selection",
-      params: {
-        transaction: JSON.stringify(transaction),
-      },
-    });
-  };
-
-  const handleTransactionPress = (
-    transaction: TransactionCardCharge & { organization: Organization },
-  ) => {
+  const handleTransactionPress = (transaction: MissingReceiptCharge) => {
     router.push({
       pathname: "/receipts/transactions/[transactionId]",
       params: {
@@ -304,292 +186,188 @@ export default function Page() {
     });
   };
 
-  if (isLoading || receiptsLoading) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: themeColors.background,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  const missingCount = data?.data?.length ?? 0;
 
-  const listData = [
-    { type: "receipts", data: receipts },
-    { type: "upload", data: null },
-    { type: "transactions", data: groupedTransactions },
-    { type: "empty-state", data: null },
-    { type: "load-failed", data: null },
-  ].filter((item) => {
-    if (item.type === "receipts") return receipts && receipts.length > 0;
-    if (item.type === "transactions") return groupedTransactions.length > 0;
-    if (item.type === "empty-state") return data?.data?.length === 0;
-    if (item.type === "load-failed") return !data?.data;
-    return true;
-  });
+  const listData: ListItem[] = [
+    ...(isLoading
+      ? [{ type: "loading" as const }]
+      : !data?.data
+        ? [{ type: "load-failed" as const }]
+        : missingCount === 0
+          ? [{ type: "all-done" as const }]
+          : groupedTransactions.map((group) => ({
+              type: "organization" as const,
+              ...group,
+            }))),
+    { type: "bin" },
+  ];
 
-  const renderItem = ({
-    item,
-  }: {
-    item: { type: string; data: unknown };
-    index: number;
-  }) => {
-    switch (item.type) {
-      case "receipts":
-        return (
-          <FlashList
-            horizontal
-            data={
-              receipts?.sort(
-                (a, b) =>
-                  new Date(b.created_at).getTime() -
-                  new Date(a.created_at).getTime(),
-              ) || []
-            }
-            renderItem={({ item: receipt }) => (
-              <Animated.View
-                key={receipt.id}
-                entering={ZoomAndFadeIn}
-                style={{ width: 150 }}
-              >
-                <TouchableOpacity
-                  key={receipt.id}
-                  accessibilityRole="button"
-                  accessibilityHint="Opens the receipt"
+  const renderBin = () => (
+    <View style={{ marginTop: 4 }}>
+      <SectionTitle>Receipt Bin</SectionTitle>
+      <Card style={{ padding: 16, gap: 16 }}>
+        <Text style={{ color: palette.muted, fontSize: 14, lineHeight: 20 }}>
+          Got a receipt but not sure where it goes? Keep it here and add it to a
+          charge later.
+        </Text>
+
+        {receiptsLoading ? (
+          <View style={{ flexDirection: "row", gap: 12, overflow: "hidden" }}>
+            {[1, 2, 3].map((key) => (
+              <View
+                key={key}
+                style={{
+                  ...RECEIPT_THUMBNAIL,
+                  borderRadius: radii.md,
+                  backgroundColor: fillColor(isDark),
+                }}
+              />
+            ))}
+          </View>
+        ) : !receipts ? (
+          <Text style={{ color: palette.muted, fontSize: 14 }}>
+            {isOnline
+              ? "Couldn't load your Receipt Bin. Pull down to try again."
+              : "Connect to the internet to see the receipts in your bin."}
+          </Text>
+        ) : (
+          sortedReceipts.length > 0 && (
+            <FlashList
+              horizontal
+              data={sortedReceipts}
+              renderItem={({ item: receipt }) => (
+                <ReceiptThumbnail
+                  receipt={receipt}
                   onPress={() => {
                     setSelectedReceipt(receipt);
                     setIsImageViewerVisible(true);
                   }}
-                >
-                  <View key={receipt.id}>
-                    <View style={{ position: "relative" }}>
-                      {receipt.preview_url ? (
-                        <Image
-                          source={{ uri: receipt.preview_url }}
-                          style={{
-                            width: 150,
-                            height: 200,
-                            backgroundColor: themeColors.card,
-                            borderRadius: radii.lg,
-                          }}
-                        />
-                      ) : (
-                        <View
-                          style={{
-                            width: 150,
-                            height: 200,
-                            backgroundColor: themeColors.card,
-                            borderRadius: radii.lg,
-                            justifyContent: "center",
-                            alignItems: "center",
-                          }}
-                        >
-                          <Icon glyph="photo" size={52} color={palette.muted} />
-                        </View>
-                      )}
-                    </View>
-                    <Text
-                      style={{
-                        color: palette.muted,
-                        fontSize: 12,
-                        marginTop: 5,
-                      }}
-                    >
-                      Added{" "}
-                      {formatDistanceToNowStrict(parseISO(receipt.created_at))}{" "}
-                      ago
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-                <DeleteReceiptButton
-                  onPress={() => handleDeleteReceipt(receipt.id)}
+                  onDelete={() => handleDeleteReceipt(receipt.id)}
                   deleting={deletingReceiptId === receipt.id}
                 />
-              </Animated.View>
-            )}
-            keyExtractor={(receipt) => receipt.id}
-            showsHorizontalScrollIndicator={false}
-            ItemSeparatorComponent={() => <View style={{ width: 20 }} />}
-            style={{ marginBottom: 20 }}
+              )}
+              extraData={deletingReceiptId}
+              keyExtractor={(receipt) => receipt.id}
+              showsHorizontalScrollIndicator={false}
+              ItemSeparatorComponent={() => <View style={{ width: 12 }} />}
+              style={{ marginHorizontal: -16 }}
+              contentContainerStyle={{ paddingHorizontal: 16 }}
+            />
+          )
+        )}
+
+        {/* The view the action sheet points at on iPad. */}
+        <View ref={uploadButtonRef} collapsable={false}>
+          <Button
+            variant="secondary"
+            onPress={() => handleActionSheet(uploadButtonRef)}
+          >
+            Upload to Receipt Bin
+          </Button>
+        </View>
+      </Card>
+    </View>
+  );
+
+  const renderItem = ({ item }: { item: ListItem }) => {
+    switch (item.type) {
+      case "loading":
+        return <LoadingSkeleton sections={2} />;
+
+      case "organization":
+        return (
+          <View style={{ marginBottom: 24 }}>
+            <SectionTitle>{item.organization.name}</SectionTitle>
+            <Card>
+              {item.transactions.map((transaction, index) => (
+                <Fragment key={transaction.id}>
+                  {index > 0 && <ListSeparator />}
+                  <MissingReceiptTransaction
+                    transaction={transaction}
+                    onComplete={mutate}
+                    onPress={handleTransactionPress}
+                  />
+                </Fragment>
+              ))}
+            </Card>
+          </View>
+        );
+
+      case "all-done":
+        return (
+          <EmptyMessage
+            ionicon="checkmark"
+            title="No missing receipts!"
+            message="You're all caught up. Card charges that need a receipt show up here."
+            style={{ paddingTop: 20 }}
           />
-        );
-
-      case "upload":
-        return (
-          <View
-            style={{
-              backgroundColor: themeColors.card,
-              borderRadius: radii.lg,
-              padding: 20,
-              alignItems: "center",
-              marginBottom: 32,
-            }}
-          >
-            <Button
-              onPress={handleReceiptUpload}
-              style={{ marginBottom: 12 }}
-              icon="upload"
-              iconSize={24}
-              iconPosition="left"
-            >
-              Upload Receipt
-            </Button>
-            <Text
-              style={{
-                color: palette.muted,
-                textAlign: "center",
-                fontSize: 14,
-              }}
-            >
-              Select photos from your device
-            </Text>
-          </View>
-        );
-
-      case "transactions":
-        return (
-          <View style={{ marginBottom: 40 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                marginBottom: 16,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 20,
-                  fontWeight: "600",
-                  color: themeColors.text,
-                }}
-              >
-                Transactions
-              </Text>
-              <View
-                style={{
-                  backgroundColor: themeColors.card,
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  borderRadius: radii.lg,
-                  marginLeft: 8,
-                }}
-              >
-                <Text style={{ color: palette.muted, fontSize: 14 }}>
-                  {data?.data?.length || 0}
-                </Text>
-              </View>
-            </View>
-
-            {groupedTransactions.map(({ organization, transactions }) => (
-              <OrganizationSection
-                key={organization.id}
-                organization={organization}
-                transactions={transactions}
-                onComplete={() => mutate()}
-                onUpload={handleTransactionUpload}
-                onSelect={handleTransactionSelect}
-                onPress={handleTransactionPress}
-              />
-            ))}
-          </View>
-        );
-
-      case "empty-state":
-        return (
-          <View
-            style={{
-              flex: 1,
-              alignItems: "center",
-              justifyContent: "center",
-              marginTop: 20,
-            }}
-          >
-            <View style={{ alignItems: "center", marginBottom: 20 }}>
-              <View style={{ position: "relative" }}>
-                <Ionicons
-                  name="receipt-outline"
-                  color={palette.muted}
-                  size={60}
-                />
-                <View
-                  style={{
-                    position: "absolute",
-                    top: -8,
-                    right: -8,
-                    backgroundColor: p.emerald["400"],
-                    borderRadius: 12,
-                    width: 24,
-                    height: 24,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Ionicons name="checkmark" color="white" size={16} />
-                </View>
-              </View>
-            </View>
-            <Text
-              style={{
-                color: themeColors.text,
-                fontSize: 18,
-                fontWeight: "600",
-                marginBottom: 8,
-              }}
-            >
-              You&apos;re all caught up
-            </Text>
-            <Text
-              style={{
-                color: palette.muted,
-                textAlign: "center",
-                lineHeight: 20,
-              }}
-            >
-              {/* This is the "nothing is missing a receipt" state, not the
-                  receipt bin's. It used to read "Receipt Bin is empty", which
-                  directly contradicted the bin carousel rendered right above
-                  it whenever that bin had receipts in it. */}
-              No transactions are missing a receipt.{"\n"}
-              Great job staying organized!
-            </Text>
-          </View>
         );
 
       case "load-failed":
         return <LoadFailed what="your receipts" onRetry={() => onRefresh()} />;
 
-      default:
-        return null;
+      case "bin":
+        return renderBin();
     }
   };
 
   return (
     <>
-      <ObserveInteractiveMarker
-        params={{
-          receiptCount: receipts?.length ?? 0,
-          missingReceiptCount: groupedTransactions.length,
-        }}
-      />
+      {!isLoading && !receiptsLoading && (
+        <ObserveInteractiveMarker
+          params={{
+            receiptCount: receipts?.length ?? 0,
+            missingReceiptCount: groupedTransactions.length,
+          }}
+        />
+      )}
       <FlashList
         data={listData}
         renderItem={renderItem}
-        keyExtractor={(item, index) => `${item.type}-${index}`}
+        keyExtractor={(item) =>
+          item.type === "organization" ? item.organization.id : item.type
+        }
         getItemType={(item) => item.type}
+        extraData={[
+          receipts,
+          receiptsLoading,
+          deletingReceiptId,
+          isOnline,
+          isDark,
+        ]}
         ListHeaderComponent={
-          <CardLockBanner linkToReceipts={false} style={{ marginBottom: 20 }} />
+          <>
+            <CardLockBanner
+              linkToReceipts={false}
+              style={{ marginBottom: 24 }}
+            />
+            {missingCount > 0 && (
+              <Text
+                accessibilityRole="header"
+                style={{
+                  ...typography.headline,
+                  color: themeColors.text,
+                  paddingHorizontal: 4,
+                  marginBottom: 16,
+                }}
+              >
+                {missingCount === 1
+                  ? "1 charge needs a receipt"
+                  : `${missingCount} charges need a receipt`}
+              </Text>
+            )}
+          </>
         }
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: 20, paddingTop: 20 + headerInset }}
+        contentContainerStyle={{
+          padding: screenPadding,
+          paddingTop: 12 + headerInset,
+          paddingBottom: 40,
+        }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
-        ListFooterComponent={() => (
+        ListFooterComponent={
           <FileViewerModal
             fileUrl={selectedReceipt?.url || null}
             filename={selectedReceipt?.filename || null}
@@ -599,7 +377,7 @@ export default function Page() {
               setSelectedReceipt(null);
             }}
           />
-        )}
+        }
       />
     </>
   );

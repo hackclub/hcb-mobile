@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { useTheme } from "expo-router/react-navigation";
+import humanizeString from "humanize-string";
 import { View } from "react-native";
 
 import { TransactionViewProps } from "./TransactionViewProps";
@@ -13,20 +14,23 @@ import TransactionTitle, {
 } from "@/components/transaction/TransactionTitle";
 import UserMention from "@/components/UserMention";
 import { TransactionCheckDeposit } from "@/lib/types/Transaction";
-import { radii } from "@/styles/theme";
+import { useIsDark } from "@/lib/useColorScheme";
+import { cardBorderColor, radii } from "@/styles/theme";
 import { renderMoney, statusColor } from "@/utils/format";
 
 export default function CheckDepositTransaction(
   props: TransactionViewProps<TransactionCheckDeposit>,
 ) {
   const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
+  const { check_deposit } = props.transaction;
 
   return (
     <View>
       <TransactionTitle
         badge={
-          <Badge color={statusColor(props.transaction.check_deposit.status)}>
-            {props.transaction.check_deposit.status}
+          <Badge color={statusColor(check_deposit.status)}>
+            {humanizeString(check_deposit.status)}
           </Badge>
         }
       >
@@ -34,29 +38,27 @@ export default function CheckDepositTransaction(
         {renderMoney(props.transaction.amount_cents)}
       </TransactionTitle>
 
-      <View style={{ flex: 1 }}>
-        <Image
-          source={{ uri: props.transaction.check_deposit.front_url }}
-          style={{
-            width: "100%",
-            height: 150,
-            borderRadius: radii.lg,
-            marginBottom: 30,
-            backgroundColor: themeColors.card,
-          }}
-          contentFit="cover"
-        />
-        <Image
-          source={{ uri: props.transaction.check_deposit.back_url }}
-          style={{
-            width: "100%",
-            height: 150,
-            borderRadius: radii.lg,
-            marginBottom: 30,
-            backgroundColor: themeColors.card,
-          }}
-          contentFit="cover"
-        />
+      <View style={{ gap: 12, marginBottom: 24 }}>
+        {[
+          { side: "Front", url: check_deposit.front_url },
+          { side: "Back", url: check_deposit.back_url },
+        ].map(({ side, url }) => (
+          <Image
+            key={side}
+            source={{ uri: url }}
+            accessible
+            accessibilityLabel={`${side} of the check`}
+            style={{
+              width: "100%",
+              height: 150,
+              borderRadius: radii.lg,
+              borderWidth: 1,
+              borderColor: cardBorderColor(isDark),
+              backgroundColor: themeColors.card,
+            }}
+            contentFit="cover"
+          />
+        ))}
       </View>
 
       <TransactionDetails
@@ -64,9 +66,7 @@ export default function CheckDepositTransaction(
           descriptionDetail(props.orgId, props.transaction),
           {
             label: "Deposited by",
-            value: (
-              <UserMention user={props.transaction.check_deposit.submitter} />
-            ),
+            value: <UserMention user={check_deposit.submitter} />,
           },
         ]}
       />

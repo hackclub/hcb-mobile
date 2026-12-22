@@ -20,7 +20,7 @@ export function useCommentFileActionSheet() {
   const handleActionSheet = withOfflineCheck(
     (): Promise<SelectedFile | null> => {
       return new Promise((resolve) => {
-        const options = ["Camera", "Photo Library", "Document", "Cancel"];
+        const options = ["Take photo", "Photo library", "Files", "Cancel"];
         const cancelButtonIndex = 3;
 
         showActionSheetWithOptions(

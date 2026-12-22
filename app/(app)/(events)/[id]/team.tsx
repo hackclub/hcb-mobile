@@ -1,25 +1,37 @@
+import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Ionicons } from "@expo/vector-icons";
 import { formatDistanceToNowStrict, parseISO } from "date-fns";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useFocusEffect, useTheme } from "expo-router/react-navigation";
 import { capitalize } from "lodash";
-import { useCallback, useMemo, useState } from "react";
+import {
+  ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
+  findNodeHandle,
   Pressable,
   RefreshControl,
-  TextInput,
+  ScrollView,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
+import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import LoadFailed from "@/components/LoadFailed";
+import { SearchField } from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
-import SectionTitle from "@/components/ui/SectionTitle";
+import EmptyMessage from "@/components/ui/EmptyMessage";
+import FilterChips from "@/components/ui/FilterChips";
+import { ListRow, ListSection } from "@/components/ui/List";
 import UserAvatar from "@/components/UserAvatar";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -33,7 +45,7 @@ import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette, subTextColor, radii } from "@/styles/theme";
+import { palette, readableTextColor, screenPadding } from "@/styles/theme";
 
 interface OrgInvitation {
   id: string;
@@ -54,187 +66,146 @@ const TABS: { key: FilterTab; label: string }[] = [
   { key: "manager", label: "Managers" },
 ];
 
-function roleColor(role?: OrganizerPosition["role"]) {
-  if (role === "manager") return palette.warning;
-  return palette.info;
+/** "Joined 7 months ago" and the like. */
+function timeAgo(date: string) {
+  return formatDistanceToNowStrict(parseISO(date), { addSuffix: true });
 }
 
-function MemberCard({
+function PersonRow({
+  user,
+  name,
+  role,
+  details,
+  trailing,
+}: {
+  user: User;
+  name: string;
+  role?: OrganizerPositionRole;
+  /** Lines under the name. */
+  details: (string | false | undefined)[];
+  trailing?: ReactNode;
+}) {
+  return (
+    <ListRow
+      leading={<UserAvatar user={user} size={40} />}
+      title={
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            columnGap: 8,
+            rowGap: 4,
+          }}
+        >
+          <Text style={{ flexShrink: 1, fontWeight: "500" }}>{name}</Text>
+          {role && (
+            <Badge style={{ alignSelf: "center" }}>{capitalize(role)}</Badge>
+          )}
+        </View>
+      }
+      subtitle={
+        <View style={{ gap: 1 }}>
+          {details.map(
+            (detail) =>
+              detail && (
+                <Text
+                  key={detail}
+                  style={{ color: palette.muted, fontSize: 14, lineHeight: 19 }}
+                >
+                  {detail}
+                </Text>
+              ),
+          )}
+        </View>
+      }
+      trailing={trailing}
+    />
+  );
+}
+
+function MemberRow({
   position,
   canRemove,
-  onRemove,
+  onOpenMenu,
 }: {
   position: OrganizerPosition;
   canRemove: boolean;
-  onRemove: (position: OrganizerPosition) => void;
+  onOpenMenu: (position: OrganizerPosition, anchor?: number) => void;
 }) {
-  const user = position.user;
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-  const borderColor = cardBorderColor(isDark);
-  const subColor = subTextColor(isDark);
+  const { user } = position;
+  const buttonRef = useRef<View>(null);
+  const iconColor = readableTextColor(palette.muted, useIsDark());
 
   return (
-    <View
-      style={{
-        backgroundColor: themeColors.card,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor,
-        padding: 14,
-        gap: 10,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-        <UserAvatar user={user} size={52} />
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: themeColors.text,
-              fontSize: 16,
-              fontWeight: "700",
-              lineHeight: 20,
-            }}
-          >
-            {user.name}
-          </Text>
-          <Text
-            style={{
-              color: roleColor(position.role),
-              fontSize: 13,
-              marginTop: 2,
-            }}
-          >
-            {capitalize(position.role ?? "member")}
-            {position.signee ? " · Signee" : ""}
-          </Text>
-        </View>
-        {canRemove && (
+    <PersonRow
+      user={user}
+      name={user.name}
+      role={position.role ?? "member"}
+      details={[
+        user.email,
+        `${position.signee ? "Signee · " : ""}Joined ${timeAgo(position.created_at)}`,
+      ]}
+      trailing={
+        canRemove && (
           <Pressable
-            onPress={() => onRemove(position)}
+            ref={buttonRef}
+            onPress={() =>
+              onOpenMenu(
+                position,
+                findNodeHandle(buttonRef.current) ?? undefined,
+              )
+            }
             accessibilityRole="button"
-            accessibilityLabel={`Remove ${user.name}`}
-            hitSlop={8}
+            accessibilityLabel={`Options for ${user.name}`}
+            accessibilityHint="Lets you request their removal"
             style={({ pressed }) => ({
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderStyle: "dashed",
-              borderColor: isDark
-                ? "rgba(255,80,80,0.4)"
-                : "rgba(200,0,0,0.25)",
-              backgroundColor: isDark
-                ? "rgba(255,80,80,0.08)"
-                : "rgba(255,0,0,0.04)",
+              width: 44,
+              height: 44,
+              marginRight: -12,
               alignItems: "center",
               justifyContent: "center",
               opacity: pressed ? 0.5 : 1,
             })}
           >
-            <Ionicons name="person-remove-outline" size={15} color="#e85d5d" />
+            <Ionicons name="ellipsis-horizontal" size={20} color={iconColor} />
           </Pressable>
-        )}
-      </View>
-
-      {user.email && (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Ionicons name="mail-outline" size={13} color={subColor} />
-          <Text
-            style={{ color: subColor, fontSize: 12, flex: 1 }}
-            numberOfLines={1}
-          >
-            {user.email}
-          </Text>
-        </View>
-      )}
-
-      <Text style={{ color: subColor, fontSize: 12 }}>
-        Joined{" "}
-        {formatDistanceToNowStrict(parseISO(position.created_at), {
-          addSuffix: true,
-        })}
-      </Text>
-    </View>
+        )
+      }
+    />
   );
 }
 
-function InvitationCard({
+function InvitationRow({
   invite,
   onCancel,
 }: {
   invite: OrgInvitation;
   onCancel: (id: string) => void;
 }) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-  const borderColor = cardBorderColor(isDark);
-  const subColor = subTextColor(isDark);
+  const { invitee, sender } = invite;
+  const name = invitee.name || invitee.email;
 
   return (
-    <View
-      style={{
-        backgroundColor: themeColors.card,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor,
-        padding: 14,
-        gap: 10,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-        <UserAvatar user={invite.invitee} size={52} />
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: themeColors.text,
-              fontSize: 15,
-              fontWeight: "600",
-            }}
-            numberOfLines={1}
-          >
-            {invite.invitee.name || invite.invitee.email}
-          </Text>
-          <Text
-            style={{ color: subColor, fontSize: 13, marginTop: 2 }}
-            numberOfLines={1}
-          >
-            {invite.invitee.email}
-          </Text>
-          <Text style={{ color: subColor, fontSize: 13, marginTop: 2 }}>
-            {invite.role ? capitalize(invite.role) : "Member"}
-          </Text>
-        </View>
-        <Pressable
+    <PersonRow
+      user={{ ...invitee, name }}
+      name={name}
+      details={[
+        name !== invitee.email && invitee.email,
+        `${capitalize(invite.role ?? "member")} · Invited by ${sender.name}`,
+        capitalize(timeAgo(invite.created_at)),
+      ]}
+      trailing={
+        <Button
+          size="small"
+          variant="secondary"
           onPress={() => onCancel(invite.id)}
-          accessibilityRole="button"
-          accessibilityLabel={`Cancel invitation for ${invite.invitee.name || invite.invitee.email}`}
-          hitSlop={8}
-          style={({ pressed }) => ({
-            width: 30,
-            height: 30,
-            borderRadius: 8,
-            borderWidth: 1,
-            borderStyle: "dashed",
-            borderColor: isDark ? "rgba(255,80,80,0.4)" : "rgba(200,0,0,0.25)",
-            backgroundColor: isDark
-              ? "rgba(255,80,80,0.08)"
-              : "rgba(255,0,0,0.04)",
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: pressed ? 0.5 : 1,
-          })}
+          accessibilityLabel={`Cancel invitation for ${name}`}
         >
-          <Ionicons name="close" size={16} color="#e85d5d" />
-        </Pressable>
-      </View>
-      <Text style={{ color: subColor, fontSize: 12 }}>
-        Invited by {invite.sender.name}{" "}
-        {formatDistanceToNowStrict(parseISO(invite.created_at), {
-          addSuffix: true,
-        })}
-      </Text>
-    </View>
+          Cancel
+        </Button>
+      }
+    />
   );
 }
 
@@ -242,6 +213,8 @@ export default function Page() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { cache } = useSWRConfig();
   const hcb = useClient();
+  const navigation = useNavigation();
+  const { showActionSheetWithOptions } = useActionSheet();
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const { bottom: tabBarHeight } = useSafeAreaInsets();
@@ -290,13 +263,40 @@ export default function Page() {
     ? new OrgPolicy(currentUser ?? null, policyOrg).canInviteUser()
     : false;
 
-  const { data: invitations, mutate: reloadInvitations } = useOfflineSWR<
-    OrgInvitation[]
-  >(
+  const {
+    data: invitations,
+    isLoading: invitationsLoading,
+    mutate: reloadInvitations,
+  } = useOfflineSWR<OrgInvitation[]>(
     canManage
       ? `organizations/${id}/invitations?organization_id=${id}&expand=sender,invitee`
       : null,
   );
+
+  useEffect(() => {
+    navigation.setOptions({
+      headerRight: canManage
+        ? () => (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: "/(events)/[id]/invite",
+                  params: { id },
+                })
+              }
+              style={({ pressed }) => ({
+                padding: 8,
+                opacity: pressed ? 0.6 : 1,
+              })}
+              accessibilityLabel="Invite a teammate"
+              accessibilityRole="button"
+            >
+              <Ionicons name="add" size={26} color={themeColors.text} />
+            </Pressable>
+          )
+        : undefined,
+    });
+  }, [navigation, canManage, id, themeColors.text]);
 
   useFocusEffect(
     useCallback(() => {
@@ -331,6 +331,35 @@ export default function Page() {
       });
     },
     [id, currentUser],
+  );
+
+  const openMemberMenu = useCallback(
+    (position: OrganizerPosition, anchor?: number) => {
+      const isSelf = position.user.id === currentUser?.id;
+      showActionSheetWithOptions(
+        {
+          title: position.user.name,
+          options: [isSelf ? "Request to leave" : "Request removal", "Cancel"],
+          destructiveButtonIndex: 0,
+          cancelButtonIndex: 1,
+          userInterfaceStyle: isDark ? "dark" : "light",
+          containerStyle: { backgroundColor: themeColors.card },
+          textStyle: { color: themeColors.text },
+          titleTextStyle: { color: readableTextColor(palette.muted, isDark) },
+          anchor,
+        },
+        (index) => {
+          if (index === 0) requestRemoval(position);
+        },
+      );
+    },
+    [
+      showActionSheetWithOptions,
+      requestRemoval,
+      currentUser,
+      isDark,
+      themeColors,
+    ],
   );
 
   const cancelInvitation = useCallback(
@@ -373,9 +402,6 @@ export default function Page() {
     return result;
   }, [positions, activeTab, search]);
 
-  const inputBg = isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)";
-  const tabActiveBg = isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
-
   if (!organization) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -394,239 +420,97 @@ export default function Page() {
       ? "No team members yet"
       : `No ${activeTab}s on this team`;
 
-  type ListItem =
-    | { type: "header" }
-    | { type: "member"; position: OrganizerPosition }
-    | { type: "no-members" }
-    | { type: "invitations-header" }
-    | { type: "invitation"; invite: OrgInvitation };
-
-  const listData: ListItem[] = [{ type: "header" }];
-
-  for (const position of filteredPositions) {
-    listData.push({ type: "member", position });
-  }
-
-  if (filteredPositions.length === 0) {
-    listData.push({ type: "no-members" });
-  }
+  const isFiltered = activeTab !== "all" || !!search.trim();
+  const shownCount = isFiltered
+    ? filteredPositions.length
+    : (positionsPage?.total_count ?? filteredPositions.length);
 
   const pendingInvitations = (invitations ?? []).filter(
     (invite) => !invite.accepted,
   );
 
-  if (canManage && pendingInvitations.length > 0) {
-    listData.push({ type: "invitations-header" });
-    for (const invite of pendingInvitations) {
-      listData.push({ type: "invitation", invite });
-    }
-  }
-
   return (
-    <FlatList
-      data={listData}
-      keyExtractor={(item, index) => `${item.type}-${index}`}
+    <ScrollView
+      style={{ flex: 1, backgroundColor: themeColors.background }}
       contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={{
-        paddingHorizontal: 16,
-        paddingTop: headerInset,
+        paddingHorizontal: screenPadding,
+        paddingTop: 8 + headerInset,
         paddingBottom: tabBarHeight + 20,
-        gap: 10,
+        gap: 28,
       }}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
-      renderItem={({ item }) => {
-        if (item.type === "header") {
-          return (
-            <View style={{ gap: 12, paddingTop: 4 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 28,
-                      fontWeight: "700",
-                      color: themeColors.text,
-                    }}
-                  >
-                    Team
-                  </Text>
-                  <View
-                    style={{
-                      backgroundColor: isDark
-                        ? "rgba(255,255,255,0.12)"
-                        : "rgba(0,0,0,0.08)",
-                      borderRadius: 12,
-                      paddingHorizontal: 9,
-                      paddingVertical: 3,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: themeColors.text,
-                        fontSize: 13,
-                        fontWeight: "600",
-                      }}
-                    >
-                      {positionsPage?.total_count ?? positions?.length ?? 0}
-                    </Text>
-                  </View>
-                </View>
-                {canManage && (
-                  <Button
-                    variant="green"
-                    icon="member-add"
-                    iconSize={28}
-                    iconOffset={4}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/(events)/[id]/invite",
-                        params: { id },
-                      })
-                    }
-                  >
-                    Invite
-                  </Button>
-                )}
-              </View>
+    >
+      <View style={{ gap: 20 }}>
+        <View style={{ gap: 12 }}>
+          <SearchField
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search by name"
+          />
+          <FilterChips
+            options={TABS}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
+        </View>
 
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  backgroundColor: inputBg,
-                  borderRadius: 12,
-                  paddingHorizontal: 12,
-                  paddingVertical: 10,
-                  gap: 8,
-                }}
-              >
-                <Ionicons name="search" size={16} color={palette.muted} />
-                <TextInput
-                  placeholder="Search members..."
-                  placeholderTextColor={palette.muted}
-                  value={search}
-                  onChangeText={setSearch}
-                  style={{
-                    flex: 1,
-                    color: themeColors.text,
-                    fontSize: 15,
-                    padding: 0,
-                  }}
-                />
-                {search.length > 0 && (
-                  <Pressable
-                    onPress={() => setSearch("")}
-                    hitSlop={13}
-                    accessibilityRole="button"
-                    accessibilityLabel="Clear search"
-                  >
-                    <Ionicons
-                      name="close-circle"
-                      size={18}
-                      color={palette.muted}
-                    />
-                  </Pressable>
-                )}
-              </View>
+        {filteredPositions.length > 0 ? (
+          <ListSection
+            title={`${shownCount} ${shownCount === 1 ? "person" : "people"}`}
+            inset="avatar"
+          >
+            {filteredPositions.map((position) => (
+              <MemberRow
+                key={position.id}
+                position={position}
+                canRemove={new OrganizerPositionPolicy(
+                  currentUser ?? null,
+                  position,
+                  policyOrg,
+                ).canRequestRemoval()}
+                onOpenMenu={openMemberMenu}
+              />
+            ))}
+          </ListSection>
+        ) : positions ? (
+          <EmptyMessage
+            ionicon={search.trim() ? "search" : "people-outline"}
+            title={noMatchesText}
+          />
+        ) : positionsLoading ? (
+          <ActivityIndicator style={{ padding: 32 }} />
+        ) : (
+          <LoadFailed what="the team" onRetry={onRefresh} />
+        )}
+      </View>
 
-              <View style={{ flexDirection: "row", gap: 6 }}>
-                {TABS.map((tab) => (
-                  <Pressable
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: activeTab === tab.key }}
-                    key={tab.key}
-                    onPress={() => setActiveTab(tab.key)}
-                    style={({ pressed }) => ({
-                      paddingHorizontal: 12,
-                      paddingVertical: 7,
-                      borderRadius: 20,
-                      backgroundColor:
-                        activeTab === tab.key ? themeColors.text : tabActiveBg,
-                      opacity: pressed ? 0.7 : 1,
-                    })}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        fontWeight: "600",
-                        color:
-                          activeTab === tab.key
-                            ? themeColors.background
-                            : palette.muted,
-                      }}
-                    >
-                      {tab.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          );
-        }
-
-        if (item.type === "member") {
-          return (
-            <MemberCard
-              position={item.position}
-              canRemove={new OrganizerPositionPolicy(
-                currentUser ?? null,
-                item.position,
-                policyOrg,
-              ).canRequestRemoval()}
-              onRemove={requestRemoval}
+      {canManage && pendingInvitations.length > 0 && (
+        <ListSection title="Pending invites" inset="avatar">
+          {pendingInvitations.map((invite) => (
+            <InvitationRow
+              key={invite.id}
+              invite={invite}
+              onCancel={cancelInvitation}
             />
-          );
-        }
+          ))}
+        </ListSection>
+      )}
 
-        if (item.type === "no-members") {
-          if (positions) {
-            return (
-              <View style={{ alignItems: "center", padding: 32, gap: 8 }}>
-                <Ionicons
-                  name={search.trim() ? "search" : "people-outline"}
-                  size={40}
-                  color={palette.muted}
-                />
-                <Text
-                  style={{
-                    color: palette.muted,
-                    fontSize: 15,
-                    textAlign: "center",
-                  }}
-                >
-                  {noMatchesText}
-                </Text>
-              </View>
-            );
-          }
-          return positionsLoading ? (
-            <ActivityIndicator style={{ padding: 32 }} />
-          ) : (
-            <LoadFailed what="the team" onRetry={onRefresh} />
-          );
-        }
-
-        if (item.type === "invitations-header") {
-          return <SectionTitle>Pending Invitations</SectionTitle>;
-        }
-
-        if (item.type === "invitation") {
-          return (
-            <InvitationCard invite={item.invite} onCancel={cancelInvitation} />
-          );
-        }
-
-        return null;
-      }}
-    />
+      {canManage && positions && !invitations && !invitationsLoading && (
+        <ListSection title="Pending invites">
+          <ListRow
+            title="Couldn't load pending invites"
+            subtitle="Tap to try again"
+            chevron={false}
+            onPress={() => reloadInvitations()}
+          />
+        </ListSection>
+      )}
+    </ScrollView>
   );
 }

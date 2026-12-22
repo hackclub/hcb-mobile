@@ -1,7 +1,5 @@
-import Icon from "@thedev132/hackclub-icons-rn";
+import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, View } from "react-native";
-
-import { useIsDark } from "@/lib/useColorScheme";
 
 /**
  * Delete button for the top right corner of a receipt thumbnail. Render it next
@@ -17,8 +15,6 @@ export default function DeleteReceiptButton({
   deleting: boolean;
   disabled?: boolean;
 }) {
-  const isDark = useIsDark();
-
   return (
     <Pressable
       onPress={onPress}
@@ -26,29 +22,32 @@ export default function DeleteReceiptButton({
       accessibilityRole="button"
       accessibilityLabel="Delete receipt"
       accessibilityState={{ disabled, busy: deleting }}
-      // The circle is 28pt wide; the rest is invisible, to make it easier to tap.
+      // The circle is 24pt wide; the rest is invisible, to make it easier to tap.
       style={({ pressed }) => ({
         position: "absolute",
         top: 0,
         right: 0,
-        width: 48,
-        height: 48,
+        width: 44,
+        height: 44,
         padding: 6,
         alignItems: "flex-end",
-        opacity: pressed ? 0.6 : 0.8,
+        opacity: pressed ? 0.6 : 1,
       })}
     >
       <View
         style={{
-          padding: 4,
-          borderRadius: 100,
-          backgroundColor: isDark ? "#26181F" : "#ECE0E2",
+          width: 24,
+          height: 24,
+          borderRadius: 12,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "rgba(0,0,0,0.6)",
         }}
       >
         {deleting ? (
-          <ActivityIndicator size={20} color="red" />
+          <ActivityIndicator size={16} color="white" />
         ) : (
-          <Icon glyph="view-close" size={20} color="red" />
+          <Ionicons name="close" size={16} color="white" />
         )}
       </View>
     </Pressable>

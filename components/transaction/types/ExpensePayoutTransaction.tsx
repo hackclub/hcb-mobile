@@ -1,8 +1,7 @@
-import { Linking, TouchableHighlight, View } from "react-native";
+import { Linking, View } from "react-native";
 
 import { TransactionViewProps } from "./TransactionViewProps";
 
-import { Text } from "@/components/Text";
 import ReceiptList from "@/components/transaction/ReceiptList";
 import TransactionDetails, {
   descriptionDetail,
@@ -11,7 +10,6 @@ import TransactionTitle, {
   Muted,
 } from "@/components/transaction/TransactionTitle";
 import { TransactionExpensePayout } from "@/lib/types/Transaction";
-import { palette } from "@/styles/theme";
 import { renderDate, renderMoney } from "@/utils/format";
 
 export default function ExpensePayoutTransaction({
@@ -32,29 +30,13 @@ export default function ExpensePayoutTransaction({
       <TransactionDetails
         details={[
           {
-            label: "Associated Report",
-            value: (
-              <TouchableHighlight
-                accessibilityRole="button"
-                onPress={() =>
-                  Linking.openURL(
-                    `https://hcb.hackclub.com/reimbursement_reports/${expense_payout.report_id.replace("rmr_", "")}`,
-                  )
-                }
-              >
-                <Text
-                  style={{
-                    color: palette.muted,
-                    fontSize: 14,
-                    textAlign: "right",
-                    flex: 1,
-                    textDecorationLine: "underline",
-                  }}
-                >
-                  View Report
-                </Text>
-              </TouchableHighlight>
-            ),
+            label: "Report",
+            value: "View report",
+            pressIconName: "open-outline",
+            onPress: () =>
+              Linking.openURL(
+                `https://hcb.hackclub.com/reimbursement_reports/${expense_payout.report_id.replace("rmr_", "")}`,
+              ),
           },
           descriptionDetail(props.orgId, transaction),
           { label: "Transaction date", value: renderDate(transaction.date) },

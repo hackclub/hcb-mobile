@@ -60,7 +60,7 @@ export const toggleCardFrozen = (
     "Purchases on this card will be declined until it's defrosted.",
     [
       { text: "Cancel", style: "cancel" },
-      { text: "Freeze Card", onPress: updateStatus },
+      { text: "Freeze card", onPress: updateStatus },
     ],
   );
 };
@@ -96,7 +96,7 @@ export const handleTopup = async (
 
   const amountCents = parseAmountCents(topupAmount);
   if (!amountCents) {
-    showAlert("Invalid Amount", "Please enter a valid amount greater than 0.");
+    showAlert("Invalid amount", "Please enter a valid amount greater than 0.");
     return;
   }
 
@@ -138,7 +138,7 @@ export const handleWithdraw = async (
 
   const amountCents = parseAmountCents(withdrawAmount);
   if (!amountCents) {
-    showAlert("Invalid Amount", "Please enter a valid amount greater than 0.");
+    showAlert("Invalid amount", "Please enter a valid amount greater than 0.");
     return;
   }
 
@@ -307,7 +307,7 @@ export const handleBurnCard = async (
         style: "cancel",
       },
       {
-        text: "Burn Card",
+        text: "Burn card",
         style: "destructive",
         onPress: async () => {
           setIsBurningCard(true);

@@ -14,7 +14,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { registerToastHost, type ToastItem, type ToastType } from "@/lib/toast";
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette, radii } from "@/styles/theme";
+import {
+  cardBorderColor,
+  palette,
+  radii,
+  readableTextColor,
+} from "@/styles/theme";
 
 // Toasts live at the top: the bottom edge belongs to the tab bar, and a card
 // floating over the tab labels was one of the things this replaced.
@@ -169,9 +174,9 @@ function ToastCard({
     drag,
   );
 
-  const surface = isDark ? "#2A2930" : "#ffffff";
-  const titleColor = isDark ? "#F2F4F7" : palette.black;
-  const borderColor = isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.06)";
+  const surface = isDark ? palette.darkless : "#ffffff";
+  const titleColor = isDark ? palette.smoke : palette.black;
+  const borderColor = cardBorderColor(isDark);
 
   return (
     <Animated.View
@@ -193,6 +198,7 @@ function ToastCard({
           gap: 11,
           backgroundColor: surface,
           borderRadius: radii.xl,
+          borderCurve: "continuous",
           borderWidth: 1,
           borderColor,
           // Semantic colour as a left stripe, so type survives at a glance even
@@ -235,7 +241,11 @@ function ToastCard({
           </NativeText>
           {item.message ? (
             <NativeText
-              style={{ color: palette.muted, fontSize: 13, lineHeight: 18 }}
+              style={{
+                color: readableTextColor(palette.muted, isDark),
+                fontSize: 14,
+                lineHeight: 19,
+              }}
             >
               {item.message}
             </NativeText>

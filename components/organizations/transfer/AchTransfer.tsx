@@ -152,7 +152,7 @@ export default function AchTransferScreen({
         options={{ headerLargeTitle: true, title: "ACH transfer" }}
       />
 
-      <View style={{ gap: 24 }}>
+      <View style={{ gap: 28 }}>
         <FormSection title="Recipient details">
           <ReadOnlyField
             label="From"
@@ -244,7 +244,6 @@ export default function AchTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          icon="view-forward"
           onPress={openReview}
         >
           Review transfer

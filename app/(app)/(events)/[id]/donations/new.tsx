@@ -29,10 +29,10 @@ import {
   FooterNote,
   FormField,
   FormSection,
-  ReadOnlyField,
   ToggleField,
 } from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
+import { ListRow, ListSection } from "@/components/ui/List";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { CollectPaymentResult, setPaymentData } from "@/lib/paymentStore";
@@ -45,7 +45,12 @@ import { useIsDark } from "@/lib/useColorScheme";
 import { useLocation } from "@/lib/useLocation";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { useStripeTerminalInit } from "@/lib/useStripeTerminalInit";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
+import {
+  cardBorderColor,
+  palette,
+  radii,
+  readableTextColor,
+} from "@/styles/theme";
 import {
   AmountKey,
   amountToNumber,
@@ -118,7 +123,7 @@ export default function Page() {
 
   useEffect(() => {
     navigation.setOptions({
-      title: step === "details" ? "Donor Details" : "New Donation",
+      title: step === "details" ? "Donor details" : "New donation",
       headerLeft:
         step === "details"
           ? () =>
@@ -253,9 +258,9 @@ export default function Page() {
         "Location access is off",
         "Tap to Pay needs your location to accept donations. You can turn it on in Settings.",
         [
-          { text: "Not Now", style: "cancel" },
+          { text: "Not now", style: "cancel" },
           {
-            text: "Open Settings",
+            text: "Open settings",
             onPress: handleRequestLocation,
           },
         ],
@@ -266,7 +271,7 @@ export default function Page() {
   async function connectReader(selectedReader: Reader.Type) {
     if (!isStripeInitialized) {
       showAlert(
-        "Payment System Error",
+        "Payment system error",
         "Payment system is not ready. Please try again.",
       );
       return false;
@@ -296,7 +301,7 @@ export default function Page() {
           },
         });
         const copy = describeTerminalError(error as TerminalErrorLike, {
-          title: "Connection Error",
+          title: "Connection error",
           message: "Failed to connect to Tap to Pay reader. Please try again.",
         });
         showAlert(copy.title, copy.message);
@@ -321,7 +326,7 @@ export default function Page() {
         },
       });
       const copy = describeTerminalError(error as TerminalErrorLike, {
-        title: "Connection Error",
+        title: "Connection error",
         message: "Failed to connect to Tap to Pay reader. Please try again.",
       });
       showAlert(copy.title, copy.message);
@@ -355,7 +360,7 @@ export default function Page() {
 
       if (!isStripeInitialized) {
         showAlert(
-          "Payment System Error",
+          "Payment system error",
           "Payment system is not ready. Please try again.",
         );
         return false;
@@ -447,7 +452,7 @@ export default function Page() {
     return {
       success: false,
       error: describeTerminalError(error as TerminalErrorLike, {
-        title: "Payment Failed",
+        title: "Payment failed",
         message: fallbackMessage,
       }),
     };
@@ -776,8 +781,6 @@ function AmountStep({
       <Button
         onPress={onContinue}
         disabled={amountToNumber(amount) <= 0}
-        style={{ width: "100%", paddingVertical: compact ? 13 : 16 }}
-        fontSize={17}
         maxFontSizeMultiplier={MAX_LABEL_SCALE}
       >
         Continue
@@ -807,7 +810,7 @@ function AmountDisplay({
   const fontSize = compact ? 44 : 56;
   const amountStyle = {
     fontSize,
-    fontWeight: "300" as const,
+    fontWeight: "700" as const,
     letterSpacing: -2,
   };
 
@@ -826,7 +829,7 @@ function AmountDisplay({
     >
       <Text
         maxFontSizeMultiplier={MAX_LABEL_SCALE}
-        style={{ color: palette.muted, fontSize: 13 }}
+        style={{ color: palette.muted, fontSize: 15 }}
       >
         Donation amount
       </Text>
@@ -854,7 +857,7 @@ function AmountDisplay({
         <Text
           numberOfLines={1}
           maxFontSizeMultiplier={MAX_LABEL_SCALE}
-          style={{ color: palette.muted, fontSize: 13 }}
+          style={{ color: palette.muted, fontSize: 15 }}
         >
           for {organization.name}
         </Text>
@@ -978,19 +981,15 @@ function NumberPadKey({
         alignItems: "center",
         justifyContent: "center",
         borderWidth: 1,
-        borderColor: pressed ? palette.primary : cardBorderColor(isDark),
-        backgroundColor: pressed
-          ? isDark
-            ? "rgba(236, 55, 80, 0.18)"
-            : "rgba(236, 55, 80, 0.1)"
-          : colors.card,
+        borderColor: cardBorderColor(isDark),
+        backgroundColor: pressed ? colors.border : colors.card,
       })}
     >
       {value === "backspace" ? (
         <Ionicons
           name="backspace-outline"
-          size={size * 0.32}
-          color={palette.muted}
+          size={size * 0.34}
+          color={readableTextColor(palette.muted, isDark)}
         />
       ) : (
         <Text
@@ -999,7 +998,7 @@ function NumberPadKey({
             color: colors.text,
             fontSize: size * 0.37,
             textAlign: "center",
-            fontFamily: "JetBrainsMono-Regular",
+            fontWeight: "500",
           }}
         >
           {value}
@@ -1056,16 +1055,17 @@ function DetailsStep({
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ gap: 24 }}>
-          <FormSection title="Donation">
-            {organization ? (
-              <ReadOnlyField label="To" value={organization.name} />
-            ) : null}
-            <Pressable accessibilityRole="button" onPress={onEditAmount}>
-              <ReadOnlyField label="Amount" value={amount} secondary="Edit" />
-            </Pressable>
-          </FormSection>
+          <ListSection title="Donation">
+            <ListRow
+              title="Amount"
+              value={amount}
+              onPress={onEditAmount}
+              accessibilityHint="Changes the amount"
+            />
+            {organization && <ListRow title="To" value={organization.name} />}
+          </ListSection>
 
-          <FormSection title="Donor information">
+          <FormSection title="Donor">
             <FormField
               label="Name"
               optional
@@ -1099,19 +1099,14 @@ function DetailsStep({
             />
             <ToggleField
               label="Receiving goods or services"
-              description="Check this if the donor received something of value in exchange for this donation."
+              description="Turn this on if the donor received something of value in exchange for this donation."
               value={isReceivingGoods}
               onValueChange={setIsReceivingGoods}
             />
           </FormSection>
 
-          <Button
-            onPress={onSubmit}
-            style={{ width: "100%", paddingVertical: 16 }}
-            fontSize={17}
-            loading={isSubmitting}
-          >
-            {isConnectingReader ? "Connecting..." : "Create donation"}
+          <Button variant="green" onPress={onSubmit} loading={isSubmitting}>
+            {isConnectingReader ? "Connecting…" : "Create donation"}
           </Button>
 
           <FooterNote>

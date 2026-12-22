@@ -1,4 +1,10 @@
-import { View, Image, StyleSheet, Dimensions } from "react-native";
+import {
+  Image,
+  StyleSheet,
+  TextProps,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import useSWR from "swr";
 import { ToWords } from "to-words";
 
@@ -6,11 +12,10 @@ import { Text } from "@/components/Text";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useIsDark } from "@/lib/useColorScheme";
 import palette from "@/styles/palette";
+import { cardBorderColor, radii, screenPadding } from "@/styles/theme";
+import { renderMoney } from "@/utils/format";
 
-const screenWidth = Dimensions.get("window").width;
-const checkRatio = 3.2 / 6;
-const checkWidth = screenWidth * 0.9;
-const checkHeight = checkWidth * checkRatio;
+const CHECK_RATIO = 3.2 / 6;
 
 interface CheckComponentProps {
   checkNumber?: string;
@@ -18,7 +23,6 @@ interface CheckComponentProps {
   recipientName: string;
   amount: number;
   memo?: string;
-  editable?: boolean;
   orgId?: string;
 }
 
@@ -42,8 +46,8 @@ export default function CheckComponent({
   );
 
   const isDark = useIsDark();
+  const { width: windowWidth } = useWindowDimensions();
 
-  const renderMoneyAmount = (amount: number): string => `$${amount.toFixed(2)}`;
   const toWords = new ToWords({
     localeCode: "en-US",
     converterOptions: {
@@ -55,80 +59,53 @@ export default function CheckComponent({
   const styles = getStyles(isDark);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerContainer}>
-        <Text style={styles.checkNumber}>{checkNumber || "----"}</Text>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Text style={styles.label}>Date:</Text>
-          <View
-            style={{
-              borderBottomWidth: 2,
-              borderBottomColor: isDark
-                ? palette.slate[500]
-                : palette.slate[400],
-            }}
-          >
-            <Text style={[styles.dateText, styles.handwriting]}>{date}</Text>
+    <View
+      style={[
+        styles.container,
+        { minHeight: (windowWidth - 2 * screenPadding) * CHECK_RATIO },
+      ]}
+    >
+      <View style={styles.row}>
+        <CheckText style={styles.checkNumber}>
+          {checkNumber || "----"}
+        </CheckText>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
+          <CheckText style={styles.label}>Date</CheckText>
+          <View style={styles.line}>
+            <CheckText style={styles.handwriting}>{date}</CheckText>
           </View>
         </View>
       </View>
 
-      <View style={[styles.row, { gap: 10 }]}>
-        <Text style={[styles.label, { fontSize: 10, marginRight: 0 }]}>
-          Pay to the{"\n"}order of
-        </Text>
-        <View
-          style={[
-            styles.flexGrow,
-            {
-              borderBottomWidth: 2,
-              borderBottomColor: isDark
-                ? palette.slate[500]
-                : palette.slate[400],
-            },
-          ]}
-        >
-          <Text style={styles.handwriting}>{recipientName}</Text>
+      <View style={styles.row}>
+        <CheckText style={styles.label}>Pay to the{"\n"}order of</CheckText>
+        <View style={[styles.line, styles.fill]}>
+          <CheckText numberOfLines={1} style={styles.handwriting}>
+            {recipientName}
+          </CheckText>
         </View>
-        <Text style={styles.amountInput}>$</Text>
-        <Text style={styles.amount}>
-          {renderMoneyAmount(amount).replace("$", "")}
-        </Text>
+        <View style={styles.amountBox}>
+          <CheckText style={styles.handwriting}>
+            {renderMoney(Math.round(amount * 100))}
+          </CheckText>
+        </View>
       </View>
 
-      <View style={[styles.row, { gap: 12 }]}>
-        <View
-          style={[
-            styles.flexGrow,
-            {
-              borderBottomWidth: 2,
-              borderBottomColor: isDark
-                ? palette.slate[500]
-                : palette.slate[400],
-            },
-          ]}
-        >
-          <Text numberOfLines={1} style={styles.handwriting}>
+      <View style={styles.row}>
+        <View style={[styles.line, styles.fill]}>
+          <CheckText numberOfLines={1} style={styles.handwriting}>
             {amountInWords}
-          </Text>
+          </CheckText>
         </View>
-        <Text style={styles.label}>Dollars</Text>
+        <CheckText style={styles.label}>Dollars</CheckText>
       </View>
 
-      <View style={[styles.row, styles.memoContainer, { marginBottom: 0 }]}>
-        <Text style={styles.label}>Memo</Text>
-        <View
-          style={[
-            styles.flexGrow,
-            {
-              borderBottomWidth: 2,
-              borderBottomColor: isDark
-                ? palette.slate[500]
-                : palette.slate[400],
-            },
-          ]}
-        >
-          <Text style={styles.handwriting}>{memo}</Text>
+      <View style={styles.row}>
+        <CheckText style={styles.label}>Memo</CheckText>
+        <View style={[styles.line, styles.fill]}>
+          <CheckText numberOfLines={1} style={styles.handwriting}>
+            {memo}
+          </CheckText>
         </View>
         <Image
           source={require("../../assets/zach-signature.png")}
@@ -136,99 +113,71 @@ export default function CheckComponent({
         />
       </View>
 
-      <View style={{ flexDirection: "row" }}>
-        <Text style={styles.accountDetails}>
-          &#9286;
-          {checkNumber?.padStart(10, "0") || "0000000000"} &#9286;
-          {organization?.routing_number || "111111111"} &#9286;
-          {organization?.account_number?.slice(0, 3) || "123"}[HIDDEN] &#9286;
-        </Text>
-      </View>
+      <CheckText numberOfLines={1} style={styles.accountDetails}>
+        &#9286;
+        {checkNumber?.padStart(10, "0") || "0000000000"} &#9286;
+        {organization?.routing_number || "111111111"} &#9286;
+        {organization?.account_number?.slice(0, 3) || "123"}[HIDDEN] &#9286;
+      </CheckText>
     </View>
   );
 }
 
-const getStyles = (isDark: boolean) =>
-  StyleSheet.create({
+/** The check is a drawing with a set shape, so its text only grows a little. */
+function CheckText(props: TextProps) {
+  return <Text maxFontSizeMultiplier={1.2} {...props} />;
+}
+
+const getStyles = (isDark: boolean) => {
+  const printColor = isDark ? palette.slate[300] : palette.slate[700];
+  const lineColor = isDark ? palette.slate[500] : palette.slate[400];
+
+  return StyleSheet.create({
     container: {
-      width: checkWidth,
-      height: checkHeight,
-      backgroundColor: isDark ? "#193046" : "#E2ECF5",
-      padding: 12,
-      marginVertical: 12,
-      shadowColor: isDark ? "#000" : "#888",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.25,
-      shadowRadius: 4,
-      elevation: 6,
-      borderWidth: 1,
-      borderColor: isDark ? "#ccc" : "#bbb",
-      overflow: "visible",
-    },
-    headerContainer: {
-      flexDirection: "row",
+      width: "100%",
       justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 12,
+      gap: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderRadius: radii.md,
+      borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: cardBorderColor(isDark),
+      backgroundColor: isDark ? "#193046" : "#E2ECF5",
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+      justifyContent: "space-between",
+      gap: 10,
+    },
+    fill: { flex: 1 },
+    line: {
+      minHeight: 24,
+      borderBottomWidth: 1,
+      borderBottomColor: lineColor,
+      paddingRight: 8,
     },
     checkNumber: {
       fontFamily: "check-font",
       fontSize: 14,
-      textAlign: "right",
-      marginBottom: 8,
-      color: isDark ? palette.slate[300] : palette.slate[700],
-    },
-    dateText: {
-      fontSize: 16,
-      color: isDark ? palette.slate[300] : palette.slate[700],
-      fontFamily: "Damion",
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 8,
+      color: printColor,
     },
     label: {
-      fontSize: 12,
-      fontWeight: "bold",
-      textTransform: "uppercase",
-      marginRight: 4,
-      color: isDark ? palette.slate[300] : palette.slate[700],
+      fontSize: 11,
+      fontWeight: "600",
+      color: printColor,
     },
     handwriting: {
       fontFamily: "Damion",
-      fontSize: 16,
-      borderBottomWidth: 2,
-      borderBottomColor: isDark ? palette.slate[500] : palette.slate[400],
-      paddingRight: 8,
-      color: isDark ? "#fff" : "#000",
-      textDecorationColor: isDark ? palette.slate[500] : palette.slate[400],
-    },
-    amountInput: {
-      fontFamily: "Damion",
       fontSize: 18,
-      maxWidth: 120,
       color: isDark ? "#fff" : "#000",
-      textAlign: "right",
     },
-    amount: {
-      fontFamily: "Damion",
-      fontSize: 18,
-      maxWidth: 120,
-      color: isDark ? "#fff" : "#000",
-      textAlign: "right",
+    amountBox: {
       borderWidth: 1,
-      borderColor: isDark ? palette.slate[500] : palette.slate[400],
-      paddingHorizontal: 4,
-    },
-    memoContainer: {
-      gap: 8,
-      alignItems: "center",
-    },
-    flexGrow: {
-      flexGrow: 1,
-      maxWidth: "75%",
+      borderColor: lineColor,
+      borderRadius: 4,
+      paddingHorizontal: 6,
     },
     signature: {
       height: 40,
@@ -238,8 +187,7 @@ const getStyles = (isDark: boolean) =>
     accountDetails: {
       fontFamily: "check-font",
       fontSize: 12,
-      color: isDark ? palette.slate[300] : palette.slate[700],
-      textAlign: "left",
-      flex: 1,
+      color: printColor,
     },
   });
+};

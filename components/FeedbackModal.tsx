@@ -6,14 +6,15 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  TextInput,
   View,
 } from "react-native";
 
 import Button from "./Button";
 
+import { FormField } from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
-import { palette } from "@/styles/theme";
+import SegmentedControl from "@/components/ui/SegmentedControl";
+import { palette, radii, typography } from "@/styles/theme";
 
 interface FeedbackModalProps {
   visible: boolean;
@@ -22,10 +23,10 @@ interface FeedbackModalProps {
 }
 
 const feedbackCategories = [
-  { id: "bug", label: "Bug", icon: "bug" as const },
-  { id: "feature", label: "Feature Request", icon: "bulb" as const },
-  { id: "improvement", label: "Improvement", icon: "construct" as const },
-  { id: "other", label: "Other", icon: "chatbox-ellipses" as const },
+  { key: "bug", label: "Bug" },
+  { key: "feature", label: "Feature" },
+  { key: "improvement", label: "Improve" },
+  { key: "other", label: "Other" },
 ];
 
 export default function FeedbackModal({
@@ -96,8 +97,9 @@ export default function FeedbackModal({
             accessible={false}
             style={{
               backgroundColor: colors.card,
-              borderRadius: 20,
-              padding: 24,
+              borderRadius: radii.xl,
+              borderCurve: "continuous",
+              padding: 20,
               width: "100%",
               maxHeight: "80%",
             }}
@@ -107,149 +109,56 @@ export default function FeedbackModal({
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               bounces={false}
+              contentContainerStyle={{ gap: 20 }}
             >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  marginBottom: 20,
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Ionicons
-                    name="create-outline"
-                    size={28}
-                    color={palette.primary}
-                    style={{ marginRight: 10 }}
-                  />
+              <View style={{ gap: 6 }}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                  }}
+                >
                   <Text
+                    accessibilityRole="header"
                     style={{
-                      fontSize: 24,
-                      fontWeight: "bold",
+                      ...typography.title,
+                      flex: 1,
                       color: colors.text,
                     }}
                   >
-                    Feedback
+                    Send feedback
                   </Text>
-                </View>
-                <Pressable
-                  onPress={handleClose}
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel="Close"
-                >
-                  <Ionicons name="close" size={28} color={palette.muted} />
-                </Pressable>
-              </View>
-
-              <Text
-                style={{
-                  fontSize: 15,
-                  color: palette.muted,
-                  marginBottom: 20,
-                }}
-              >
-                Help us improve by sharing your thoughts, reporting bugs, or
-                suggesting new features.
-              </Text>
-
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: colors.text,
-                  marginBottom: 12,
-                  fontWeight: "600",
-                }}
-              >
-                Category
-              </Text>
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  gap: 10,
-                  marginBottom: 20,
-                }}
-              >
-                {feedbackCategories.map((category) => (
                   <Pressable
-                    key={category.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{
-                      selected: selectedCategory === category.id,
-                    }}
-                    onPress={() => setSelectedCategory(category.id)}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      paddingVertical: 10,
-                      paddingHorizontal: 16,
-                      borderRadius: 12,
-                      backgroundColor:
-                        selectedCategory === category.id
-                          ? palette.primary
-                          : "rgba(0, 0, 0, 0.1)",
-                      borderWidth: 1,
-                      borderColor:
-                        selectedCategory === category.id
-                          ? palette.primary
-                          : "transparent",
-                    }}
+                    onPress={handleClose}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close"
                   >
-                    <Ionicons
-                      name={category.icon}
-                      size={18}
-                      color={
-                        selectedCategory === category.id
-                          ? "#fff"
-                          : palette.muted
-                      }
-                      style={{ marginRight: 6 }}
-                    />
-                    <Text
-                      style={{
-                        color:
-                          selectedCategory === category.id
-                            ? "#fff"
-                            : colors.text,
-                        fontWeight: "600",
-                        fontSize: 14,
-                      }}
-                    >
-                      {category.label}
-                    </Text>
+                    <Ionicons name="close" size={28} color={palette.muted} />
                   </Pressable>
-                ))}
+                </View>
+                <Text
+                  style={{ color: palette.muted, fontSize: 15, lineHeight: 21 }}
+                >
+                  Report a bug, ask for a feature, or tell us what could be
+                  better.
+                </Text>
               </View>
 
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: colors.text,
-                  marginBottom: 12,
-                  fontWeight: "600",
-                }}
-              >
-                Your Feedback
-              </Text>
-              <TextInput
-                style={{
-                  backgroundColor: "rgba(0, 0, 0, 0.1)",
-                  borderRadius: 12,
-                  padding: 14,
-                  fontSize: 15,
-                  color: colors.text,
-                  marginBottom: 24,
-                  minHeight: 120,
-                  textAlignVertical: "top",
-                  borderWidth: 1,
-                  borderColor: "rgba(0, 0, 0, 0.05)",
-                }}
-                placeholder="Tell us what's on your mind..."
-                placeholderTextColor={palette.muted}
+              <SegmentedControl
+                accessibilityLabel="Category"
+                options={feedbackCategories}
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+              />
+
+              <FormField
+                label="Your feedback"
+                placeholder="What's on your mind?"
                 multiline
-                numberOfLines={6}
+                style={{ minHeight: 120, textAlignVertical: "top" }}
                 value={feedbackText}
                 onChangeText={setFeedbackText}
                 onFocus={() => {
@@ -259,29 +168,13 @@ export default function FeedbackModal({
                 }}
               />
 
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <Button
-                  style={{
-                    flex: 1,
-                    borderRadius: 12,
-                    backgroundColor: "rgba(0, 0, 0, 0.1)",
-                    paddingVertical: 14,
-                  }}
-                  color={colors.text as string}
-                  onPress={handleClose}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  style={{ flex: 1 }}
-                  onPress={handleSubmit}
-                  loading={isSubmitting}
-                  disabled={!feedbackText.trim() || isSubmitting}
-                >
-                  Submit
-                </Button>
-              </View>
+              <Button
+                onPress={handleSubmit}
+                loading={isSubmitting}
+                disabled={!feedbackText.trim() || isSubmitting}
+              >
+                Send feedback
+              </Button>
             </ScrollView>
           </Pressable>
         </KeyboardAvoidingView>

@@ -1,26 +1,29 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 import useSWRMutation from "swr/mutation";
 
+import Badge from "@/components/Badge";
 import Button from "@/components/Button";
+import ErrorHandoff from "@/components/ErrorHandoff";
+import LoadFailed from "@/components/LoadFailed";
+import { OrgAvatar } from "@/components/organizations/transfer/OrgSelectField";
 import { Text } from "@/components/Text";
-import SectionTitle from "@/components/ui/SectionTitle";
+import Card from "@/components/ui/Card";
+import { ListRow, ListSeparator } from "@/components/ui/List";
 import UserAvatar from "@/components/UserAvatar";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import log from "@/lib/log";
 import { redactString } from "@/lib/sentry/redact";
 import Invitation from "@/lib/types/Invitation";
-import { useIsDark } from "@/lib/useColorScheme";
+import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette, radii, subTextColor } from "@/styles/theme";
+import { palette, screenPadding, typography } from "@/styles/theme";
 import { renderDate } from "@/utils/format";
 import { openOnWebsite } from "@/utils/handoff";
-import { orgColor } from "@/utils/org";
 import { shareUrl } from "@/utils/shareUrl";
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -28,35 +31,14 @@ const CATEGORY_LABELS: Record<string, string> = {
   hack_club: "Hack Club",
   nonprofit: "Nonprofit",
   event: "Event",
-  high_school_hackathon: "High School Hackathon",
-  robotics_team: "Robotics Team",
-  hardware_grant: "Hardware Grant",
+  high_school_hackathon: "High school hackathon",
+  robotics_team: "Robotics team",
+  hardware_grant: "Hardware grant",
   hack_club_hq: "Hack Club HQ",
-  outernet_guild: "Outernet Guild",
-  grant_recipient: "Grant Recipient",
+  outernet_guild: "Outernet guild",
+  grant_recipient: "Grant recipient",
   salary: "Salary",
 };
-
-function DetailRow({
-  icon,
-  children,
-  isDark,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  children: React.ReactNode;
-  isDark: boolean;
-}) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Ionicons name={icon} size={16} color={subTextColor(isDark)} />
-      <Text
-        style={{ color: subTextColor(isDark), fontSize: 14, flexShrink: 1 }}
-      >
-        {children}
-      </Text>
-    </View>
-  );
-}
 
 export default function Page() {
   const hcb = useClient();
@@ -74,6 +56,7 @@ export default function Page() {
   const {
     data: invitation,
     error: invitationError,
+    isValidating,
     mutate: retryInvitation,
   } = useOfflineSWR<Invitation>(
     `user/invitations/${inviteId}?expand=organization,sender`,
@@ -84,8 +67,9 @@ export default function Page() {
 
   const { mutate } = useSWRConfig();
 
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
+  const { isOnline } = useOffline();
+  const headerInset = useHeaderInset();
+  const { bottom } = useSafeAreaInsets();
 
   const { trigger: accept, isMutating: acceptIsLoading } = useSWRMutation<
     unknown,
@@ -134,10 +118,10 @@ export default function Page() {
           reason: redactString(reason),
           status,
         });
-        showAlert("Failed to Accept Invitation", reason, [
-          { text: "Not Now", style: "cancel" },
+        showAlert("Failed to accept invitation", reason, [
+          { text: "Not now", style: "cancel" },
           {
-            text: "Continue on Website",
+            text: "Continue on the website",
             onPress: () => openOnWebsite(shareUrl.invite(String(inviteId))),
           },
         ]);
@@ -169,7 +153,7 @@ export default function Page() {
       },
       onError: async (err) => {
         showAlert(
-          "Failed to Decline Invitation",
+          "Failed to decline invitation",
           await parseApiError(err, "Please try again."),
           [{ text: "OK" }],
         );
@@ -182,225 +166,131 @@ export default function Page() {
     ? CATEGORY_LABELS[org.category]
     : undefined;
 
+  if (!invitation || !org) {
+    if (!isOnline) {
+      return (
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          <LoadFailed
+            what="this invitation"
+            onRetry={() => retryInvitation()}
+          />
+        </View>
+      );
+    }
+    if (invitationError || !isValidating) {
+      return (
+        <ErrorHandoff
+          title="Couldn't load this invitation"
+          message="You can try again or continue on the website."
+          onRetry={() => retryInvitation()}
+          websiteUrl={shareUrl.invite(String(inviteId))}
+        />
+      );
+    }
+    return (
+      <View style={{ flex: 1, justifyContent: "center" }}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
   return (
-    <View
-      style={{
-        padding: 20,
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={{
+        flexGrow: 1,
         justifyContent: "center",
-        flex: 1,
+        paddingHorizontal: screenPadding,
+        paddingTop: 16 + headerInset,
+        paddingBottom: bottom + 20,
+        gap: 20,
       }}
     >
-      {invitation && org ? (
-        <View
-          style={{
-            backgroundColor: themeColors.card,
-            borderRadius: radii.xl,
-            borderWidth: 1,
-            borderColor: cardBorderColor(isDark),
-            padding: 24,
-            paddingTop: 32,
-          }}
-        >
-          <View style={{ alignItems: "center" }}>
-            <View style={{ marginBottom: 20 }}>
-              {org.icon ? (
-                <Image
-                  source={{ uri: org.icon }}
-                  cachePolicy="memory-disk"
-                  contentFit="cover"
-                  style={{ width: 72, height: 72, borderRadius: 14 }}
-                />
-              ) : (
-                <View
-                  style={{
-                    width: 72,
-                    height: 72,
-                    borderRadius: 14,
-                    backgroundColor: orgColor(org.id),
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Text
-                    style={{ color: "white", fontSize: 30, fontWeight: "600" }}
-                  >
-                    {org.name.charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-              )}
-              {invitation.sender && (
-                <UserAvatar
-                  user={invitation.sender}
-                  size={28}
-                  style={{
-                    position: "absolute",
-                    bottom: -8,
-                    right: -8,
-                    borderWidth: 2,
-                    borderColor: themeColors.card,
-                  }}
-                />
-              )}
-            </View>
-
-            <SectionTitle>You've been invited to join</SectionTitle>
+      <Card>
+        <View style={{ alignItems: "center", padding: 24, gap: 16 }}>
+          <OrgAvatar org={org} size={72} />
+          <View style={{ alignItems: "center", gap: 4 }}>
+            <Text style={{ color: palette.muted, fontSize: 15 }}>
+              You're invited to join
+            </Text>
             <Text
-              style={{
-                color: themeColors.text,
-                textAlign: "center",
-                fontSize: 28,
-                fontWeight: "700",
-              }}
+              accessibilityRole="header"
+              style={[typography.title, { textAlign: "center" }]}
             >
               {org.name}
             </Text>
-
-            {(categoryLabel || org.playground_mode) && (
-              <View
-                style={{
-                  flexDirection: "row",
-                  gap: 8,
-                  marginTop: 12,
-                  flexWrap: "wrap",
-                  justifyContent: "center",
-                }}
-              >
-                {categoryLabel && (
-                  <View
-                    style={{
-                      backgroundColor: isDark
-                        ? "rgba(255,255,255,0.08)"
-                        : "rgba(0,0,0,0.05)",
-                      paddingVertical: 3,
-                      paddingHorizontal: 10,
-                      borderRadius: 9999,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: subTextColor(isDark),
-                        fontSize: 12,
-                        fontWeight: "500",
-                      }}
-                    >
-                      {categoryLabel}
-                    </Text>
-                  </View>
-                )}
-                {org.playground_mode && (
-                  <View
-                    style={{
-                      backgroundColor: isDark ? "#1a2d45" : "#dbeeff",
-                      paddingVertical: 3,
-                      paddingHorizontal: 10,
-                      borderRadius: 9999,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: isDark ? "#6cb4f5" : "#1a6fbf",
-                        fontSize: 12,
-                        fontWeight: "500",
-                      }}
-                    >
-                      Playground
-                    </Text>
-                  </View>
-                )}
-              </View>
-            )}
           </View>
-
-          <View
-            style={{
-              height: 1,
-              backgroundColor: cardBorderColor(isDark),
-              marginVertical: 20,
-            }}
-          />
-
-          <View style={{ gap: 10 }}>
-            {invitation.sender && (
-              <DetailRow icon="person-outline" isDark={isDark}>
-                Invited by{" "}
-                <Text style={{ fontWeight: "600", color: themeColors.text }}>
-                  {invitation.sender.name}
-                </Text>
-              </DetailRow>
-            )}
-            {invitation.created_at && (
-              <DetailRow icon="calendar-outline" isDark={isDark}>
-                Sent {renderDate(invitation.created_at)}
-              </DetailRow>
-            )}
-            {org.transparent && (
-              <DetailRow icon="eye-outline" isDark={isDark}>
-                Transparent finances
-              </DetailRow>
-            )}
-          </View>
-
-          <View style={{ gap: 10, marginTop: 24 }}>
-            <Button
-              variant="green"
-              onPress={() => accept()}
-              loading={acceptIsLoading}
-              icon="member-add"
-              iconSize={24}
-              iconOffset={4}
-              iconPosition="left"
+          {(categoryLabel || org.playground_mode) && (
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "center",
+                gap: 8,
+              }}
             >
-              Join {org.name}
-            </Button>
-            <Button
-              variant="secondary"
-              onPress={() =>
-                showAlert(
-                  "Are you sure you want to decline this invitation?",
-                  undefined,
-                  [
-                    { text: "Cancel" },
-                    {
-                      text: "Decline",
-                      style: "destructive",
-                      onPress: () => reject(),
-                    },
-                  ],
-                )
-              }
-              loading={rejectIsLoading}
-            >
-              Decline
-            </Button>
-          </View>
+              {categoryLabel && <Badge>{categoryLabel}</Badge>}
+              {org.playground_mode && (
+                <Badge color={palette.blue}>Playground</Badge>
+              )}
+            </View>
+          )}
         </View>
-      ) : invitationError ? (
-        <View style={{ alignItems: "center", gap: 12 }}>
-          <Ionicons
-            name="cloud-offline-outline"
-            size={40}
-            color={palette.muted}
-          />
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 15,
-              textAlign: "center",
-            }}
-          >
-            Couldn't load this invitation.
-          </Text>
-          <Button onPress={() => retryInvitation()}>Retry</Button>
-          <Button
-            variant="ghost"
-            onPress={() => openOnWebsite(shareUrl.invite(String(inviteId)))}
-          >
-            Continue on Website
-          </Button>
-        </View>
-      ) : (
-        <ActivityIndicator />
-      )}
-    </View>
+        {invitation.sender && (
+          <>
+            <ListSeparator />
+            <ListRow
+              title="Invited by"
+              value={invitation.sender.name}
+              trailing={<UserAvatar user={invitation.sender} size={28} />}
+            />
+          </>
+        )}
+        {invitation.created_at && (
+          <>
+            <ListSeparator />
+            <ListRow title="Sent" value={renderDate(invitation.created_at)} />
+          </>
+        )}
+        {org.transparent && (
+          <>
+            <ListSeparator />
+            <ListRow title="Finances" value="Transparent" />
+          </>
+        )}
+      </Card>
+
+      <View style={{ gap: 10 }}>
+        <Button
+          variant="green"
+          onPress={() => accept()}
+          loading={acceptIsLoading}
+          accessibilityLabel={`Join ${org.name}`}
+        >
+          Join
+        </Button>
+        <Button
+          variant="secondary"
+          onPress={() =>
+            showAlert(
+              "Are you sure you want to decline this invitation?",
+              undefined,
+              [
+                { text: "Cancel" },
+                {
+                  text: "Decline",
+                  style: "destructive",
+                  onPress: () => reject(),
+                },
+              ],
+            )
+          }
+          loading={rejectIsLoading}
+          accessibilityLabel={`Decline invitation to ${org.name}`}
+        >
+          Decline
+        </Button>
+      </View>
+    </ScrollView>
   );
 }

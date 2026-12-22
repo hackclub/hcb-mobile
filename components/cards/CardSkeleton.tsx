@@ -1,256 +1,80 @@
 import { useTheme } from "expo-router/react-navigation";
-import { useEffect, useRef } from "react";
-import { Animated, View, Text } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+
+import Pulse from "./Pulse";
+
+import Card from "@/components/ui/Card";
+import { ListSeparator } from "@/components/ui/List";
+import { useIsDark } from "@/lib/useColorScheme";
+import { useHeaderInset } from "@/lib/useHeaderInset";
+import { fillColor, radii, screenPadding } from "@/styles/theme";
 
 export default function CardSkeleton() {
   const { colors: themeColors } = useTheme();
-  const skeletonAnim = useRef(new Animated.Value(0)).current;
+  const { width } = useWindowDimensions();
+  const headerInset = useHeaderInset();
+  const backgroundColor = fillColor(useIsDark());
 
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(skeletonAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: false,
-        }),
-        Animated.timing(skeletonAnim, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: false,
-        }),
-      ]),
-    ).start();
-  }, [skeletonAnim]);
+  const bar = (barWidth: number) => (
+    <View
+      style={{
+        width: barWidth,
+        height: 14,
+        borderRadius: radii.sm,
+        backgroundColor,
+      }}
+    />
+  );
 
-  const skeletonBackground = skeletonAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["rgba(0, 0, 0, 0.03)", "rgba(0, 0, 0, 0.12)"],
-  });
-
-  const createSkeletonStyle = (
-    width: number,
-    height: number,
-    extraStyles = {},
-  ) => ({
-    width,
-    height,
-    backgroundColor: skeletonBackground,
-    borderRadius: 8,
-    overflow: "hidden" as const,
-    ...extraStyles,
-  });
+  const rows = (count: number) => (
+    <Card>
+      {Array.from({ length: count }, (_, index) => (
+        <View key={index}>
+          {index > 0 && <ListSeparator />}
+          <View
+            style={{
+              minHeight: 48,
+              paddingHorizontal: 16,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            {bar(90)}
+            {bar(index === 0 ? 150 : 60)}
+          </View>
+        </View>
+      ))}
+    </Card>
+  );
 
   return (
-    <View style={{ flex: 1, padding: 20 }}>
-      {/* Card preview skeleton */}
-      <Animated.View
-        style={{
-          height: 200,
-          borderRadius: 16,
-          marginBottom: 20,
-          backgroundColor: skeletonBackground,
-          overflow: "hidden",
-        }}
-      >
+    <ScrollView
+      scrollEnabled={false}
+      contentInsetAdjustmentBehavior="automatic"
+      style={{ backgroundColor: themeColors.background }}
+      contentContainerStyle={{
+        padding: screenPadding,
+        paddingTop: 20 + headerInset,
+      }}
+      accessibilityLabel="Loading card"
+    >
+      <Pulse style={{ gap: 28 }}>
         <View
           style={{
-            position: "absolute",
-            bottom: 20,
-            left: 20,
-            width: "70%",
-          }}
-        >
-          <Animated.View
-            style={createSkeletonStyle(120, 16, { marginBottom: 10 })}
-          />
-          <Animated.View style={createSkeletonStyle(180, 26)} />
-        </View>
-      </Animated.View>
-
-      <View
-        style={{
-          marginBottom: 24,
-          padding: 20,
-          borderRadius: 15,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.07,
-          shadowRadius: 8,
-          elevation: 4,
-          backgroundColor: themeColors.card,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            marginBottom: 20,
-          }}
-        >
-          <Animated.View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: skeletonBackground,
-              marginRight: 16,
-            }}
-          />
-          <View>
-            <Animated.View
-              style={createSkeletonStyle(140, 20, { marginBottom: 8 })}
-            />
-            <Animated.View style={createSkeletonStyle(90, 14)} />
-          </View>
-        </View>
-
-        <View
-          style={{
-            height: 1,
-            backgroundColor: "rgba(0, 0, 0, 0.05)",
-            marginVertical: 10,
+            height: (width - 2 * screenPadding) / 1.588,
+            borderRadius: 15,
+            backgroundColor,
           }}
         />
-
-        <View style={{ marginTop: 16, gap: 16 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "500",
-                color: themeColors.text,
-              }}
-            >
-              Card Number
-            </Text>
-            <Animated.View style={createSkeletonStyle(140, 22)} />
-          </View>
-
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "500",
-                color: themeColors.text,
-              }}
-            >
-              Expires
-            </Text>
-            <Animated.View style={createSkeletonStyle(70, 22)} />
-          </View>
-
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "500",
-                color: themeColors.text,
-              }}
-            >
-              CVC
-            </Text>
-            <Animated.View style={createSkeletonStyle(50, 22)} />
-          </View>
-        </View>
-      </View>
-
-      <View
-        style={{
-          marginBottom: 28,
-          flexDirection: "row",
-          justifyContent: "center",
-          gap: 16,
-        }}
-      >
-        <Animated.View
-          style={{
-            flexBasis: 0,
-            flexGrow: 1,
-            height: 50,
-            backgroundColor: skeletonBackground,
-            borderRadius: 12,
-          }}
-        />
-        <Animated.View
-          style={{
-            flexBasis: 0,
-            flexGrow: 1,
-            height: 50,
-            backgroundColor: skeletonBackground,
-            borderRadius: 12,
-          }}
-        />
-      </View>
-
-      <View style={{ marginBottom: 20 }}>
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 16,
-          }}
-        >
-          <Animated.View style={createSkeletonStyle(160, 22)} />
-          <Animated.View style={createSkeletonStyle(80, 22)} />
-        </View>
-
-        <View style={{ gap: 12 }}>
-          {[1, 2, 3].map((_, index) => (
-            <View
-              key={index}
-              style={{
-                flexDirection: "row",
-                backgroundColor: "rgba(0, 0, 0, 0.02)",
-                padding: 16,
-                borderRadius: 12,
-              }}
-            >
-              <Animated.View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: skeletonBackground,
-                  marginRight: 16,
-                }}
-              />
-              <View style={{ flex: 1 }}>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    marginBottom: 6,
-                  }}
-                >
-                  <Animated.View style={createSkeletonStyle(120, 16)} />
-                  <Animated.View style={createSkeletonStyle(70, 16)} />
-                </View>
-                <Animated.View style={createSkeletonStyle(100, 12)} />
-              </View>
-            </View>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          {[1, 2].map((key) => (
+            <Card key={key} style={{ flex: 1, height: 76 }} />
           ))}
         </View>
-      </View>
-    </View>
+        {rows(3)}
+        {rows(5)}
+      </Pulse>
+    </ScrollView>
   );
 }

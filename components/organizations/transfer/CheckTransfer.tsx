@@ -163,9 +163,11 @@ export default function CheckTransferScreen({
 
   return (
     <>
-      <Stack.Screen options={{ headerLargeTitle: true, title: "Check" }} />
+      <Stack.Screen
+        options={{ headerLargeTitle: true, title: "Mailed check" }}
+      />
 
-      <View style={{ gap: 24 }}>
+      <View style={{ gap: 28 }}>
         <FormSection title="Recipient details">
           <ReadOnlyField
             label="From"
@@ -281,7 +283,6 @@ export default function CheckTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          icon="view-forward"
           onPress={openReview}
         >
           Review check

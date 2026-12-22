@@ -8,12 +8,14 @@ import {
   ScrollView,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import ErrorHandoff from "@/components/ErrorHandoff";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
+import { screenPadding } from "@/styles/theme";
 
 /**
  * Loads the organization in the route and renders a money form for it, with a
@@ -30,6 +32,7 @@ export default function OrganizationFormPage({
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors: themeColors } = useTheme();
   const headerInset = useHeaderInset();
+  const { bottom } = useSafeAreaInsets();
   const { isOnline } = useOffline();
   const {
     data: organization,
@@ -80,8 +83,9 @@ export default function OrganizationFormPage({
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           flexGrow: 1,
-          padding: 20,
-          paddingTop: 20 + headerInset,
+          paddingHorizontal: screenPadding,
+          paddingTop: 16 + headerInset,
+          paddingBottom: bottom + 20,
         }}
         keyboardShouldPersistTaps="handled"
       >

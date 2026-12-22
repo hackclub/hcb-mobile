@@ -16,7 +16,8 @@ import { Text } from "@/components/Text";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import GrantCard from "@/lib/types/GrantCard";
-import { palette, radii } from "@/styles/theme";
+import { useIsDark } from "@/lib/useColorScheme";
+import { cardBorderColor, palette, radii } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 import * as Haptics from "@/utils/haptics";
 import { orgColor } from "@/utils/org";
@@ -30,6 +31,7 @@ interface GrantInviteProps {
 
 export default function GrantInvite({ grant, style }: GrantInviteProps) {
   const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
   const hcb = useClient();
   const { mutate } = useSWRConfig();
   const [isCreatingCard, setIsCreatingCard] = useState(false);
@@ -112,8 +114,9 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
             backgroundColor: themeColors.card,
             borderRadius: radii.lg,
             overflow: "hidden",
+            borderCurve: "continuous",
             borderWidth: 1,
-            borderColor: palette.primary,
+            borderColor: cardBorderColor(isDark),
           },
           style,
         ]}
@@ -130,7 +133,7 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
           style={{
             flexDirection: "row",
             alignItems: "center",
-            padding: 12,
+            padding: 16,
             gap: 12,
           }}
         >
@@ -139,14 +142,14 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
               source={{ uri: grant.organization.icon }}
               cachePolicy="memory-disk"
               contentFit="cover"
-              style={{ width: 40, height: 40, borderRadius: 8 }}
+              style={{ width: 44, height: 44, borderRadius: 11 }}
             />
           ) : (
             <View
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 8,
+                width: 44,
+                height: 44,
+                borderRadius: 11,
                 backgroundColor: orgColor(grant.organization.id),
                 alignItems: "center",
                 justifyContent: "center",
@@ -159,22 +162,17 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
           )}
           <View style={{ flex: 1 }}>
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={{
                 color: themeColors.text,
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: "600",
               }}
             >
               {grant.organization.name}
             </Text>
-            <Text
-              numberOfLines={1}
-              style={{ color: palette.muted, fontSize: 13, marginTop: 2 }}
-            >
-              {isCreatingCard
-                ? "Activating grant..."
-                : "Tap to activate your grant"}
+            <Text style={{ color: palette.muted, fontSize: 15, marginTop: 2 }}>
+              {isCreatingCard ? "Activating grant…" : "Activate your grant"}
             </Text>
           </View>
           {isCreatingCard ? (
@@ -182,9 +180,10 @@ export default function GrantInvite({ grant, style }: GrantInviteProps) {
           ) : (
             <Text
               style={{
-                color: palette.primary,
-                fontSize: 15,
+                color: themeColors.text,
+                fontSize: 17,
                 fontWeight: "600",
+                fontVariant: ["tabular-nums"],
               }}
             >
               {renderMoney(grant.amount_cents)}

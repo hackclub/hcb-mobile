@@ -1,35 +1,79 @@
 import Icon from "@thedev132/hackclub-icons-rn";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import Badge from "@/components/Badge";
 import WiseIcon from "@/components/icons/WiseIcon";
 import { Text } from "@/components/Text";
+import { ListRow, ListSection } from "@/components/ui/List";
 import { showAlert } from "@/lib/alertUtils";
 import { useOrganizationPlan } from "@/lib/organization/useOrganizationPlan";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
+import { palette, readableTextColor, screenPadding } from "@/styles/theme";
 import { openOnWebsite } from "@/utils/handoff";
 import * as Haptics from "@/utils/haptics";
 import { shareUrl } from "@/utils/shareUrl";
 
-interface TransferOption {
-  id: string;
+function TransferRow({
+  icon,
+  title,
+  description,
+  limit,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof Icon>["glyph"] | "wise";
   title: string;
-  subtitle: string;
-  badge?: string;
-  renderIcon: (color: string) => React.ReactNode;
-  onPress: (id: string) => void;
+  /** When to pick this one. */
+  description: string;
+  /** Something that could rule it out, such as a minimum. */
+  limit?: string;
+  onPress: () => void;
+}) {
+  const iconColor = readableTextColor(palette.muted, useIsDark());
+
+  return (
+    <ListRow
+      icon={icon === "wise" ? undefined : icon}
+      leading={
+        icon === "wise" ? (
+          <View style={{ width: 26, alignItems: "center" }}>
+            <WiseIcon size={24} color={iconColor} />
+          </View>
+        ) : undefined
+      }
+      title={
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            columnGap: 8,
+            rowGap: 4,
+          }}
+        >
+          <Text style={{ flexShrink: 1, fontWeight: "500" }}>{title}</Text>
+          {limit && <Badge style={{ alignSelf: "center" }}>{limit}</Badge>}
+        </View>
+      }
+      subtitle={description}
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+    />
+  );
 }
 
 export default function TransfersPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
   const headerInset = useHeaderInset();
+  const { bottom } = useSafeAreaInsets();
   const { data: organization } = useOfflineSWR<OrganizationExpanded>(
     `organizations/${id}`,
   );
@@ -47,207 +91,90 @@ export default function TransfersPage() {
     openOnWebsite(shareUrl.wiseTransfer(organization.slug));
   };
 
-  const allOptions: TransferOption[] = [
-    {
-      id: "ach",
-      title: "ACH transfer",
-      subtitle: "United States",
-      renderIcon: (color) => (
-        <Icon glyph="payment-transfer" size={26} color={color} />
-      ),
-      onPress: () =>
-        router.push({
-          pathname: "/(events)/[id]/transfers/ach",
-          params: { id },
-        }),
-    },
-    {
-      id: "check",
-      title: "Mailed check",
-      subtitle: "United States",
-      renderIcon: (color) => <Icon glyph="email" size={26} color={color} />,
-      onPress: () =>
-        router.push({
-          pathname: "/(events)/[id]/transfers/check",
-          params: { id },
-        }),
-    },
-    {
-      id: "wise",
-      title: "Wise transfer",
-      subtitle: "International",
-      badge: "Web only",
-      renderIcon: (color) => <WiseIcon size={24} color={color} />,
-      onPress: openWiseTransfer,
-    },
-    {
-      id: "wire",
-      title: "Wire transfer",
-      subtitle: "International",
-      badge: "$500 minimum",
-      renderIcon: (color) => <Icon glyph="web" size={26} color={color} />,
-      onPress: () =>
-        router.push({
-          pathname: "/(events)/[id]/transfers/wire",
-          params: { id },
-        }),
-    },
-    {
-      id: "hcb",
-      title: "HCB transfer",
-      subtitle: "Any HCB organization",
-      renderIcon: (color) => (
-        <Icon glyph="bank-account" size={26} color={color} />
-      ),
-      onPress: () =>
-        router.push({
-          pathname: "/(events)/[id]/transfers/hcb",
-          params: { id },
-        }),
-    },
-    {
-      id: "grant",
-      title: "Card grant",
-      subtitle: "A grant sent through HCB",
-      renderIcon: (color) => <Icon glyph="card" size={26} color={color} />,
-      onPress: () =>
-        router.push({
-          pathname: "/(events)/[id]/card-grants/new",
-          params: { id },
-        }),
-    },
-  ];
-
-  const options = allOptions.filter(
-    (option) => option.id !== "grant" || cardGrantsEnabled,
-  );
-
-  const iconColor = isDark ? "white" : (themeColors.text as string);
-
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: themeColors.background }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{
-        paddingHorizontal: 20,
+        paddingHorizontal: screenPadding,
         paddingTop: 16 + headerInset,
-        paddingBottom: 40,
+        paddingBottom: bottom + 20,
+        gap: 28,
       }}
     >
-      <Text
-        style={{
-          fontSize: 20,
-          fontWeight: "700",
-          color: themeColors.text,
-          marginBottom: 16,
-        }}
-      >
-        What type of transfer?
-      </Text>
+      <ListSection title="In the United States" inset="icon">
+        <TransferRow
+          icon="payment-transfer"
+          title="ACH transfer"
+          description="Send money to a U.S. bank account."
+          onPress={() =>
+            router.push({
+              pathname: "/(events)/[id]/transfers/ach",
+              params: { id },
+            })
+          }
+        />
+        <TransferRow
+          icon="email"
+          title="Mailed check"
+          description="Mail a paper check to a U.S. address."
+          onPress={() =>
+            router.push({
+              pathname: "/(events)/[id]/transfers/check",
+              params: { id },
+            })
+          }
+        />
+      </ListSection>
 
-      <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
-      >
-        {options.map((option) => (
-          <Pressable
-            accessibilityRole="button"
-            key={option.id}
-            onPress={() => {
-              Haptics.selectionAsync();
-              option.onPress(option.id);
-            }}
-            style={({ pressed }) => ({
-              flexBasis: "48%",
-              flexGrow: 1,
-              backgroundColor: themeColors.card,
-              borderRadius: radii.lg,
-              borderWidth: 1,
-              borderColor: cardBorderColor(isDark),
-              paddingVertical: 20,
-              paddingHorizontal: 12,
-              alignItems: "center",
-              gap: 8,
-              opacity: pressed ? 0.7 : 1,
-              position: "relative",
-              overflow: "visible",
-            })}
-          >
-            {option.badge && (
-              <View
-                style={{
-                  position: "absolute",
-                  top: -1,
-                  left: -1,
-                  backgroundColor: palette.info,
-                  borderTopLeftRadius: radii.lg,
-                  borderBottomRightRadius: radii.sm,
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                }}
-              >
-                <Text
-                  style={{ color: "white", fontSize: 11, fontWeight: "600" }}
-                >
-                  {option.badge}
-                </Text>
-              </View>
-            )}
-            {option.renderIcon(iconColor)}
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "700",
-                color: themeColors.text,
-                textAlign: "center",
-              }}
-            >
-              {option.title}
-            </Text>
-            <Text
-              style={{
-                fontSize: 13,
-                color: palette.muted,
-                textAlign: "center",
-              }}
-            >
-              {option.subtitle}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <ListSection title="International" inset="icon">
+        <TransferRow
+          icon="wise"
+          title="Wise transfer"
+          description="Usually the cheapest way to send money abroad."
+          limit="Web only"
+          onPress={openWiseTransfer}
+        />
+        <TransferRow
+          icon="web"
+          title="Wire transfer"
+          description="Use this when Wise doesn't support the destination."
+          limit="$500 minimum"
+          onPress={() =>
+            router.push({
+              pathname: "/(events)/[id]/transfers/wire",
+              params: { id },
+            })
+          }
+        />
+      </ListSection>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() =>
-          showAlert(
-            "Which method should I use?",
-            [
-              "ACH transfer: sends money to a U.S. bank account.",
-              "Mailed check: sends a physical check (U.S. only).",
-              "Wise: sends money internationally, usually the cheapest option.",
-              "Wire transfer: sends money internationally; use when Wise doesn't support the destination.",
-              "HCB transfer: moves money to another HCB organization.",
-              ...(cardGrantsEnabled
-                ? [
-                    "Card grant: lets someone spend directly from a virtual card.",
-                  ]
-                : []),
-            ].join("\n\n"),
-          )
-        }
-        style={{ alignItems: "center", marginTop: 24 }}
-      >
-        <Text style={{ color: palette.muted, fontSize: 14 }}>
-          Which method should I use?{" "}
-          <Text style={{ color: themeColors.text, fontWeight: "700" }}>
-            Help me decide →
-          </Text>
-        </Text>
-      </Pressable>
+      <ListSection title="Through HCB" inset="icon">
+        <TransferRow
+          icon="bank-account"
+          title="HCB transfer"
+          description="Move money to another HCB organization."
+          onPress={() =>
+            router.push({
+              pathname: "/(events)/[id]/transfers/hcb",
+              params: { id },
+            })
+          }
+        />
+        {cardGrantsEnabled && (
+          <TransferRow
+            icon="card"
+            title="Card grant"
+            description="Let someone spend directly from a virtual card."
+            onPress={() =>
+              router.push({
+                pathname: "/(events)/[id]/card-grants/new",
+                params: { id },
+              })
+            }
+          />
+        )}
+      </ListSection>
     </ScrollView>
   );
 }

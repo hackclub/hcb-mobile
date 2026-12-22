@@ -17,7 +17,7 @@ import {
   donationVisibleStatus,
 } from "@/lib/types/Donation";
 import { useHeaderInset } from "@/lib/useHeaderInset";
-import { palette } from "@/styles/theme";
+import { screenPadding } from "@/styles/theme";
 import { capitalize, renderMoney, statusColor } from "@/utils/format";
 import { shareUrl } from "@/utils/shareUrl";
 
@@ -75,29 +75,17 @@ export default function DonationDetailPage() {
   const name = donation.donor?.name?.trim() || "Anonymous";
   const pm = donation.payment_method;
 
-  const badge = donation.refunded ? (
-    <Badge icon="information-circle-outline" color={palette.primary}>
-      Refunded
-    </Badge>
-  ) : donation.recurring ? (
-    <Badge icon="repeat" color={palette.success}>
-      Recurring
-    </Badge>
-  ) : null;
-
   // --- Donation details ---
   const details: Detail[] = [{ label: "Donor", value: name }];
   if (donation.donor?.email)
     details.push({ label: "Email", value: donation.donor.email });
-  details.push({
-    label: "Status",
-    value: <Badge color={statusColor(status)}>{STATUS_LABELS[status]}</Badge>,
-  });
   if (donation.donated_at)
     details.push({
       label: "Donated on",
       value: format(new Date(donation.donated_at), "MMM d, yyyy 'at' h:mm a"),
     });
+  if (donation.recurring)
+    details.push({ label: "Frequency", value: "Recurring" });
   if (donation.message)
     details.push({ label: "Message", value: donation.message });
 
@@ -140,12 +128,16 @@ export default function DonationDetailPage() {
       style={{ flex: 1, backgroundColor: themeColors.background }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{
-        paddingHorizontal: 20,
+        paddingHorizontal: screenPadding,
         paddingTop: 24 + headerInset,
         paddingBottom: 40,
       }}
     >
-      <TransactionTitle badge={badge}>
+      <TransactionTitle
+        badge={
+          <Badge color={statusColor(status)}>{STATUS_LABELS[status]}</Badge>
+        }
+      >
         {renderMoney(Math.abs(donation.amount_cents))}{" "}
         <Muted>donation from</Muted>
         {"\n"}
@@ -155,7 +147,7 @@ export default function DonationDetailPage() {
       <TransactionDetails details={details} />
 
       {paymentDetails.length > 0 && (
-        <TransactionDetails title="Payment Method" details={paymentDetails} />
+        <TransactionDetails title="Payment method" details={paymentDetails} />
       )}
 
       {attribution.length > 0 && (

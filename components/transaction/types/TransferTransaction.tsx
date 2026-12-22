@@ -78,8 +78,8 @@ export default function TransferTransaction({
           ...(transfer.card_grant_id
             ? [
                 {
-                  label: "Grant Card",
-                  value: "View Grant Card",
+                  label: "Grant card",
+                  value: "View grant card",
                   onPress: handleGrantCardNavigation,
                 },
               ]

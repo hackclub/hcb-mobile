@@ -3,25 +3,25 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
+import LoadFailed from "@/components/LoadFailed";
+import ReceiptSheetHeader from "@/components/receipts/ReceiptSheetHeader";
 import { Text } from "@/components/Text";
+import EmptyMessage from "@/components/ui/EmptyMessage";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { invalidateReceiptCaches } from "@/lib/receipts";
 import { toast } from "@/lib/toast";
 import Receipt from "@/lib/types/Receipt";
+import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette, radii } from "@/styles/theme";
+import { cardBorderColor, palette, radii, screenPadding } from "@/styles/theme";
 import { maybeRequestReview } from "@/utils/storeReview";
 
 function ReceiptSelection() {
@@ -42,6 +42,7 @@ function ReceiptSelection() {
   const { colors: themeColors } = useTheme();
   const hcb = useClient();
   const { isOnline } = useOffline();
+  const isDark = useIsDark();
   // Scoped, not the global `mutate` from "swr": that one targets SWR's default
   // cache, so revalidations never reached the tree holding the real data.
   const { mutate } = useSWRConfig();
@@ -84,7 +85,7 @@ function ReceiptSelection() {
   const handleUpload = async () => {
     if (!transaction?.id) {
       showAlert(
-        "Missing Transaction",
+        "Missing transaction",
         "We couldn't identify the transaction for this upload. Please go back and try again.",
       );
       return;
@@ -92,7 +93,7 @@ function ReceiptSelection() {
 
     if (selectedReceipts.size === 0) {
       showAlert(
-        "No Receipts Selected",
+        "No receipts selected",
         "Please select at least one receipt to upload.",
       );
       return;
@@ -168,7 +169,7 @@ function ReceiptSelection() {
           title: `Attached ${attached.length} of ${total}`,
           message: await parseApiError(
             lastError,
-            "The rest are still in your receipt bin.",
+            "The rest are still in your Receipt Bin.",
           ),
         });
       } else {
@@ -211,198 +212,88 @@ function ReceiptSelection() {
     setSelectedReceipts(new Set());
   };
 
-  // "No receipts" used to also mean "still loading", "request failed" and
-  // "offline" — which is how a bin holding three receipts reported itself empty.
+  const header = (
+    <ReceiptSheetHeader title="Choose receipts" subtitle={transaction?.memo} />
+  );
+
   if (!receipts?.length) {
-    const state = receiptsLoading
-      ? ("loading" as const)
-      : !isOnline
-        ? ("offline" as const)
-        : receiptsError
-          ? ("error" as const)
-          : ("empty" as const);
-
-    const copy = {
-      loading: { icon: null, title: "", body: "" },
-      offline: {
-        icon: "cloud-offline-outline" as const,
-        title: "You're offline",
-        body: "Reconnect to load the receipts in your bin.",
-      },
-      error: {
-        icon: "alert-circle-outline" as const,
-        title: "Couldn't load your receipt bin",
-        body: "Something went wrong fetching your receipts. Your bin may not be empty.",
-      },
-      empty: {
-        icon: "receipt-outline" as const,
-        title: "Receipt Bin is Empty",
-        body: "No receipts available in your receipt bin to upload to this transaction.",
-      },
-    }[state];
-
     return (
       <SafeAreaView
         style={{ flex: 1, backgroundColor: themeColors.background }}
       >
-        <View
-          style={{
-            flex: 1,
-            justifyContent: "center",
-            alignItems: "center",
-            padding: 20,
-          }}
-        >
-          {state === "loading" ? (
-            <ActivityIndicator color={themeColors.primary} />
+        {header}
+        <View style={{ flex: 1, justifyContent: "center", paddingBottom: 60 }}>
+          {receiptsLoading ? (
+            <ActivityIndicator color={palette.muted} />
+          ) : !isOnline || receiptsError || !receipts ? (
+            <LoadFailed
+              what="your Receipt Bin"
+              onRetry={() => reloadReceipts()}
+            />
           ) : (
-            <>
-              <Ionicons name={copy.icon!} color={palette.muted} size={60} />
-              <Text
-                style={{
-                  color: themeColors.text,
-                  fontSize: 18,
-                  fontWeight: "600",
-                  marginTop: 16,
-                  marginBottom: 8,
-                }}
-              >
-                {copy.title}
-              </Text>
-              <Text
-                style={{
-                  color: palette.muted,
-                  textAlign: "center",
-                  lineHeight: 20,
-                }}
-              >
-                {copy.body}
-              </Text>
-              {state === "empty" ? (
-                <Button onPress={() => router.back()} style={{ marginTop: 24 }}>
-                  Go Back
-                </Button>
-              ) : (
-                <View style={{ marginTop: 24, gap: 10, alignSelf: "stretch" }}>
-                  <Button
-                    onPress={() => reloadReceipts()}
-                    loading={receiptsLoading}
-                  >
-                    Try again
-                  </Button>
-                  <Button variant="ghost" onPress={() => router.back()}>
-                    Go Back
-                  </Button>
-                </View>
-              )}
-            </>
+            <EmptyMessage
+              ionicon="receipt-outline"
+              title="Your Receipt Bin is empty"
+              message="Receipts you upload in the Receipts tab show up here, ready to add to a transaction."
+            />
           )}
         </View>
       </SafeAreaView>
     );
   }
 
+  const count = selectedReceipts.size;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.background }}>
-      <View
-        style={{
-          padding: 20,
-          borderBottomWidth: 1,
-          borderBottomColor: themeColors.border,
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
+      {header}
+
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: screenPadding, paddingTop: 8 }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-            style={{
-              marginRight: 16,
-              padding: 8,
-            }}
-          >
-            <Ionicons name="close" size={24} color={themeColors.text} />
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{
-                fontSize: 20,
-                fontWeight: "bold",
-                color: themeColors.text,
-              }}
-            >
-              Select Receipts
-            </Text>
-            <Text style={{ color: palette.muted, fontSize: 14, marginTop: 2 }}>
-              {transaction?.memo}
-            </Text>
-          </View>
-        </View>
-        <Button
-          onPress={handleUpload}
-          disabled={uploading || selectedReceipts.size === 0}
-          loading={uploading}
-          style={{ paddingVertical: 8, paddingHorizontal: 14 }}
+        <SectionTitle
+          style={{ marginBottom: 14 }}
+          trailing={
+            <View style={{ flexDirection: "row", gap: 20 }}>
+              {[
+                ...(count > 0
+                  ? [{ label: "Clear", onPress: clearSelection }]
+                  : []),
+                ...(count < receipts.length
+                  ? [{ label: "Select all", onPress: selectAllReceipts }]
+                  : []),
+              ].map(({ label, onPress }) => (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  hitSlop={{ top: 12, bottom: 12, left: 10, right: 10 }}
+                  onPress={onPress}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                >
+                  <Text
+                    style={{
+                      color: palette.blue,
+                      fontSize: 15,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          }
         >
-          {`Upload (${selectedReceipts.size})`}
-        </Button>
-      </View>
+          {count} of {receipts.length} selected
+        </SectionTitle>
 
-      <View
-        style={{
-          padding: 16,
-          borderBottomWidth: 1,
-          borderBottomColor: themeColors.border,
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Text style={{ color: palette.muted, fontSize: 14 }}>
-          {selectedReceipts.size} of {receipts.length} selected
-        </Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={selectAllReceipts}
-            style={{
-              backgroundColor: palette.info,
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-              borderRadius: 6,
-            }}
-          >
-            <Text style={{ color: "white", fontSize: 12, fontWeight: "600" }}>
-              Select All
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={clearSelection}
-            style={{
-              backgroundColor: palette.muted,
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-              borderRadius: 6,
-            }}
-          >
-            <Text style={{ color: "white", fontSize: 12, fontWeight: "600" }}>
-              Clear
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <ScrollView style={{ flex: 1, padding: 16 }}>
         <View
           style={{
             flexDirection: "row",
             flexWrap: "wrap",
             justifyContent: "space-between",
-            gap: 12,
+            rowGap: 16,
           }}
         >
           {receipts.map((receipt) => {
@@ -411,48 +302,54 @@ function ReceiptSelection() {
             const isUploading = uploading && isSelected;
 
             return (
-              <TouchableOpacity
+              <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: isSelected }}
                 key={receipt.id}
                 onPress={() => toggleReceiptSelection(receipt.id)}
                 disabled={isUploading || isDeleting}
-                style={{
+                style={({ pressed }) => ({
                   width: "48%",
-                  opacity: isUploading || isDeleting ? 0.6 : 1,
-                }}
+                  opacity: pressed || isUploading || isDeleting ? 0.6 : 1,
+                })}
               >
-                <View style={{ position: "relative" }}>
+                <View>
                   <Image
                     source={{ uri: receipt.preview_url || receipt.url }}
                     style={{
                       width: "100%",
                       height: 200,
-                      borderRadius: radii.lg,
+                      borderRadius: radii.md,
                       backgroundColor: themeColors.card,
-                      borderWidth: isSelected ? 3 : 0,
-                      borderColor: palette.primary,
+                      borderWidth: isSelected ? 3 : 1,
+                      borderColor: isSelected
+                        ? palette.blue
+                        : cardBorderColor(isDark),
                     }}
                     contentFit="cover"
                   />
 
-                  {isSelected && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        top: 8,
-                        right: 8,
-                        backgroundColor: palette.primary,
-                        borderRadius: 12,
-                        width: 24,
-                        height: 24,
-                        justifyContent: "center",
-                        alignItems: "center",
-                      }}
-                    >
+                  <View
+                    style={{
+                      position: "absolute",
+                      top: 10,
+                      right: 10,
+                      width: 26,
+                      height: 26,
+                      borderRadius: 13,
+                      borderWidth: 2,
+                      borderColor: "white",
+                      backgroundColor: isSelected
+                        ? palette.blue
+                        : "rgba(0,0,0,0.25)",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {isSelected && (
                       <Ionicons name="checkmark" color="white" size={16} />
-                    </View>
-                  )}
+                    )}
+                  </View>
 
                   {(isUploading || isDeleting) && (
                     <View
@@ -463,7 +360,7 @@ function ReceiptSelection() {
                         right: 0,
                         bottom: 0,
                         backgroundColor: "rgba(0,0,0,0.5)",
-                        borderRadius: 8,
+                        borderRadius: radii.md,
                         justifyContent: "center",
                         alignItems: "center",
                       }}
@@ -474,21 +371,30 @@ function ReceiptSelection() {
                 </View>
 
                 <Text
-                  style={{
-                    color: palette.muted,
-                    fontSize: 12,
-                    marginTop: 4,
-                    textAlign: "center",
-                  }}
+                  style={{ color: palette.muted, fontSize: 13, marginTop: 6 }}
                   numberOfLines={1}
                 >
                   {receipt.filename}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>
       </ScrollView>
+
+      <View style={{ paddingHorizontal: screenPadding, paddingVertical: 12 }}>
+        <Button
+          onPress={handleUpload}
+          disabled={uploading || count === 0}
+          loading={uploading}
+        >
+          {count === 0
+            ? "Attach receipts"
+            : count === 1
+              ? "Attach 1 receipt"
+              : `Attach ${count} receipts`}
+        </Button>
+      </View>
     </SafeAreaView>
   );
 }

@@ -4,12 +4,14 @@ import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
+import Badge from "@/components/Badge";
 import FileViewerModal from "@/components/FileViewerModal";
 import { Text } from "@/components/Text";
+import Card from "@/components/ui/Card";
 import UserMention from "@/components/UserMention";
 import IComment from "@/lib/types/Comment";
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette } from "@/styles/theme";
+import { fillColor, palette, radii, readableTextColor } from "@/styles/theme";
 
 export default function Comment({ comment }: { comment: IComment }) {
   const { colors: themeColors } = useTheme();
@@ -44,17 +46,16 @@ export default function Comment({ comment }: { comment: IComment }) {
     return fileUrl.split("/").pop() || "Attachment";
   };
 
+  const age = `${formatDistanceToNow(parseISO(comment.created_at))} ago`;
+
   return (
-    <View>
-      <View
+    <>
+      <Card
         style={{
-          backgroundColor: themeColors.card,
-          borderWidth: 1,
-          borderColor: isDark ? "#3B4858" : "rgba(51,142,218,.25)",
-          borderRadius: 8,
           padding: 16,
+          gap: 8,
           ...(comment.admin_only && {
-            borderColor: "#ff8c37",
+            borderColor: palette.orange,
             borderStyle: "dashed",
           }),
         }}
@@ -62,121 +63,56 @@ export default function Comment({ comment }: { comment: IComment }) {
         <View
           style={{
             flexDirection: "row",
+            flexWrap: "wrap",
             alignItems: "center",
-            marginBottom: 4,
-            borderBottomWidth: 1,
-            borderColor: isDark ? "#3B4858" : "#EBF4FA",
-            paddingBottom: 8,
-            backgroundColor: comment.admin_only
-              ? isDark
-                ? "#3B2E2A"
-                : "#FFF4EB"
-              : isDark
-                ? "#262F3B"
-                : "#EBF4FA",
-            margin: -16,
-            paddingHorizontal: 16,
-            paddingTop: 6,
-            borderTopLeftRadius: 14,
-            borderTopRightRadius: 14,
+            justifyContent: "space-between",
+            columnGap: 12,
+            rowGap: 4,
           }}
         >
-          <View style={{ flex: 1 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <UserMention user={comment.user} scale={0.9} />
-
-              <Text
-                style={{
-                  color: palette.muted,
-                  fontSize: 10,
-                  fontWeight: "500",
-                }}
-              >
-                {formatDistanceToNow(parseISO(comment.created_at))} ago
-              </Text>
-            </View>
-          </View>
+          <UserMention user={comment.user} fontSize={15} fontWeight="600" />
+          <Text style={{ color: palette.muted, fontSize: 13 }}>{age}</Text>
         </View>
 
-        <Text
-          style={{
-            color: themeColors.text,
-            fontSize: 15,
-            lineHeight: 22,
-            paddingTop: 4,
-            marginBottom: comment.file ? 12 : 0,
-          }}
-          selectable
-        >
+        {comment.admin_only && <Badge color={palette.orange}>Admin only</Badge>}
+
+        <Text style={{ color: themeColors.text, lineHeight: 22 }} selectable>
           {comment.content}
         </Text>
 
         {comment.file && (
           <Pressable
             accessibilityRole="button"
+            accessibilityHint="Opens the file"
             style={({ pressed }) => ({
               flexDirection: "row",
               alignItems: "center",
-              backgroundColor: themeColors.background,
-              borderRadius: 10,
-              padding: 12,
-              borderWidth: 1,
-              borderColor: themeColors.border,
-              marginTop: 8,
-              opacity: pressed ? 0.7 : 1,
+              gap: 10,
+              minHeight: 44,
+              marginTop: 2,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+              borderRadius: radii.md,
+              backgroundColor: fillColor(isDark),
+              opacity: pressed ? 0.6 : 1,
             })}
             onPress={() => setFileViewerVisible(true)}
           >
-            <View
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 6,
-                backgroundColor: palette.primary + "15",
-                alignItems: "center",
-                justifyContent: "center",
-                marginRight: 12,
-              }}
+            <Ionicons
+              name={getFileIcon(getFileName(comment.file))}
+              size={20}
+              color={readableTextColor(palette.muted, isDark)}
+            />
+            <Text
+              style={{ color: themeColors.text, fontSize: 15, flex: 1 }}
+              numberOfLines={1}
             >
-              <Ionicons
-                name={getFileIcon(getFileName(comment.file))}
-                size={16}
-                color={palette.primary}
-              />
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <Text
-                style={{
-                  color: themeColors.text,
-                  fontSize: 14,
-                  fontWeight: "500",
-                  marginBottom: 2,
-                }}
-                numberOfLines={1}
-              >
-                {getFileName(comment.file)}
-              </Text>
-              <Text
-                style={{
-                  color: palette.muted,
-                  fontSize: 12,
-                }}
-              >
-                Tap to view
-              </Text>
-            </View>
-
-            <Ionicons name="chevron-forward" size={16} color={palette.muted} />
+              {getFileName(comment.file)}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={palette.muted} />
           </Pressable>
         )}
-      </View>
+      </Card>
 
       <FileViewerModal
         fileUrl={comment.file || null}
@@ -184,6 +120,6 @@ export default function Comment({ comment }: { comment: IComment }) {
         visible={fileViewerVisible}
         onRequestClose={() => setFileViewerVisible(false)}
       />
-    </View>
+    </>
   );
 }

@@ -3,12 +3,12 @@ import {
   GooglePayCardToken,
 } from "@stripe/stripe-react-native";
 import { Image } from "expo-image";
-import { useTheme } from "expo-router/react-navigation";
-import { Modal, View, Text } from "react-native";
+import { View } from "react-native";
+
+import CardDialog from "./CardDialog";
 
 import Button from "@/components/Button";
 import { useIsDark } from "@/lib/useColorScheme";
-import { radii } from "@/styles/theme";
 
 interface WalletModalProps {
   visible: boolean;
@@ -47,108 +47,56 @@ export default function WalletModal({
   cardStatus,
   onComplete,
 }: WalletModalProps) {
-  const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
 
   return (
-    <Modal
+    <CardDialog
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      onClose={onClose}
+      title="Add to Google Wallet"
+      message="Pay with your phone, and find your card quickly."
     >
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "rgba(0, 0, 0, 0.5)",
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 20,
-        }}
-      >
-        <View
-          style={{
-            backgroundColor: themeColors.card,
-            borderRadius: radii.lg,
-            padding: 20,
-            width: "100%",
-            maxWidth: 400,
-          }}
-        >
-          <Text
+      {cardStatus === "CARD_ALREADY_EXISTS" && androidCardToken == null && (
+        <View style={{ alignItems: "center" }}>
+          <Image
+            source={
+              isDark
+                ? require("../../../assets/gwallet-added-white.png")
+                : require("../../../assets/gwallet-added-black.png")
+            }
             style={{
-              fontSize: 20,
-              fontWeight: "600",
-              color: themeColors.text,
-              marginBottom: 10,
-              textAlign: "center",
+              aspectRatio: 1449 / 326,
+              width: "90%",
             }}
-          >
-            Add to Google Wallet
-          </Text>
-          <Text
-            style={{
-              fontSize: 16,
-              color: themeColors.text,
-              marginBottom: 20,
-              textAlign: "center",
-              opacity: 0.8,
-            }}
-          >
-            Add your card to Google Wallet for easy payments and quick access.
-          </Text>
-
-          {cardStatus === "CARD_ALREADY_EXISTS" && androidCardToken == null && (
-            <View style={{ alignItems: "center" }}>
-              <Image
-                source={
-                  isDark
-                    ? require("../../../assets/gwallet-added-white.png")
-                    : require("../../../assets/gwallet-added-black.png")
-                }
-                style={{
-                  aspectRatio: 1449 / 326,
-                  width: "90%",
-                  marginBottom: 20,
-                }}
-              />
-            </View>
-          )}
-          {((ableToAddToWallet && !cardAddedToWallet) || androidCardToken) &&
-            ephemeralKey &&
-            walletCard && (
-              <AddToWalletButton
-                {...(androidCardToken ? { token: androidCardToken } : {})}
-                androidAssetSource={require("../../../assets/google-wallet.png")}
-                style={{
-                  alignSelf: "center",
-                  width: "70%",
-                  aspectRatio: 199 / 55,
-                  marginBottom: 20,
-                }}
-                cardDetails={{
-                  name: walletCard?.cardholder?.name || user?.name || "",
-                  primaryAccountIdentifier:
-                    walletCard?.wallets?.primary_account_identifier || null,
-                  lastFour: walletCard?.last4,
-                  description: "HCB Card",
-                }}
-                ephemeralKey={ephemeralKey}
-                onComplete={onComplete}
-              />
-            )}
-
-          <Button
-            style={{
-              backgroundColor: "rgba(0, 0, 0, 0.05)",
-            }}
-            color={themeColors.text as string}
-            onPress={onClose}
-          >
-            Cancel
-          </Button>
+          />
         </View>
-      </View>
-    </Modal>
+      )}
+      {((ableToAddToWallet && !cardAddedToWallet) || androidCardToken) &&
+        ephemeralKey &&
+        walletCard && (
+          <AddToWalletButton
+            {...(androidCardToken ? { token: androidCardToken } : {})}
+            androidAssetSource={require("../../../assets/google-wallet.png")}
+            style={{
+              alignSelf: "center",
+              width: "70%",
+              aspectRatio: 199 / 55,
+            }}
+            cardDetails={{
+              name: walletCard?.cardholder?.name || user?.name || "",
+              primaryAccountIdentifier:
+                walletCard?.wallets?.primary_account_identifier || null,
+              lastFour: walletCard?.last4,
+              description: "HCB Card",
+            }}
+            ephemeralKey={ephemeralKey}
+            onComplete={onComplete}
+          />
+        )}
+
+      <Button variant="secondary" onPress={onClose}>
+        Cancel
+      </Button>
+    </CardDialog>
   );
 }

@@ -6,17 +6,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   ImageStyle,
-  Platform,
+  Pressable,
   ScrollView,
-  TouchableOpacity,
   View,
   ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
+import Badge from "@/components/Badge";
 import Button from "@/components/Button";
+import LoadFailed from "@/components/LoadFailed";
+import ReceiptSheetHeader from "@/components/receipts/ReceiptSheetHeader";
 import { Text } from "@/components/Text";
+import { ListSection } from "@/components/ui/List";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { invalidateReceiptCaches } from "@/lib/receipts";
@@ -24,9 +28,17 @@ import { SharedFile } from "@/lib/shareIntent";
 import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
 import Transaction from "@/lib/types/Transaction";
+import { useIsDark } from "@/lib/useColorScheme";
+import { useLargeText } from "@/lib/useLargeText";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette, radii } from "@/styles/theme";
+import {
+  cardBorderColor,
+  palette,
+  radii,
+  readableTextColor,
+  screenPadding,
+} from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 import { maybeRequestReview } from "@/utils/storeReview";
 
@@ -37,7 +49,7 @@ function describeDestinations(
 ): string | undefined {
   const parts: string[] = [];
   if (toTransactions > 0) parts.push(`${toTransactions} to transactions`);
-  if (toBin > 0) parts.push(`${toBin} to your receipt bin`);
+  if (toBin > 0) parts.push(`${toBin} to your Receipt Bin`);
   return parts.length > 1 ? parts.join(", ") : undefined;
 }
 
@@ -136,6 +148,108 @@ function ReceiptThumbnail({
   );
 }
 
+/** Somewhere a receipt can go: a charge, or the Receipt Bin. */
+function DestinationRow({
+  title,
+  subtitle,
+  assigned,
+  onPress,
+  onAssignAll,
+}: {
+  title: string;
+  subtitle: string;
+  assigned: ImageAssignment[];
+  /** Missing while no receipt is picked. */
+  onPress?: () => void;
+  /** Missing when there is only one receipt. */
+  onAssignAll?: () => void;
+}) {
+  const { colors: themeColors } = useTheme();
+  const largeText = useLargeText();
+  const count = assigned.length;
+
+  return (
+    <View
+      style={{
+        flexDirection: largeText ? "column" : "row",
+        alignItems: largeText ? "stretch" : "center",
+      }}
+    >
+      {/* A sibling of the button, not its parent: screen readers treat a
+          touchable as one element and can't reach buttons nested in it. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Sends the selected receipt here"
+        accessibilityState={{ disabled: !onPress }}
+        onPress={onPress}
+        disabled={!onPress}
+        style={({ pressed }) => ({
+          flex: largeText ? undefined : 1,
+          gap: 3,
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <Text style={{ color: themeColors.text, fontWeight: "500" }}>
+          {title}
+        </Text>
+        <Text style={{ color: palette.muted, fontSize: 14 }}>{subtitle}</Text>
+        {count > 0 && (
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 8,
+              marginTop: 6,
+            }}
+          >
+            {assigned.map((assignment) => (
+              <ReceiptThumbnail
+                key={assignment.imageUri}
+                uri={assignment.imageUri}
+                mimeType={assignment.mimeType}
+                style={{
+                  width: 42,
+                  height: 56,
+                  borderRadius: radii.sm,
+                  backgroundColor: themeColors.background,
+                }}
+              />
+            ))}
+            <Badge
+              icon="checkmark"
+              color={palette.green}
+              style={{ alignSelf: "center" }}
+            >
+              {`${count} receipt${count > 1 ? "s" : ""}`}
+            </Badge>
+          </View>
+        )}
+      </Pressable>
+      {onAssignAll && (
+        <View
+          style={
+            largeText
+              ? { paddingHorizontal: 16, paddingBottom: 14 }
+              : { paddingRight: 16 }
+          }
+        >
+          <Button
+            size="small"
+            variant="secondary"
+            accessibilityLabel={`Add all receipts to ${title}`}
+            onPress={onAssignAll}
+          >
+            Add all
+          </Button>
+        </View>
+      )}
+    </View>
+  );
+}
+
 function ShareIntent() {
   const { files: rawFiles, missingTransactions: rawMissingTransactions } =
     useLocalSearchParams();
@@ -172,6 +286,7 @@ function ShareIntent() {
   );
 
   const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
   const hcb = useClient();
   // Scoped mutate: the global one from "swr" targets SWR's default cache, which
   // nothing in this app reads.
@@ -202,8 +317,8 @@ function ShareIntent() {
   useEffect(() => {
     if (files.length === 0) {
       showAlert(
-        "Invalid Share Intent",
-        "No valid receipts were provided. Please try sharing again.",
+        "Nothing to upload",
+        "We couldn't read the files you shared. Please try sharing them again.",
         [{ text: "OK", onPress: () => router.back() }],
       );
     }
@@ -321,8 +436,8 @@ function ShareIntent() {
       receiptBinAssignments.length === 0
     ) {
       showAlert(
-        "No Assignments",
-        "Please assign at least one image to a transaction or receipt bin before uploading.",
+        "Nothing to upload yet",
+        "Choose a charge or your Receipt Bin for at least one receipt first.",
       );
       return;
     }
@@ -457,76 +572,44 @@ function ShareIntent() {
           alignItems: "center",
         }}
       >
-        <Text style={{ color: themeColors.text, fontSize: 16 }}>
-          No valid receipts to process
-        </Text>
+        <Text style={{ color: palette.muted }}>No receipts to add</Text>
       </View>
     );
   }
 
+  const receiptPicked = selectedImageIndex !== null;
+  const canAssignAll = files.length >= 2;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.background }}>
-      <View
-        style={{
-          padding: 20,
-          borderBottomWidth: 1,
-          borderBottomColor: themeColors.border,
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
+      <ReceiptSheetHeader
+        title={files.length === 1 ? "Add receipt" : "Add receipts"}
+      />
+
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          padding: screenPadding,
+          paddingTop: 8,
+          gap: 28,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-          {Platform.OS === "android" && (
-            <TouchableOpacity
-              onPress={() => router.back()}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              style={{
-                marginRight: 16,
-                padding: 8,
-              }}
-            >
-              <Ionicons name="close" size={24} color={themeColors.text} />
-            </TouchableOpacity>
-          )}
-          <Text
-            style={{
-              fontSize: 24,
-              fontWeight: "bold",
-              color: themeColors.text,
-            }}
-          >
-            Assign Receipts
-          </Text>
-        </View>
-        <Button
-          onPress={handleUpload}
-          disabled={uploading}
-          loading={uploading}
-          style={{ paddingVertical: 8, paddingHorizontal: 14 }}
-        >
-          Upload
-        </Button>
-      </View>
-
-      <ScrollView style={{ flex: 1, padding: 20 }}>
-        <View style={{ marginBottom: 30 }}>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 16,
-              fontWeight: "600",
-              marginBottom: 15,
-            }}
-          >
-            Shared Receipts ({files.length})
-          </Text>
-
+        <View>
+          <SectionTitle>
+            {files.length === 1
+              ? "Your receipt"
+              : receiptPicked
+                ? `Receipt ${selectedImageIndex + 1} of ${files.length} selected`
+                : `${files.length} receipts: tap one to choose where it goes`}
+          </SectionTitle>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={{ marginBottom: 20 }}
+            style={{ marginHorizontal: -screenPadding }}
+            contentContainerStyle={{
+              gap: 12,
+              paddingHorizontal: screenPadding,
+            }}
           >
             {files.map(({ uri: imageUri, mimeType, fileName }, index) => {
               const assignment = getAssignmentForImage(imageUri);
@@ -538,7 +621,7 @@ function ShareIntent() {
               const isSelected = selectedImageIndex === index;
 
               return (
-                <TouchableOpacity
+                <Pressable
                   key={imageUri}
                   accessibilityRole="button"
                   accessibilityLabel={[
@@ -549,10 +632,10 @@ function ShareIntent() {
                       : "not assigned",
                   ].join(", ")}
                   accessibilityState={{ selected: isSelected }}
-                  style={{
-                    marginRight: 15,
-                    alignItems: "center",
-                  }}
+                  style={({ pressed }) => ({
+                    width: 110,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
                   onPress={() => {
                     if (isSelected) {
                       setSelectedImageIndex(idleSelection);
@@ -564,401 +647,106 @@ function ShareIntent() {
                     }
                   }}
                 >
-                  <View style={{ position: "relative" }}>
-                    <ReceiptThumbnail
-                      uri={imageUri}
-                      mimeType={mimeType}
-                      fileName={fileName}
-                      style={{
-                        width: 120,
-                        height: 160,
-                        borderRadius: radii.lg,
-                        backgroundColor: themeColors.card,
-                        borderWidth: isSelected ? 3 : 0,
-                        borderColor: isSelected ? "#ef4444" : palette.primary,
-                      }}
-                    />
-                    {assignedTransaction && (
+                  <ReceiptThumbnail
+                    uri={imageUri}
+                    mimeType={mimeType}
+                    fileName={fileName}
+                    style={{
+                      width: 110,
+                      height: 146,
+                      borderRadius: radii.md,
+                      backgroundColor: themeColors.card,
+                      borderWidth: isSelected ? 3 : 1,
+                      borderColor: isSelected
+                        ? palette.blue
+                        : cardBorderColor(isDark),
+                    }}
+                  />
+                  {assignedTransaction && (
+                    <>
                       <View
                         style={{
                           position: "absolute",
-                          top: 5,
-                          right: 5,
-                          backgroundColor: palette.success,
+                          top: 8,
+                          right: 8,
+                          backgroundColor: "white",
                           borderRadius: 12,
-                          width: 24,
-                          height: 24,
-                          justifyContent: "center",
-                          alignItems: "center",
-                        }}
-                      >
-                        <Ionicons name="checkmark" color="white" size={16} />
-                      </View>
-                    )}
-                    {isSelected && (
-                      <View
-                        style={{
-                          position: "absolute",
-                          top: 5,
-                          left: 5,
-                          backgroundColor: "#ef4444",
-                          borderRadius: 12,
-                          width: 24,
-                          height: 24,
-                          justifyContent: "center",
-                          alignItems: "center",
                         }}
                       >
                         <Ionicons
-                          name="arrow-forward"
-                          color="white"
-                          size={16}
+                          name="checkmark-circle"
+                          color={readableTextColor(palette.green, false)}
+                          size={24}
                         />
                       </View>
-                    )}
-                  </View>
-                  {assignedTransaction && (
-                    <Text
-                      style={{
-                        color: palette.success,
-                        fontSize: 12,
-                        marginTop: 5,
-                        textAlign: "center",
-                        maxWidth: 120,
-                      }}
-                      numberOfLines={2}
-                    >
-                      {assignedTransaction.memo}
-                    </Text>
+                      <Text
+                        style={{
+                          color: palette.muted,
+                          fontSize: 13,
+                          marginTop: 6,
+                        }}
+                        numberOfLines={2}
+                      >
+                        {assignedTransaction.memo}
+                      </Text>
+                    </>
                   )}
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </ScrollView>
         </View>
 
-        <View>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 16,
-              fontWeight: "600",
-              marginBottom: 15,
-            }}
-          >
-            {validTransactions.length > 0 ? (
-              <>
-                Missing Receipts ({validTransactions.length})
-                {selectedImageIndex !== null && (
-                  <Text style={{ color: palette.primary, fontSize: 14 }}>
-                    {" "}
-                    • Tap a transaction or receipt bin to assign the selected
-                    image
-                  </Text>
-                )}
-                {files.length >= 2 && (
-                  <Text style={{ color: palette.info, fontSize: 14 }}>
-                    {" "}
-                    • Use "Select All" to assign all images to one transaction
-                  </Text>
-                )}
-              </>
-            ) : (
-              <>
-                Receipt Bin Upload
-                {!assignments.some((a) => a.isReceiptBin) && (
-                  <Text style={{ color: palette.info, fontSize: 14 }}>
-                    {" "}
-                    • Tap the bin to add
-                  </Text>
-                )}
-              </>
-            )}
-          </Text>
+        <ListSection title="Where should it go?">
+          <DestinationRow
+            title="Receipt Bin"
+            subtitle="Keep it for later"
+            assigned={assignments.filter((a) => a.isReceiptBin)}
+            onPress={
+              receiptPicked
+                ? () => handleReceiptBinSelect(selectedImageIndex)
+                : undefined
+            }
+            onAssignAll={canAssignAll ? handleReceiptBinSelectAll : undefined}
+          />
+        </ListSection>
 
-          {(() => {
-            const receiptBinAssignments = assignments.filter(
-              (a) => a.isReceiptBin,
-            );
-            const isSelected = selectedImageIndex !== null;
-            const showSelectAll = files.length >= 2;
+        {transactionsLoading && <ActivityIndicator color={palette.muted} />}
 
-            return (
-              <TouchableOpacity
-                onPress={() => {
-                  if (isSelected && selectedImageIndex !== null) {
-                    handleReceiptBinSelect(selectedImageIndex);
-                  }
-                }}
-                disabled={!isSelected}
-                style={{
-                  opacity: isSelected ? 1 : 0.7,
-                }}
-              >
-                <View
-                  style={{
-                    backgroundColor: themeColors.card,
-                    borderRadius: radii.lg,
-                    padding: 16,
-                    marginBottom: 12,
-                    borderWidth: 1,
-                    borderColor:
-                      receiptBinAssignments.length > 0
-                        ? palette.success
-                        : themeColors.border,
-                    flexDirection: "row",
-                    alignItems: "center",
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      style={{
-                        color: themeColors.text,
-                        fontSize: 16,
-                        fontWeight: "600",
-                        marginBottom: 4,
-                      }}
-                    >
-                      Receipt Bin
-                    </Text>
-                    <Text style={{ color: palette.muted, fontSize: 14 }}>
-                      Upload to receipt bin
-                    </Text>
-                  </View>
+        {transactionsUnavailable && (
+          <LoadFailed
+            what="the charges missing a receipt"
+            onRetry={() => reloadMissingReceipts()}
+          />
+        )}
 
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
-                  >
-                    {receiptBinAssignments.length > 0 && (
-                      <View
-                        style={{
-                          backgroundColor: palette.success,
-                          borderRadius: 12,
-                          paddingHorizontal: 8,
-                          paddingVertical: 4,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: "white",
-                            fontSize: 12,
-                            fontWeight: "600",
-                          }}
-                        >
-                          {receiptBinAssignments.length} receipt
-                          {receiptBinAssignments.length > 1 ? "s" : ""}
-                        </Text>
-                      </View>
-                    )}
-
-                    {showSelectAll && (
-                      <TouchableOpacity
-                        onPress={() => handleReceiptBinSelectAll()}
-                        style={{
-                          backgroundColor: palette.info,
-                          borderRadius: 8,
-                          paddingHorizontal: 12,
-                          paddingVertical: 6,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: "white",
-                            fontSize: 12,
-                            fontWeight: "600",
-                          }}
-                        >
-                          Select All
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-
-                {receiptBinAssignments.length > 0 && (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={{ marginTop: 8, marginBottom: 12 }}
-                  >
-                    {receiptBinAssignments.map((assignment) => (
-                      <ReceiptThumbnail
-                        key={assignment.imageUri}
-                        uri={assignment.imageUri}
-                        mimeType={assignment.mimeType}
-                        style={{
-                          width: 60,
-                          height: 80,
-                          borderRadius: 6,
-                          marginRight: 8,
-                          backgroundColor: themeColors.background,
-                        }}
-                      />
-                    ))}
-                  </ScrollView>
-                )}
-              </TouchableOpacity>
-            );
-          })()}
-
-          {transactionsLoading && (
-            <ActivityIndicator
-              color={themeColors.primary}
-              style={{ marginVertical: 20 }}
-            />
-          )}
-
-          {transactionsUnavailable && (
-            <View style={{ alignItems: "center", gap: 12, marginTop: 8 }}>
-              <Text style={{ color: palette.muted, textAlign: "center" }}>
-                {isOnline
-                  ? "Couldn't load the transactions missing receipts."
-                  : "You're offline, so we can't load your transactions."}
-              </Text>
-              {isOnline && (
-                <Button variant="ghost" onPress={() => reloadMissingReceipts()}>
-                  Try again
-                </Button>
+        <ListSection title="Charges missing a receipt">
+          {validTransactions.map((transaction) => (
+            <DestinationRow
+              key={transaction.id}
+              title={transaction.memo}
+              subtitle={`${renderMoney(Math.abs(transaction.amount_cents))} · ${transaction.organization.name}`}
+              assigned={assignments.filter(
+                (a) => a.transactionId === transaction.id,
               )}
-            </View>
-          )}
-
-          {validTransactions.map((transaction) => {
-            const assignedImages = assignments.filter(
-              (a) => a.transactionId === transaction.id,
-            );
-            const isSelected = selectedImageIndex !== null;
-            const showSelectAll = files.length >= 2;
-
-            return (
-              <TouchableOpacity
-                key={transaction.id}
-                onPress={() => {
-                  if (isSelected && selectedImageIndex !== null) {
-                    handleImageSelect(selectedImageIndex, transaction);
-                  }
-                }}
-                disabled={!isSelected}
-                style={{
-                  opacity: isSelected ? 1 : 0.7,
-                }}
-              >
-                <View
-                  style={{
-                    backgroundColor: themeColors.card,
-                    borderRadius: radii.lg,
-                    padding: 16,
-                    marginBottom: 12,
-                    borderWidth: 1,
-                    borderColor:
-                      assignedImages.length > 0
-                        ? palette.success
-                        : themeColors.border,
-                    flexDirection: "row",
-                    alignItems: "center",
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      style={{
-                        color: themeColors.text,
-                        fontSize: 16,
-                        fontWeight: "600",
-                        marginBottom: 4,
-                      }}
-                    >
-                      {transaction.memo}
-                    </Text>
-                    <Text style={{ color: palette.muted, fontSize: 14 }}>
-                      {renderMoney(Math.abs(transaction.amount_cents))} •{" "}
-                      {transaction.organization.name}
-                    </Text>
-                  </View>
-
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
-                  >
-                    {assignedImages.length > 0 && (
-                      <View
-                        style={{
-                          backgroundColor: palette.success,
-                          borderRadius: 12,
-                          paddingHorizontal: 8,
-                          paddingVertical: 4,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: "white",
-                            fontSize: 12,
-                            fontWeight: "600",
-                          }}
-                        >
-                          {assignedImages.length} receipt
-                          {assignedImages.length > 1 ? "s" : ""}
-                        </Text>
-                      </View>
-                    )}
-
-                    {showSelectAll && (
-                      <TouchableOpacity
-                        onPress={() => handleSelectAll(transaction)}
-                        style={{
-                          backgroundColor: palette.info,
-                          borderRadius: 8,
-                          paddingHorizontal: 12,
-                          paddingVertical: 6,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: "white",
-                            fontSize: 12,
-                            fontWeight: "600",
-                          }}
-                        >
-                          Select All
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-
-                {assignedImages.length > 0 && (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={{ marginTop: 8, marginBottom: 12 }}
-                  >
-                    {assignedImages.map((assignment) => (
-                      <ReceiptThumbnail
-                        key={assignment.imageUri}
-                        uri={assignment.imageUri}
-                        mimeType={assignment.mimeType}
-                        style={{
-                          width: 60,
-                          height: 80,
-                          borderRadius: 6,
-                          marginRight: 8,
-                          backgroundColor: themeColors.background,
-                        }}
-                      />
-                    ))}
-                  </ScrollView>
-                )}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+              onPress={
+                receiptPicked
+                  ? () => handleImageSelect(selectedImageIndex, transaction)
+                  : undefined
+              }
+              onAssignAll={
+                canAssignAll ? () => handleSelectAll(transaction) : undefined
+              }
+            />
+          ))}
+        </ListSection>
       </ScrollView>
+
+      <View style={{ paddingHorizontal: screenPadding, paddingVertical: 12 }}>
+        <Button onPress={handleUpload} disabled={uploading} loading={uploading}>
+          Upload
+        </Button>
+      </View>
     </SafeAreaView>
   );
 }

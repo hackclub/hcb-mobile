@@ -1,9 +1,9 @@
-import { useTheme } from "expo-router/react-navigation";
-import { Modal, View, TextInput } from "react-native";
+import { View } from "react-native";
+
+import CardDialog from "./CardDialog";
 
 import Button from "@/components/Button";
-import { Text } from "@/components/Text";
-import { palette, radii } from "@/styles/theme";
+import { FormField } from "@/components/organizations/transfer/TransferFormUI";
 
 interface ActivateCardModalProps {
   visible: boolean;
@@ -22,91 +22,32 @@ export default function ActivateCardModal({
   setLast4,
   activating,
 }: ActivateCardModalProps) {
-  const { colors: themeColors } = useTheme();
-
   return (
-    <Modal
+    <CardDialog
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      onClose={onClose}
+      title="Activate your card"
+      message="Enter the last 4 digits printed on the card to start using it."
     >
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "rgba(0, 0, 0, 0.5)",
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 20,
-        }}
-      >
-        <View
-          style={{
-            backgroundColor: themeColors.card,
-            borderRadius: radii.lg,
-            padding: 20,
-            width: "100%",
-            maxWidth: 400,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 20,
-              fontWeight: "600",
-              color: themeColors.text,
-              marginBottom: 10,
-            }}
-          >
-            Activate Physical Card
-          </Text>
-          <Text
-            style={{
-              fontSize: 16,
-              color: themeColors.text,
-              marginBottom: 20,
-            }}
-          >
-            Please enter the last 4 digits of your card to activate it.
-          </Text>
-          <TextInput
-            style={{
-              backgroundColor: "rgba(0, 0, 0, 0.05)",
-              borderRadius: 8,
-              padding: 12,
-              fontSize: 16,
-              color: themeColors.text,
-              marginBottom: 20,
-              fontFamily: "JetBrainsMono-Regular",
-            }}
-            placeholder="Last 4 digits"
-            placeholderTextColor={palette.muted}
-            keyboardType="number-pad"
-            maxLength={4}
-            value={last4}
-            onChangeText={setLast4}
-            autoFocus
-          />
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <Button
-              style={{
-                flex: 1,
-                backgroundColor: "rgba(0, 0, 0, 0.05)",
-              }}
-              color={themeColors.text as string}
-              onPress={onClose}
-            >
-              Cancel
-            </Button>
-            <Button
-              style={{ flex: 1 }}
-              onPress={onActivate}
-              loading={activating}
-            >
-              Activate
-            </Button>
-          </View>
-        </View>
+      <FormField
+        label="Last 4 digits"
+        accessibilityLabel="Last 4 digits"
+        style={{ fontFamily: "JetBrainsMono-Regular" }}
+        placeholder="0000"
+        keyboardType="number-pad"
+        maxLength={4}
+        value={last4}
+        onChangeText={setLast4}
+        autoFocus
+      />
+      <View style={{ gap: 10 }}>
+        <Button onPress={onActivate} loading={activating}>
+          Activate card
+        </Button>
+        <Button variant="ghost" onPress={onClose}>
+          Cancel
+        </Button>
       </View>
-    </Modal>
+    </CardDialog>
   );
 }

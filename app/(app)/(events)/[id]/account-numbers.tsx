@@ -1,16 +1,18 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
 import { useLocalSearchParams } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Button, Linking, View } from "react-native";
+import { ActivityIndicator, Linking, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import Button from "@/components/Button";
 import LoadFailed from "@/components/LoadFailed";
 import { Text } from "@/components/Text";
+import EmptyMessage from "@/components/ui/EmptyMessage";
+import { ListRow, ListSection } from "@/components/ui/List";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { palette } from "@/styles/theme";
+import { palette, screenPadding } from "@/styles/theme";
 
 function AccountDetail({
   title,
@@ -19,7 +21,6 @@ function AccountDetail({
   title: string;
   value: string | undefined;
 }) {
-  const { colors: themeColors } = useTheme();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -30,28 +31,24 @@ function AccountDetail({
   }, [copied]);
 
   return (
-    <View>
-      <Text style={{ color: palette.muted, fontSize: 14 }}>{title}</Text>
-      <View
-        style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}
-      >
+    <ListRow
+      title={
+        <Text style={{ color: palette.muted, fontSize: 14 }}>{title}</Text>
+      }
+      subtitle={
         <Text
-          style={{
-            color: themeColors.text,
-            fontFamily: "JetBrainsMono-Regular",
-            fontSize: 26,
-          }}
+          selectable
+          style={{ fontFamily: "JetBrainsMono-Regular", fontSize: 20 }}
         >
           {value}
         </Text>
-        <Ionicons.Button
-          accessibilityRole="button"
+      }
+      trailing={
+        <Button
+          size="small"
+          variant="secondary"
+          hapticFeedback={false}
           accessibilityLabel={copied ? "Copied" : `Copy ${title}`}
-          name={copied ? "checkmark" : "copy-outline"}
-          iconStyle={{ marginRight: 0 }}
-          color={copied ? palette.success : palette.primary}
-          backgroundColor="transparent"
-          underlayColor={themeColors.background}
           onPress={() => {
             if (value) {
               impactAsync(ImpactFeedbackStyle.Heavy);
@@ -59,14 +56,17 @@ function AccountDetail({
               setCopied(true);
             }
           }}
-        />
-      </View>
-    </View>
+        >
+          {copied ? "Copied" : "Copy"}
+        </Button>
+      }
+    />
   );
 }
 
 export default function AccountNumberPage() {
   const params = useLocalSearchParams<{ id: string; fallbackData?: string }>();
+  const { bottom } = useSafeAreaInsets();
 
   const {
     data: organization,
@@ -78,15 +78,13 @@ export default function AccountNumberPage() {
       : undefined,
   });
 
-  const { colors: themeColors } = useTheme();
-
   // The fallback can be a list entry, which never carries account details. Only
   // the full organization, which has `users`, can say whether they exist.
   if (!organization || !("users" in organization)) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         {organizationLoading ? (
-          <ActivityIndicator size="large" />
+          <ActivityIndicator />
         ) : (
           <LoadFailed
             what="your account details"
@@ -107,73 +105,41 @@ export default function AccountNumberPage() {
     organization.swift_bic_code == null
   ) {
     return (
-      <View
-        style={{
-          padding: 20,
-          alignItems: "center",
-          justifyContent: "center",
-          flex: 1,
-        }}
-      >
-        <View style={{ alignItems: "center", maxWidth: 320 }}>
-          <Ionicons
-            name="document-text-outline"
-            size={64}
-            color={palette.muted}
-            style={{ marginBottom: 20 }}
-          />
-          <Text
-            style={{
-              fontSize: 20,
-              fontWeight: "600",
-              color: themeColors.text,
-              textAlign: "center",
-              marginBottom: 10,
-            }}
-          >
-            Account Details Not Available
-          </Text>
-          <Text
-            style={{
-              fontSize: 15,
-              color: palette.muted,
-              textAlign: "center",
-              lineHeight: 22,
-              marginBottom: 24,
-            }}
-          >
-            {canViewDetails
+      <View style={{ flex: 1, justifyContent: "center" }}>
+        <EmptyMessage
+          ionicon="document-text-outline"
+          title="Account details not available"
+          message={
+            canViewDetails
               ? "Your account details haven't been generated yet. Please generate them on the website."
-              : "Only managers can see account details, and some organizations don't have them. Ask a manager of this organization if you need them."}
-          </Text>
+              : "Only managers can see account details, and some organizations don't have them. Ask a manager of this organization if you need them."
+          }
+        >
           {canViewDetails && (
             <Button
-              title="Open Web Dashboard"
-              color={palette.primary}
               onPress={() => {
                 Linking.openURL(
                   `https://hcb.hackclub.com/${organization.slug}/account-number`,
                 );
               }}
-            />
+            >
+              Open on the website
+            </Button>
           )}
-        </View>
+        </EmptyMessage>
       </View>
     );
   }
 
   return (
-    <View
-      style={{
-        paddingHorizontal: 20,
-        paddingTop: 16,
-        flex: 1,
+    <ScrollView
+      contentContainerStyle={{
+        paddingHorizontal: screenPadding,
+        paddingTop: 8,
+        paddingBottom: bottom + 24,
       }}
     >
-      <Text style={{ fontSize: 15, color: palette.muted, marginBottom: 20 }}>
-        Use these details to receive ACH and wire transfers.
-      </Text>
-      <View style={{ flexDirection: "column" }}>
+      <ListSection footer="Use these details to receive ACH and wire transfers.">
         <AccountDetail
           title="Routing number"
           value={organization.routing_number}
@@ -186,7 +152,7 @@ export default function AccountNumberPage() {
           title="SWIFT BIC code"
           value={organization.swift_bic_code}
         />
-      </View>
-    </View>
+      </ListSection>
+    </ScrollView>
   );
 }

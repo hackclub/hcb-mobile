@@ -12,8 +12,8 @@ import {
   cardBorderColor,
   palette,
   placeholderColor,
-  subTextColor,
   radii,
+  readableTextColor,
 } from "@/styles/theme";
 import {
   countSheetFilters,
@@ -39,7 +39,7 @@ export default function TransactionFilterBar({
 }: TransactionFilterBarProps) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
-  const subColor = subTextColor(isDark);
+  const mutedColor = readableTextColor(palette.muted, isDark);
   const borderColor = cardBorderColor(isDark);
 
   // Kept apart from the applied filters so typing doesn't refetch on every key.
@@ -65,6 +65,10 @@ export default function TransactionFilterBar({
   };
 
   const sheetFilterCount = countSheetFilters(filters);
+  const filterColor =
+    sheetFilterCount > 0
+      ? readableTextColor(palette.blue, isDark)
+      : themeColors.text;
   const dateLabel = describeDateRange(filters);
   const amountLabel = describeAmountRange(filters);
 
@@ -103,15 +107,16 @@ export default function TransactionFilterBar({
             flexDirection: "row",
             alignItems: "center",
             gap: 8,
-            height: 44,
+            minHeight: 44,
             paddingHorizontal: 12,
             backgroundColor: themeColors.card,
-            borderRadius: radii.lg,
+            borderRadius: radii.md,
+            borderCurve: "continuous",
             borderWidth: 1,
             borderColor,
           }}
         >
-          <Ionicons name="search-outline" size={17} color={subColor} />
+          <Ionicons name="search-outline" size={17} color={mutedColor} />
           <TextInput
             value={searchText}
             onChangeText={updateSearch}
@@ -125,7 +130,7 @@ export default function TransactionFilterBar({
             style={{
               flex: 1,
               color: themeColors.text,
-              fontSize: 15,
+              fontSize: 16,
               paddingVertical: 0,
             }}
           />
@@ -136,7 +141,7 @@ export default function TransactionFilterBar({
               accessibilityRole="button"
               accessibilityLabel="Clear search"
             >
-              <Ionicons name="close-circle" size={18} color={subColor} />
+              <Ionicons name="close-circle" size={18} color={mutedColor} />
             </Pressable>
           )}
         </View>
@@ -154,23 +159,22 @@ export default function TransactionFilterBar({
             justifyContent: "center",
             gap: 5,
             minWidth: 44,
-            height: 44,
+            minHeight: 44,
             paddingHorizontal: 12,
-            borderRadius: 8,
+            borderRadius: radii.md,
+            borderCurve: "continuous",
             borderWidth: 1,
-            borderColor: sheetFilterCount > 0 ? palette.primary : borderColor,
+            borderColor: sheetFilterCount > 0 ? palette.blue : borderColor,
             backgroundColor:
-              sheetFilterCount > 0 ? palette.primary : themeColors.card,
+              sheetFilterCount > 0 ? `${palette.blue}26` : themeColors.card,
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Ionicons
-            name="options-outline"
-            size={18}
-            color={sheetFilterCount > 0 ? "#fff" : themeColors.text}
-          />
+          <Ionicons name="options-outline" size={18} color={filterColor} />
           {sheetFilterCount > 0 && (
-            <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600" }}>
+            <Text
+              style={{ color: filterColor, fontSize: 15, fontWeight: "600" }}
+            >
               {sheetFilterCount}
             </Text>
           )}
@@ -197,19 +201,20 @@ export default function TransactionFilterBar({
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 5,
-                paddingHorizontal: 10,
+                minHeight: 34,
+                paddingHorizontal: 12,
                 paddingVertical: 6,
-                borderRadius: radii.lg,
+                borderRadius: radii.pill,
                 borderWidth: 1,
                 borderColor,
                 backgroundColor: themeColors.card,
                 opacity: pressed ? 0.6 : 1,
               })}
             >
-              <Text style={{ color: themeColors.text, fontSize: 13 }}>
+              <Text style={{ color: themeColors.text, fontSize: 14 }}>
                 {label}
               </Text>
-              <Ionicons name="close" size={14} color={subColor} />
+              <Ionicons name="close" size={14} color={mutedColor} />
             </Pressable>
           ))}
           <Pressable
@@ -221,7 +226,9 @@ export default function TransactionFilterBar({
               opacity: pressed ? 0.6 : 1,
             })}
           >
-            <Text style={{ color: palette.primary, fontSize: 13 }}>
+            <Text
+              style={{ color: palette.muted, fontSize: 14, fontWeight: "500" }}
+            >
               Clear all
             </Text>
           </Pressable>

@@ -1,52 +1,65 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useTheme } from "expo-router/react-navigation";
-import { Pressable, StyleSheet, View } from "react-native";
+import { View } from "react-native";
+
+import { SelectField } from "./TransferFormUI";
 
 import { Text } from "@/components/Text";
 import Organization from "@/lib/types/Organization";
-import { useIsDark } from "@/lib/useColorScheme";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
 import { orgColor } from "@/utils/org";
 
-/* -------------------------------------------------------------------------- */
-/*  Org avatar — icon image or a colored rounded square fallback.             */
-/* -------------------------------------------------------------------------- */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
 
+/** An organization's logo, or its initials on a color of its own. */
 export function OrgAvatar({
   org,
-  size = 36,
+  size = 40,
 }: {
-  org: Organization;
+  org: Pick<Organization, "id" | "name" | "icon">;
   size?: number;
 }) {
+  const shape = {
+    width: size,
+    height: size,
+    borderRadius: Math.round(size * 0.24),
+    borderCurve: "continuous",
+  } as const;
+
   if (org.icon) {
     return (
       <Image
         source={{ uri: org.icon }}
         cachePolicy="memory-disk"
         contentFit="cover"
-        style={{ width: size, height: size, borderRadius: radii.md }}
+        style={shape}
       />
     );
   }
   return (
     <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={{
-        width: size,
-        height: size,
-        borderRadius: radii.md,
+        ...shape,
         backgroundColor: orgColor(org.id),
+        alignItems: "center",
+        justifyContent: "center",
       }}
-    />
+    >
+      <Text
+        maxFontSizeMultiplier={1}
+        style={{ color: "white", fontSize: size * 0.4, fontWeight: "700" }}
+      >
+        {initials(org.name)}
+      </Text>
+    </View>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Org select field — a trigger showing the chosen org (with avatar). Tapping */
-/*  opens the org-picker bottom sheet (a native formSheet route).             */
-/* -------------------------------------------------------------------------- */
-
+/** Shows the chosen organization, and opens the organization picker on tap. */
 export function OrgSelectField({
   label,
   description,
@@ -60,57 +73,14 @@ export function OrgSelectField({
   onPress: () => void;
   placeholder?: string;
 }) {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
-
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={[styles.label, { color: themeColors.text }]}>{label}</Text>
-      {description ? (
-        <Text style={styles.description}>{description}</Text>
-      ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={onPress}
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          backgroundColor: themeColors.background,
-          borderRadius: radii.md,
-          borderWidth: 1,
-          borderColor: cardBorderColor(isDark),
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        {selectedOrg ? <OrgAvatar org={selectedOrg} size={28} /> : null}
-        <Text
-          numberOfLines={1}
-          style={{
-            flex: 1,
-            color: selectedOrg ? themeColors.text : palette.muted,
-            fontSize: 16,
-          }}
-        >
-          {selectedOrg ? selectedOrg.name : placeholder}
-        </Text>
-        <Ionicons name="chevron-down" size={18} color={palette.muted} />
-      </Pressable>
-    </View>
+    <SelectField
+      label={label}
+      description={description}
+      value={selectedOrg?.name}
+      placeholder={placeholder}
+      leading={selectedOrg && <OrgAvatar org={selectedOrg} size={24} />}
+      onPress={onPress}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  label: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  description: {
-    color: palette.muted,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-});

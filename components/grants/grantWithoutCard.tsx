@@ -1,16 +1,19 @@
-import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import Badge from "@/components/Badge";
 import Button from "@/components/Button";
+import { grantDetails } from "@/components/cards/CardDetails";
+import DetailValue from "@/components/cards/DetailValue";
 import GrantTermsModal from "@/components/grants/GrantTermsModal";
-import { Text } from "@/components/Text";
+import TransactionDetails from "@/components/transaction/TransactionDetails";
+import EmptyMessage from "@/components/ui/EmptyMessage";
 import GrantCard from "@/lib/types/GrantCard";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
-import { palette } from "@/styles/theme";
+import { palette, screenPadding } from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
-import { formatCategoryNames, formatMerchantNames } from "@/utils/org";
 
 export default function GrantWithoutCard({
   grantCard,
@@ -23,72 +26,47 @@ export default function GrantWithoutCard({
   isActivating: boolean;
   handleActivateGrant: () => void;
 }) {
-  const { colors: themeColors } = useTheme();
+  const { bottom } = useSafeAreaInsets();
   const headerInset = useHeaderInset();
   const isGrantCardholder = grantCard?.user?.id === user?.id;
   const [showTerms, setShowTerms] = useState(false);
 
+  const isActive = grantCard.status === "active";
+  const status =
+    grantCard.status.charAt(0).toUpperCase() + grantCard.status.slice(1);
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: 20, paddingTop: 20 + headerInset }}
+      contentContainerStyle={{
+        padding: screenPadding,
+        paddingTop: 20 + headerInset,
+        paddingBottom: bottom + 20,
+      }}
       showsVerticalScrollIndicator={false}
     >
-      <View style={{ alignItems: "center", marginTop: 10 }}>
-        <Text
-          style={{
-            fontSize: 24,
-            fontWeight: "bold",
-            color: palette.muted,
-            borderBlockColor: palette.muted,
-            borderWidth: 2,
-            borderColor: palette.muted,
-            paddingVertical: 30,
-            paddingHorizontal: 40,
-            borderRadius: 8,
-            marginBottom: 20,
-            textAlign: "center",
-          }}
-        >
-          {grantCard.status === "canceled"
-            ? "Sorry, this grant was cancelled!"
-            : grantCard.status === "active"
-              ? "This grant hasn't been accepted yet!"
-              : "Sorry, this grant is not available!"}
-        </Text>
-        <Text
-          style={{
-            fontSize: 14,
-            opacity: 0.7,
-            color: themeColors.text,
-          }}
-        >
-          Available Balance
-        </Text>
-        <Text
-          style={{
-            fontSize: 24,
-            fontWeight: "bold",
-            marginTop: 5,
-            color: themeColors.text,
-          }}
-        >
-          $0
-        </Text>
-      </View>
-
-      {grantCard.status === "active" && isGrantCardholder && (
-        <View style={{ marginTop: 20 }}>
-          <GrantTermsModal
-            visible={showTerms}
-            onClose={() => setShowTerms(false)}
-            onAgree={handleActivateGrant}
-            organizationName={grantCard.organization.name}
-            activating={isActivating}
-          />
+      <EmptyMessage
+        icon="card"
+        title={
+          isActive
+            ? isGrantCardholder
+              ? `${grantCard.organization.name} sent you a grant`
+              : "Not accepted yet"
+            : grantCard.status === "canceled"
+              ? "This grant was canceled"
+              : "This grant isn't available"
+        }
+        message={
+          isActive
+            ? isGrantCardholder
+              ? "Activate it to get a card you can spend from."
+              : "This grant will have a card and a balance once it's accepted."
+            : "It can't be spent from anymore."
+        }
+        style={{ paddingTop: 12, paddingHorizontal: 0, paddingBottom: 28 }}
+      >
+        {isActive && isGrantCardholder && (
           <Button
-            icon="rep"
-            iconSize={32}
             onPress={() =>
               // Pre-authorized grants are activated (and their terms accepted)
               // on the web, so skip the terms modal: opening the browser over
@@ -101,187 +79,45 @@ export default function GrantWithoutCard({
           >
             {grantCard.pre_authorization_required
               ? "Activate on the web"
-              : "Activate Grant"}
+              : "Activate grant"}
           </Button>
-        </View>
-      )}
-      <View
-        style={{
-          marginTop: 24,
-          padding: 20,
-          borderRadius: 8,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.05,
-          shadowRadius: 3,
-          elevation: 2,
-          backgroundColor: themeColors.card,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginBottom: 12,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 16,
-              color: themeColors.text,
-              flexShrink: 1,
-            }}
-          >
-            Grant status
-          </Text>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 16,
-              fontWeight: "500",
-              fontFamily: "JetBrainsMono-Regular",
-            }}
-          >
-            {grantCard?.status.charAt(0).toUpperCase() +
-              grantCard?.status.slice(1)}
-          </Text>
-        </View>
-
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginBottom: 12,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 16,
-              color: themeColors.text,
-              flexShrink: 1,
-            }}
-          >
-            One time use?
-          </Text>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 16,
-              fontWeight: "500",
-              fontFamily: "JetBrainsMono-Regular",
-            }}
-          >
-            {grantCard?.one_time_use ? "Yes" : "No"}
-          </Text>
-        </View>
-
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginBottom: 12,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 16,
-              color: themeColors.text,
-              flexShrink: 1,
-            }}
-          >
-            Grant amount
-          </Text>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 16,
-              fontWeight: "500",
-              fontFamily: "JetBrainsMono-Regular",
-            }}
-          >
-            {renderMoney(grantCard?.amount_cents)}
-          </Text>
-        </View>
-
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginBottom: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 16,
-              color: themeColors.text,
-            }}
-          >
-            Allowed Merchants
-          </Text>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 16,
-              fontWeight: "500",
-              fontFamily: "JetBrainsMono-Regular",
-            }}
-          >
-            {formatMerchantNames(grantCard?.allowed_merchants)}
-          </Text>
-        </View>
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginBottom: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 16,
-              color: themeColors.text,
-              flexShrink: 1,
-            }}
-          >
-            Allowed Categories
-          </Text>
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 16,
-              fontWeight: "500",
-              fontFamily: "JetBrainsMono-Regular",
-            }}
-          >
-            {formatCategoryNames(grantCard?.allowed_categories)}
-          </Text>
-        </View>
-        {grantCard?.purpose && (
-          <>
-            <Text
-              style={{
-                fontSize: 16,
-                color: themeColors.text,
-                flexShrink: 1,
-              }}
-            >
-              Purpose
-            </Text>
-            <Text
-              style={{
-                color: palette.muted,
-                fontSize: 16,
-                fontWeight: "500",
-                fontFamily: "JetBrainsMono-Regular",
-              }}
-            >
-              {grantCard?.purpose}
-            </Text>
-          </>
         )}
-      </View>
+      </EmptyMessage>
+
+      {isActive && isGrantCardholder && (
+        <GrantTermsModal
+          visible={showTerms}
+          onClose={() => setShowTerms(false)}
+          onAgree={handleActivateGrant}
+          organizationName={grantCard.organization.name}
+          activating={isActivating}
+        />
+      )}
+
+      <TransactionDetails
+        title="Grant"
+        details={[
+          {
+            label: "Status",
+            value: (
+              <Badge color={isActive ? palette.orange : palette.muted}>
+                {isActive ? "Not activated" : status}
+              </Badge>
+            ),
+          },
+          {
+            label: "Grant amount",
+            value: (
+              <DetailValue>{renderMoney(grantCard.amount_cents)}</DetailValue>
+            ),
+          },
+          {
+            label: "Available balance",
+            value: <DetailValue>$0</DetailValue>,
+          },
+          ...grantDetails(grantCard, !isGrantCardholder),
+        ]}
+      />
     </ScrollView>
   );
 }

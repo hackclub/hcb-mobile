@@ -18,19 +18,20 @@ export default function BankAccountTransaction({
   navigation: _navigation,
   ...props
 }: TransactionViewProps) {
+  const isDebit = transaction.amount_cents < 0;
+  const amount = renderMoney(Math.abs(transaction.amount_cents));
+
   return (
     <View>
       <TransactionTitle>
-        <Text
-          style={{
-            color:
-              transaction.amount_cents < 0 ? palette.primary : palette.success,
-          }}
-        >
-          {transaction.amount_cents < 0 ? "-" : "+"}
-        </Text>
-        {renderMoney(Math.abs(transaction.amount_cents))}{" "}
-        <Muted>{transaction.amount_cents < 0 ? "debit" : "deposit"}</Muted>
+        {isDebit ? (
+          `-${amount}`
+        ) : (
+          <Text style={{ color: palette.success, fontSize: 28 }}>
+            +{amount}
+          </Text>
+        )}{" "}
+        <Muted>{isDebit ? "debit" : "deposit"}</Muted>
       </TransactionTitle>
       <TransactionDetails
         details={[

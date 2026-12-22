@@ -1,18 +1,19 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
+import Button from "@/components/Button";
 import {
   FormField,
   FormSection,
   NoticeCallout,
-  TransferSubmitButton,
 } from "@/components/organizations/transfer/TransferFormUI";
 import { parseApiError, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { toast } from "@/lib/toast";
-import { palette } from "@/styles/theme";
+import { palette, screenPadding } from "@/styles/theme";
 
 export default function RemoveMemberPage() {
   const { id, positionId, name, self } = useLocalSearchParams<{
@@ -22,6 +23,7 @@ export default function RemoveMemberPage() {
     self?: string;
   }>();
   const hcb = useClient();
+  const { bottom } = useSafeAreaInsets();
   const { mutate } = useSWRConfig();
 
   const isSelf = self === "1";
@@ -70,18 +72,18 @@ export default function RemoveMemberPage() {
     >
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 20,
-          paddingBottom: 40,
-          gap: 16,
+          paddingHorizontal: screenPadding,
+          paddingTop: 8,
+          paddingBottom: bottom + 24,
+          gap: 20,
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <NoticeCallout
           title={isSelf ? "Leaving this organization" : `Removing ${name}`}
-          color={palette.warning}
-          icon="alert-circle-outline"
+          color={palette.orange}
+          icon="alert-circle"
         >
           {isSelf
             ? "You keep access until HCB approves this request."
@@ -109,16 +111,14 @@ export default function RemoveMemberPage() {
           />
         </FormSection>
 
-        <View style={{ gap: 10 }}>
-          <TransferSubmitButton
-            onPress={submit}
-            loading={submitting}
-            disabled={submitting || !reason.trim()}
-            icon={isSelf ? "door-leave" : "member-remove"}
-          >
-            {isSelf ? "Request to leave" : "Request removal"}
-          </TransferSubmitButton>
-        </View>
+        <Button
+          variant="error"
+          onPress={submit}
+          loading={submitting}
+          disabled={!reason.trim()}
+        >
+          {isSelf ? "Request to leave" : "Request removal"}
+        </Button>
       </ScrollView>
     </KeyboardAvoidingView>
   );

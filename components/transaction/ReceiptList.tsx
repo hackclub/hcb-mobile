@@ -1,19 +1,16 @@
 import { connectActionSheet } from "@expo/react-native-action-sheet";
-import { Ionicons } from "@expo/vector-icons";
-import Icon from "@thedev132/hackclub-icons-rn";
-import { formatDistanceToNowStrict, parseISO } from "date-fns";
-import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
-import Animated, { Easing, Layout, withTiming } from "react-native-reanimated";
+import { ActivityIndicator, View } from "react-native";
 import useSWR, { useSWRConfig } from "swr";
 
+import Badge from "@/components/Badge";
+import Button from "@/components/Button";
 import FileViewerModal from "@/components/FileViewerModal";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
-import DeleteReceiptButton from "@/components/receipts/DeleteReceiptButton";
+import ReceiptThumbnail from "@/components/receipts/ReceiptThumbnail";
 import { Text } from "@/components/Text";
+import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
@@ -25,33 +22,7 @@ import Transaction from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
-
-export function ZoomAndFadeIn() {
-  "worklet";
-  const animations = {
-    opacity: withTiming(1, { duration: 300 }),
-    transform: [
-      {
-        scale: withTiming(1, {
-          duration: 500,
-          // Must not go past full size: the lists around receipts clip
-          // anything larger, and the animation can stop before it settles.
-          easing: Easing.out(Easing.cubic),
-        }),
-      },
-    ],
-  };
-  const initialValues = {
-    opacity: 0,
-    transform: [{ scale: 0.5 }],
-  };
-  return {
-    initialValues,
-    animations,
-  };
-}
-const transition = Layout.duration(300).easing(Easing.out(Easing.quad));
+import { palette, readableTextColor } from "@/styles/theme";
 
 function ReceiptList({ transaction }: { transaction: Transaction }) {
   const params = useLocalSearchParams<{
@@ -68,13 +39,13 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
   const {
     data: receipts,
+    error,
     isLoading,
     mutate,
   } = useSWR<Receipt[]>(
     `organizations/${transaction?.organization?.id || orgId}/transactions/${transaction.id}/receipts`,
   );
 
-  const { colors: themeColors } = useTheme();
   const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState<Receipt | null>(null);
   const [deletingReceiptId, setDeletingReceiptId] = useState<string | null>(
@@ -88,15 +59,15 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
   const { mutate: mutateCache } = useSWRConfig();
   const { data: user } = useSWR<User>("user");
-  const deadline =
-    missingReceipt && !lostReceipt && !receipts?.length
-      ? getReceiptDeadline({ ...transaction, missing_receipt: true }, user)
-      : null;
+  const needsReceipt = missingReceipt && !lostReceipt && !receipts?.length;
+  const deadline = needsReceipt
+    ? getReceiptDeadline({ ...transaction, missing_receipt: true }, user)
+    : null;
 
   const hcb = useClient();
   const isDark = useIsDark();
   const { isOnline, withOfflineCheck } = useOffline();
-  const addReceiptButtonRef = useRef(null);
+  const addReceiptButtonRef = useRef<View>(null);
 
   useEffect(() => {
     setLostReceipt(transaction.lost_receipt);
@@ -125,8 +96,8 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
   const handleDeleteReceipt = withOfflineCheck(async (receipt: Receipt) => {
     showAlert(
-      "Delete Receipt",
-      "Are you sure you want to delete this receipt? This action cannot be undone.",
+      "Delete this receipt?",
+      "It will be removed from this transaction. This can't be undone.",
       [
         {
           text: "Cancel",
@@ -142,8 +113,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
               toast.show({
                 type: "success",
-                title: "Receipt Deleted",
-                message: "The receipt has been successfully deleted.",
+                title: "Receipt deleted",
               });
 
               mutate();
@@ -177,7 +147,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
   const handleMarkLostReceipt = withOfflineCheck(async () => {
     showAlert(
-      "No/Lost Receipt",
+      "No receipt?",
       "Mark this transaction as having a lost or unavailable receipt? This should only be used when you genuinely cannot provide a receipt.",
       [
         {
@@ -185,7 +155,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
           style: "cancel",
         },
         {
-          text: "Mark as Lost",
+          text: "Mark as lost",
           style: "destructive",
           onPress: async () => {
             try {
@@ -194,9 +164,7 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
 
               toast.show({
                 type: "success",
-                title: "Receipt Marked as Lost",
-                message:
-                  "This transaction has been marked as having a lost receipt.",
+                title: "Receipt marked as lost",
               });
 
               setLostReceipt(true);
@@ -226,198 +194,95 @@ function ReceiptList({ transaction }: { transaction: Transaction }) {
     );
   });
 
+  const status =
+    lostReceipt && receipts?.length === 0
+      ? { label: "Marked as lost", color: palette.orange }
+      : deadline
+        ? {
+            label: deadline.label,
+            color: deadline.urgent ? palette.orange : palette.muted,
+          }
+        : needsReceipt
+          ? { label: "Missing", color: palette.orange }
+          : null;
+
   return (
-    <View style={{ marginBottom: 30 }}>
-      <SectionTitle>Receipts</SectionTitle>
-      {deadline && (
-        <Text
-          style={{
-            color: deadline.urgent ? palette.warning : palette.muted,
-            fontSize: 14,
-            fontWeight: deadline.urgent ? "600" : "400",
-            marginBottom: 10,
-            marginLeft: 2,
-          }}
-        >
-          {deadline.label}
-        </Text>
-      )}
-      <View
-        style={{
-          flexDirection: "row",
-          gap: 20,
-          flexWrap: "wrap",
-        }}
+    <View style={{ marginBottom: 28 }}>
+      <SectionTitle
+        trailing={status && <Badge color={status.color}>{status.label}</Badge>}
       >
-        {receipts?.map((receipt) => (
-          <View key={receipt.id}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint="Opens the receipt"
-              onPress={() => {
-                setSelectedReceipt(receipt);
-                setIsImageViewerVisible(true);
-              }}
-              style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
-            >
-              <Animated.View key={receipt.id} entering={ZoomAndFadeIn}>
-                <View style={{ position: "relative" }}>
-                  {receipt.preview_url ? (
-                    <Image
-                      source={{ uri: receipt.preview_url }}
-                      style={{
-                        width: 150,
-                        height: 200,
-                        backgroundColor: themeColors.card,
-                        borderRadius: radii.lg,
-                      }}
-                    />
-                  ) : (
-                    <View
-                      style={{
-                        width: 150,
-                        height: 200,
-                        backgroundColor: themeColors.card,
-                        borderRadius: radii.lg,
-                        justifyContent: "center",
-                        alignItems: "center",
-                      }}
-                    >
-                      <Icon glyph="photo" size={52} color={palette.muted} />
-                    </View>
-                  )}
-                </View>
-                <Text
-                  style={{ color: palette.muted, fontSize: 12, marginTop: 5 }}
-                >
-                  Added{" "}
-                  {formatDistanceToNowStrict(parseISO(receipt.created_at))} ago
-                </Text>
-              </Animated.View>
-            </Pressable>
-            <DeleteReceiptButton
-              onPress={() => handleDeleteReceipt(receipt)}
-              deleting={deletingReceiptId === receipt.id}
-              disabled={deletingReceiptId === receipt.id || !isOnline}
-            />
+        Receipts
+      </SectionTitle>
+      <Card style={{ padding: 16, gap: 16 }}>
+        {receipts && receipts.length > 0 && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+            {receipts.map((receipt) => (
+              <ReceiptThumbnail
+                key={receipt.id}
+                receipt={receipt}
+                onPress={() => {
+                  setSelectedReceipt(receipt);
+                  setIsImageViewerVisible(true);
+                }}
+                onDelete={() => handleDeleteReceipt(receipt)}
+                deleting={deletingReceiptId === receipt.id}
+                deleteDisabled={!isOnline}
+              />
+            ))}
           </View>
-        ))}
+        )}
 
-        <FileViewerModal
-          fileUrl={selectedReceipt?.url || null}
-          filename={selectedReceipt?.filename || null}
-          visible={isImageViewerVisible}
-          onRequestClose={() => {
-            setIsImageViewerVisible(false);
-            setSelectedReceipt(null);
-          }}
-        />
+        {!receipts && isLoading && !missingReceipt && (
+          <ActivityIndicator color={palette.muted} />
+        )}
 
-        <Pressable
-          accessibilityRole="button"
-          ref={addReceiptButtonRef}
-          onPress={() => handleActionSheet(addReceiptButtonRef)}
-          disabled={!actionSheetIsOnline}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-        >
-          <Animated.View
-            style={{
-              width: 150,
-              height: 200,
-              borderRadius: radii.lg,
-              backgroundColor: themeColors.card,
-              borderWidth: 1,
-              borderColor: cardBorderColor(isDark),
-              borderStyle: "dashed",
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: actionSheetIsOnline ? 1 : 0.7,
-            }}
-            layout={transition}
-          >
-            {isLoading && !missingReceipt ? (
-              <ActivityIndicator color={palette.muted} />
-            ) : (
-              <>
-                <Ionicons name="add-circle" color={palette.muted} size={36} />
-                <Text style={{ color: palette.muted, marginTop: 10 }}>
-                  Add Receipt
-                </Text>
-              </>
-            )}
-          </Animated.View>
-        </Pressable>
-      </View>
+        {!receipts && !isLoading && (error || !isOnline) && (
+          <Text style={{ color: palette.muted, fontSize: 14 }}>
+            {isOnline
+              ? "Couldn't load the receipts. Pull down to try again."
+              : "Connect to the internet to see the receipts."}
+          </Text>
+        )}
 
-      {missingReceipt && !lostReceipt && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleMarkLostReceipt}
-          disabled={isMarkingLostReceipt || !isOnline}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            alignSelf: "flex-start",
-            marginTop: 12,
-            opacity: isOnline ? (pressed ? 0.6 : 1) : 0.5,
-          })}
-        >
-          {isMarkingLostReceipt ? (
-            <ActivityIndicator
-              size="small"
-              color={palette.muted}
-              style={{ marginRight: 6 }}
-            />
-          ) : (
-            <Ionicons
-              name="close-circle-outline"
-              color={palette.muted}
-              size={16}
-              style={{ marginRight: 4 }}
-            />
+        <View style={{ gap: 4 }}>
+          {/* The view the action sheet points at on iPad. */}
+          <View ref={addReceiptButtonRef} collapsable={false}>
+            <Button
+              variant={needsReceipt ? "green" : "secondary"}
+              onPress={() => handleActionSheet(addReceiptButtonRef)}
+              disabled={!actionSheetIsOnline}
+            >
+              Add receipt
+            </Button>
+          </View>
+
+          {missingReceipt && !lostReceipt && (
+            <Button
+              variant="ghost"
+              color={readableTextColor(palette.muted, isDark)}
+              fontSize={15}
+              fontWeight="500"
+              accessibilityHint="Marks the receipt as lost"
+              onPress={handleMarkLostReceipt}
+              loading={isMarkingLostReceipt}
+              disabled={!isOnline}
+              style={{ marginBottom: -8, minHeight: 44 }}
+            >
+              No receipt?
+            </Button>
           )}
-          <Text
-            style={{
-              color: palette.muted,
-              fontSize: 14,
-              textDecorationLine: "underline",
-            }}
-          >
-            No/lost receipt?
-          </Text>
-        </Pressable>
-      )}
-
-      {lostReceipt && receipts && receipts.length === 0 && (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            alignSelf: "flex-start",
-            marginTop: 12,
-            backgroundColor: palette.warning,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-            borderRadius: 6,
-          }}
-        >
-          <Icon
-            glyph="view-close"
-            size={20}
-            color="white"
-            style={{ marginRight: 6 }}
-          />
-          <Text
-            style={{
-              color: "white",
-              fontSize: 13,
-              fontWeight: "600",
-            }}
-          >
-            Marked as lost receipt
-          </Text>
         </View>
-      )}
+      </Card>
+
+      <FileViewerModal
+        fileUrl={selectedReceipt?.url || null}
+        filename={selectedReceipt?.filename || null}
+        visible={isImageViewerVisible}
+        onRequestClose={() => {
+          setIsImageViewerVisible(false);
+          setSelectedReceipt(null);
+        }}
+      />
     </View>
   );
 }

@@ -1,11 +1,20 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "expo-router/react-navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Keyboard, Modal, ScrollView, View } from "react-native";
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
+import { ListSeparator } from "@/components/ui/List";
 import { useIsDark } from "@/lib/useColorScheme";
-import { cardBorderColor, palette, radii } from "@/styles/theme";
+import { useLargeText } from "@/lib/useLargeText";
+import {
+  cardBorderColor,
+  palette,
+  radii,
+  readableTextColor,
+  typography,
+} from "@/styles/theme";
 import { renderMoney } from "@/utils/format";
 
 export type TransferReviewDetails = {
@@ -33,14 +42,54 @@ export function reviewAmount(cents: number, currency = "USD") {
 }
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
-  const { colors: themeColors } = useTheme();
+  const largeText = useLargeText();
 
   return (
-    <View accessible style={{ gap: 2 }}>
-      <Text style={{ color: themeColors.text, opacity: 0.7, fontSize: 13 }}>
-        {label}
+    <View
+      accessible
+      style={{
+        flexDirection: largeText ? "column" : "row",
+        justifyContent: "space-between",
+        columnGap: 16,
+        rowGap: 2,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+      }}
+    >
+      <Text style={{ color: palette.muted, fontSize: 15 }}>{label}</Text>
+      <Text
+        style={{
+          flex: largeText ? undefined : 1,
+          textAlign: largeText ? "left" : "right",
+          fontSize: 15,
+          fontWeight: "500",
+        }}
+      >
+        {value}
       </Text>
-      <Text style={{ fontSize: 16, fontWeight: "600" }}>{value}</Text>
+    </View>
+  );
+}
+
+function ReviewRows({ rows }: { rows: { label: string; value?: string }[] }) {
+  const { colors: themeColors } = useTheme();
+  const filled = rows.filter((row) => row.value);
+  if (filled.length === 0) return null;
+
+  return (
+    <View
+      style={{
+        backgroundColor: themeColors.background,
+        borderRadius: radii.md,
+        borderCurve: "continuous",
+      }}
+    >
+      {filled.map(({ label, value }, index) => (
+        <Fragment key={label}>
+          {index > 0 && <ListSeparator inset={14} />}
+          <ReviewRow label={label} value={value ?? ""} />
+        </Fragment>
+      ))}
     </View>
   );
 }
@@ -108,6 +157,7 @@ export default function TransferReview({
             style={{
               backgroundColor: themeColors.card,
               borderRadius: radii.xl,
+              borderCurve: "continuous",
               borderWidth: 1,
               borderColor: cardBorderColor(isDark),
               padding: 20,
@@ -119,55 +169,60 @@ export default function TransferReview({
           >
             <Text
               accessibilityRole="header"
-              style={{ fontSize: 20, fontWeight: "700" }}
+              style={[typography.headline, { textAlign: "center" }]}
             >
               {shown.title}
             </Text>
 
             <ScrollView
               style={{ flexGrow: 0, flexShrink: 1 }}
-              contentContainerStyle={{ gap: 14 }}
+              contentContainerStyle={{ gap: 16 }}
             >
-              <View accessible style={{ gap: 2 }}>
-                <Text
-                  style={{
-                    color: themeColors.text,
-                    opacity: 0.7,
-                    fontSize: 13,
-                  }}
-                >
-                  Amount
-                </Text>
-                <Text style={{ fontSize: 32, fontWeight: "700" }}>
-                  {shown.amount}
-                </Text>
-              </View>
-              <ReviewRow label="To" value={shown.recipient} />
-              {account ? (
-                <ReviewRow label="Account" value={`Ending in ${account}`} />
-              ) : null}
+              <Text
+                accessibilityLabel={`Amount, ${shown.amount}`}
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                style={[typography.display, { textAlign: "center" }]}
+              >
+                {shown.amount}
+              </Text>
+              <ReviewRows
+                rows={[
+                  { label: "To", value: shown.recipient },
+                  {
+                    label: "Account",
+                    value: account ? `Ending in ${account}` : undefined,
+                  },
+                ]}
+              />
               <View
                 style={{
-                  borderLeftWidth: 3,
-                  borderLeftColor: shown.irreversible
-                    ? palette.warning
-                    : palette.info,
-                  paddingLeft: 12,
+                  flexDirection: "row",
+                  gap: 10,
+                  paddingHorizontal: 4,
                 }}
               >
-                <Text style={{ fontSize: 14, lineHeight: 20 }}>
+                <Ionicons
+                  name={
+                    shown.irreversible ? "alert-circle" : "information-circle"
+                  }
+                  size={20}
+                  color={readableTextColor(
+                    shown.irreversible ? palette.orange : palette.blue,
+                    isDark,
+                  )}
+                />
+                <Text style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>
                   {shown.note}
                 </Text>
               </View>
-              {shown.rows?.map(({ label, value }) =>
-                value ? (
-                  <ReviewRow key={label} label={label} value={value} />
-                ) : null,
-              )}
+              <ReviewRows rows={shown.rows ?? []} />
             </ScrollView>
 
-            <View style={{ gap: 10 }}>
-              <Button onPress={handleConfirm}>{shown.confirmLabel}</Button>
+            <View style={{ gap: 6 }}>
+              <Button variant="green" onPress={handleConfirm}>
+                {shown.confirmLabel}
+              </Button>
               <Button variant="ghost" onPress={onCancel}>
                 Go back and edit
               </Button>

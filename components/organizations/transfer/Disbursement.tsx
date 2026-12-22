@@ -181,7 +181,7 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
         options={{ headerLargeTitle: true, title: "New HCB transfer" }}
       />
 
-      <View style={{ gap: 24 }}>
+      <View style={{ gap: 28 }}>
         <FormSection title="Transfer details">
           <ReadOnlyField
             label="From"
@@ -218,7 +218,6 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
           loading={isLoading}
           disabled={!!blockingReason}
           onPress={openReview}
-          icon="view-forward"
         >
           Review transfer
         </TransferSubmitButton>

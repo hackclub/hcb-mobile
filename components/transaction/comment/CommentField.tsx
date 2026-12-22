@@ -1,4 +1,4 @@
-import Icon from "@thedev132/hackclub-icons-rn";
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
 import { View, TextInput, Alert, Pressable } from "react-native";
@@ -11,11 +11,18 @@ import {
 
 import Button from "@/components/Button";
 import { Text } from "@/components/Text";
-import UserMention from "@/components/UserMention";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import User from "@/lib/types/User";
-import { palette, radii } from "@/styles/theme";
+import { useIsDark } from "@/lib/useColorScheme";
+import {
+  cardBorderColor,
+  fillColor,
+  palette,
+  placeholderColor,
+  radii,
+  readableTextColor,
+} from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 import { maybeRequestReview } from "@/utils/storeReview";
 
@@ -29,7 +36,9 @@ export default function CommentField({
   transactionId,
 }: CommentFieldProps) {
   const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
   const { data: user } = useSWR<User>("user");
+  const [focused, setFocused] = useState(false);
   const [comment, setComment] = useState("");
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,98 +121,151 @@ export default function CommentField({
     return null;
   }
 
+  const iconColor = readableTextColor(palette.muted, isDark);
+  const orange = readableTextColor(palette.orange, isDark);
+
   return (
-    <View style={{ paddingVertical: 16, gap: 12 }}>
-      <View>
-        <UserMention user={user} scale={1.1} />
+    <View
+      style={{
+        backgroundColor: themeColors.card,
+        borderWidth: 1,
+        borderColor: adminOnly
+          ? palette.orange
+          : focused
+            ? palette.blue
+            : cardBorderColor(isDark),
+        borderStyle: adminOnly ? "dashed" : "solid",
+        borderRadius: radii.lg,
+      }}
+    >
+      <TextInput
+        style={{
+          minHeight: 48,
+          paddingHorizontal: 16,
+          paddingTop: 14,
+          paddingBottom: 6,
+          fontSize: 16,
+          color: themeColors.text,
+        }}
+        accessibilityLabel="Comment"
+        placeholder="Add a comment"
+        placeholderTextColor={placeholderColor(isDark)}
+        value={comment}
+        onChangeText={setComment}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        multiline
+        textAlignVertical="top"
+      />
 
-        <TextInput
-          style={{
-            borderWidth: 1,
-            borderRadius: radii.lg,
-            padding: 12,
-            minHeight: 80,
-            fontSize: 16,
-            borderColor: themeColors.border,
-            backgroundColor: themeColors.card,
-            color: themeColors.text,
-          }}
-          placeholder="Add a comment..."
-          placeholderTextColor={palette.muted}
-          value={comment}
-          onChangeText={setComment}
-          multiline
-          numberOfLines={3}
-          textAlignVertical="top"
-        />
-      </View>
-
-      {(user?.admin || user?.auditor) && (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: adminOnly }}
-          onPress={() => setAdminOnly(!adminOnly)}
+      {selectedFile && (
+        <View
           style={{
             flexDirection: "row",
             alignItems: "center",
-            justifyContent: "space-between",
-            borderWidth: 1,
-            borderColor: "#ff8c37",
-            borderStyle: "dashed",
-            borderRadius: 8,
-            paddingVertical: 6,
-            paddingHorizontal: 12,
-            backgroundColor: "#ff8c3710",
+            gap: 8,
+            marginHorizontal: 16,
+            marginTop: 6,
+            paddingLeft: 12,
+            borderRadius: radii.md,
+            backgroundColor: fillColor(isDark),
           }}
         >
+          <Ionicons name="document-outline" size={18} color={iconColor} />
           <Text
+            numberOfLines={1}
             style={{
-              fontSize: 14,
-              fontWeight: "500",
-              color: "#ff8c37",
               flex: 1,
+              color: themeColors.text,
+              fontSize: 14,
+              paddingVertical: 10,
             }}
           >
-            Admin only comment
+            {selectedFile.name}
           </Text>
-          <Icon
-            glyph={adminOnly ? "checkmark" : "checkbox"}
-            color="#ff8c37"
-            size={32}
-          />
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Remove file"
+            onPress={removeFile}
+            style={({ pressed }) => ({
+              padding: 12,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Ionicons name="close-circle" size={20} color={iconColor} />
+          </Pressable>
+        </View>
       )}
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 6,
+          paddingLeft: 6,
+          paddingRight: 10,
+          paddingBottom: 6,
+        }}
+      >
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={selectedFile ? "Replace file" : "Attach a file"}
+          onPress={pickFile}
           style={({ pressed }) => ({
-            borderWidth: 1,
-            borderColor: palette.info,
-            borderStyle: "dashed",
-            borderRadius: 8,
-            paddingHorizontal: 12,
-            paddingVertical: 6,
+            width: 44,
+            height: 44,
             alignItems: "center",
-            backgroundColor: "transparent",
+            justifyContent: "center",
             opacity: pressed ? 0.6 : 1,
           })}
-          onPress={selectedFile ? removeFile : pickFile}
         >
-          <Text
-            style={{ color: palette.info, fontSize: 14, fontWeight: "500" }}
-          >
-            {selectedFile ? "Remove file" : "Choose file"}
-          </Text>
+          <Ionicons name="attach" size={24} color={iconColor} />
         </Pressable>
 
-        <Text style={{ fontSize: 14, color: palette.muted }}>
-          {selectedFile ? selectedFile.name : "No file chosen"}
-        </Text>
+        {(user?.admin || user?.auditor) && (
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel="Admin only comment"
+            accessibilityState={{ checked: adminOnly }}
+            onPress={() => setAdminOnly(!adminOnly)}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              minHeight: 44,
+              paddingRight: 8,
+            }}
+          >
+            <Ionicons
+              name={adminOnly ? "checkbox" : "square-outline"}
+              color={adminOnly ? orange : iconColor}
+              size={20}
+            />
+            <Text
+              style={{
+                fontSize: 15,
+                fontWeight: "500",
+                color: adminOnly ? palette.orange : palette.muted,
+              }}
+            >
+              Admin only
+            </Text>
+          </Pressable>
+        )}
+
+        <View style={{ flex: 1 }} />
+
+        <Button
+          size="small"
+          accessibilityLabel="Send comment"
+          onPress={submitComment}
+          loading={isSubmitting}
+          disabled={!comment.trim() && !selectedFile}
+        >
+          Send
+        </Button>
       </View>
-      <Button onPress={submitComment} loading={isSubmitting}>
-        Add Comment
-      </Button>
     </View>
   );
 }

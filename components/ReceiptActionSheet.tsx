@@ -163,13 +163,13 @@ export function useReceiptActionSheet({
     (buttonRef?: React.RefObject<unknown>) => {
       const options = enableBinSelection
         ? [
-            "Camera",
-            "Photo Library",
-            "Document",
+            "Take photo",
+            "Photo library",
+            "Files",
             "Choose from Receipt Bin",
             "Cancel",
           ]
-        : ["Camera", "Photo Library", "Document", "Cancel"];
+        : ["Take photo", "Photo library", "Files", "Cancel"];
       const cancelButtonIndex = options.length - 1;
 
       showActionSheetWithOptions(

@@ -1,22 +1,26 @@
 import { useActionSheet } from "@expo/react-native-action-sheet";
-import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
-  TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSWRConfig } from "swr";
 
 import Button from "@/components/Button";
-import { Text } from "@/components/Text";
+import LoadFailed from "@/components/LoadFailed";
+import {
+  FormField,
+  FormSection,
+  ReadOnlyField,
+  SelectField,
+} from "@/components/organizations/transfer/TransferFormUI";
+import { ListRow, ListSection } from "@/components/ui/List";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { roleAtLeast } from "@/lib/policies";
@@ -28,23 +32,25 @@ import {
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import { cardBorderColor, subTextColor, radii } from "@/styles/theme";
+import { screenPadding } from "@/styles/theme";
 import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
-import { renderMoney } from "@/utils/format";
 
 export default function EditReportPage() {
   const { id, reportId } = useLocalSearchParams<{
     id: string;
     reportId: string;
   }>();
-  const { colors: themeColors } = useTheme();
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const isDark = useIsDark();
   const hcb = useClient();
   const { mutate } = useSWRConfig();
   const { showActionSheetWithOptions } = useActionSheet();
 
-  const { data: report, mutate: mutateReport } =
-    useOfflineSWR<ReimbursementReport>(`reimbursement_reports/${reportId}`);
+  const {
+    data: report,
+    isLoading,
+    mutate: mutateReport,
+  } = useOfflineSWR<ReimbursementReport>(`reimbursement_reports/${reportId}`);
   const { data: user } = useOfflineSWR<User>("user");
   const { data: org } = useOfflineSWR<Organization | OrganizationExpanded>(
     `organizations/${id}`,
@@ -211,7 +217,7 @@ export default function EditReportPage() {
       router.back();
     } catch (err) {
       Alert.alert(
-        "Failed to update",
+        "Couldn't save your changes",
         await parseApiError(err, "Please try again."),
       );
     } finally {
@@ -221,8 +227,8 @@ export default function EditReportPage() {
 
   const handleDelete = () => {
     Alert.alert(
-      "Delete Report",
-      `Delete "${report?.name ?? "this report"}"? This cannot be undone.`,
+      "Delete report?",
+      `"${report?.name ?? "This report"}" will be gone for good.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -236,7 +242,7 @@ export default function EditReportPage() {
               router.dismiss(2);
             } catch (err) {
               Alert.alert(
-                "Failed to delete",
+                "Couldn't delete the report",
                 await parseApiError(err, "Please try again."),
               );
             } finally {
@@ -248,33 +254,14 @@ export default function EditReportPage() {
     );
   };
 
-  const borderColor = cardBorderColor(isDark);
-  const subColor = subTextColor(isDark);
-  const cardStyle = {
-    backgroundColor: themeColors.card,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor,
-  } as const;
-  const labelStyle = {
-    fontSize: 13,
-    fontWeight: "600" as const,
-    color: subColor,
-    marginBottom: 6,
-    marginLeft: 2,
-  };
-
   if (!report) {
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: themeColors.background,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <ActivityIndicator />
+      <View style={{ flex: 1, justifyContent: "center" }}>
+        {isLoading ? (
+          <ActivityIndicator />
+        ) : (
+          <LoadFailed what="this report" onRetry={() => mutateReport()} />
+        )}
       </View>
     );
   }
@@ -286,182 +273,81 @@ export default function EditReportPage() {
     >
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 20,
-          paddingBottom: 40,
-          gap: 16,
+          paddingHorizontal: screenPadding,
+          paddingTop: 16,
+          paddingBottom: 24 + bottomInset,
+          gap: 20,
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Report name */}
-        <View>
-          <Text style={labelStyle}>Report name</Text>
-          <View style={cardStyle}>
-            <TextInput
+        <FormSection>
+          {canUpdateName ? (
+            <FormField
+              label="Report name"
+              accessibilityLabel="Report name"
               value={name}
               onChangeText={setName}
-              placeholder="Report name"
-              placeholderTextColor={subColor}
-              style={{
-                color: themeColors.text,
-                fontSize: 15,
-                paddingHorizontal: 14,
-                paddingVertical: 13,
-              }}
-              editable={canUpdateName}
+              placeholder="Hackathon travel"
               returnKeyType="done"
             />
-          </View>
-        </View>
-
-        {/* Reviewer (manager only) */}
-        {canSetReviewer && (
-          <View>
-            <Text style={labelStyle}>Assigned reviewer</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={handlePickReviewer}
-              style={({ pressed }) => ({
-                ...cardStyle,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingHorizontal: 14,
-                paddingVertical: 13,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Text
-                style={{
-                  color: reviewerName ? themeColors.text : subColor,
-                  fontSize: 15,
-                  flex: 1,
-                }}
-                numberOfLines={1}
-              >
-                {reviewerName ?? "None"}
-              </Text>
-              <Ionicons name="chevron-down" size={16} color={subColor} />
-            </Pressable>
-          </View>
-        )}
-
-        {/* Maximum reimbursable value (manager only) */}
-        {canUpdateMax && (
-          <View>
-            <Text style={labelStyle}>
-              Maximum reimbursable value{" "}
-              <Text style={{ color: subColor, fontWeight: "400" }}>
-                (optional)
-              </Text>
-            </Text>
-            <View
-              style={{
-                ...cardStyle,
-                flexDirection: "row",
-                alignItems: "center",
-                paddingHorizontal: 14,
-                paddingVertical: 13,
-                gap: 6,
-              }}
-            >
-              <Text
-                style={{ color: subColor, fontSize: 17, fontWeight: "500" }}
-              >
-                $
-              </Text>
-              <TextInput
-                value={maxAmount}
-                onChangeText={setMaxAmount}
-                placeholder="No limit"
-                placeholderTextColor={subColor}
-                keyboardType="decimal-pad"
-                style={{ color: themeColors.text, fontSize: 15, flex: 1 }}
-              />
-              {maxAmount.trim() !== "" && (
-                <Pressable
-                  onPress={() => setMaxAmount("")}
-                  hitSlop={13}
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear maximum amount"
-                >
-                  <Ionicons name="close-circle" size={18} color={subColor} />
-                </Pressable>
-              )}
-            </View>
-            {report.maximum_amount_cents !== null && !maxAmount.trim() && (
-              <Text
-                style={{
-                  color: subColor,
-                  fontSize: 12,
-                  marginTop: 4,
-                  marginLeft: 2,
-                }}
-              >
-                Currently {renderMoney(report.maximum_amount_cents)} — clear to
-                remove limit
-              </Text>
-            )}
-          </View>
-        )}
-
-        {/* Organization (manager only) */}
-        {canChangeOrg && (
-          <View>
-            <Text style={labelStyle}>Organization</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={handlePickOrg}
-              disabled={!userOrgs?.length}
-              style={({ pressed }) => ({
-                ...cardStyle,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingHorizontal: 14,
-                paddingVertical: 13,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Text
-                style={{
-                  color: orgName ? themeColors.text : subColor,
-                  fontSize: 15,
-                  flex: 1,
-                }}
-                numberOfLines={1}
-              >
-                {orgName ?? "—"}
-              </Text>
-              <Ionicons name="chevron-down" size={16} color={subColor} />
-            </Pressable>
-          </View>
-        )}
-
-        {/* Action buttons */}
-        <View style={{ flexDirection: "row", gap: 12, marginTop: 8 }}>
-          <Button
-            onPress={handleSave}
-            disabled={saving || !canUpdateName}
-            loading={saving}
-            style={{ flex: 1 }}
-          >
-            Update report
-          </Button>
-
-          {canDelete && (
-            <Button
-              variant="outline"
-              onPress={handleDelete}
-              disabled={deleting}
-              loading={deleting}
-              style={{ flex: 1 }}
-            >
-              Delete report
-            </Button>
+          ) : (
+            <ReadOnlyField label="Report name" value={name} />
           )}
-        </View>
+
+          {canSetReviewer && (
+            <SelectField
+              label="Assigned reviewer"
+              value={reviewerName ?? undefined}
+              placeholder="None"
+              onPress={handlePickReviewer}
+            />
+          )}
+
+          {canUpdateMax && (
+            <FormField
+              label="Maximum amount"
+              accessibilityLabel="Maximum amount, in dollars"
+              optional
+              description="The most this report can pay out. Leave it empty for no limit."
+              prefix="$"
+              value={maxAmount}
+              onChangeText={setMaxAmount}
+              placeholder="No limit"
+              keyboardType="decimal-pad"
+              clearButtonMode="always"
+            />
+          )}
+
+          {canChangeOrg && (
+            <SelectField
+              label="Organization"
+              value={orgName ?? undefined}
+              placeholder="Choose an organization"
+              onPress={handlePickOrg}
+            />
+          )}
+        </FormSection>
+
+        <Button
+          onPress={handleSave}
+          disabled={saving || !canUpdateName}
+          loading={saving}
+        >
+          Save changes
+        </Button>
+
+        {canDelete && (
+          <ListSection>
+            <ListRow
+              icon="delete"
+              title="Delete report"
+              destructive
+              loading={deleting}
+              onPress={handleDelete}
+            />
+          </ListSection>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -31,6 +31,7 @@ import CardTransactions from "@/components/cards/CardTransactions";
 import ErrorHandoff from "@/components/ErrorHandoff";
 import GrantWithoutCard from "@/components/grants/grantWithoutCard";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
+import { ListRow, ListSection } from "@/components/ui/List";
 import { parseApiError } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import useTransactions from "@/lib/organization/useTransactions";
@@ -43,7 +44,6 @@ import useAddToWallet from "@/lib/useAddToWallet";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
-import useSkeletonAnimation from "@/lib/useSkeletonAnimation";
 import useStripeCardDetails from "@/lib/useStripeCardDetails";
 import { palette } from "@/styles/theme";
 import {
@@ -112,7 +112,7 @@ export default function Page() {
     loading: detailsLoading,
   } = useStripeCardDetails(card?.id || "");
 
-  const cardName = getCardName(card, "Grant Card");
+  const cardName = getCardName(card, "Grant card");
   const isCardholder = user?.id === card?.user?.id;
   const grantPolicy = grantCard
     ? new CardGrantPolicy(user ?? null, grantCard, organization ?? null)
@@ -126,15 +126,12 @@ export default function Page() {
   const [refreshing, setRefreshing] = useState(false);
   const { isOnline } = useOffline();
   const cardError = cardFetchError
-    ? "Unable to load card details. Please try again later."
+    ? "We couldn't load this card. Please try again."
     : !card && !isOnline
       ? "You're offline. This card will load when you're back online."
       : null;
-  const [transactionError, setTransactionError] = useState<string | null>(null);
-  const [cardExpanded, setCardExpanded] = useState(false);
   const fadeAnim = useState(new Animated.Value(0))[0];
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-  const createSkeletonStyle = useSkeletonAnimation();
   const [errorDisplayReady, setErrorDisplayReady] = useState(false);
   const [cardLoaded, setCardLoaded] = useState(false);
   const [cardDetailsLoading, setCardDetailsLoading] = useState(false);
@@ -243,18 +240,18 @@ export default function Page() {
   }, [fadeAnim]);
 
   useEffect(() => {
-    navigation.setOptions({ title: cardName || "Grant Card" });
+    navigation.setOptions({ title: cardName || "Grant card" });
   }, [cardName, navigation]);
 
-  useEffect(() => {
-    if (transactionsError && errorDisplayReady) {
-      setTransactionError(
-        "Unable to load transaction history. Pull down to retry.",
-      );
-    } else if (!transactionsError) {
-      setTransactionError(null);
-    }
-  }, [transactionsError, errorDisplayReady]);
+  // Only a load that worked may say there are no transactions.
+  const transactionsMessage =
+    transactions.length > 0
+      ? null
+      : !isOnline
+        ? "You're offline. They'll load when you're back online."
+        : transactionsError && errorDisplayReady
+          ? "Pull down to try again."
+          : null;
 
   const cardPattern = useCardPattern(card, !!isVirtualCard);
   const pattern = cardPattern?.pattern;
@@ -335,7 +332,6 @@ export default function Page() {
       await reloadGrant();
       await mutateCard();
       await mutateTransactions();
-      setTransactionError(null);
     } catch (err) {
       console.error("Refresh error", err, {
         context: { grantId: fullGrantId },
@@ -438,73 +434,64 @@ export default function Page() {
           <CardDisplay
             card={card}
             grantCard={grantCard}
-            isGrantCard={true}
-            cardExpanded={cardExpanded}
-            setCardExpanded={setCardExpanded}
             details={details}
             onCardLoad={() => setCardLoaded(true)}
             pattern={pattern}
             patternDimensions={patternDimensions}
-            cardName={cardName}
           />
         )}
 
-        {card?.status !== "canceled" && (
-          <View style={{ marginBottom: 20, gap: 12 }}>
-            {(canFreeze || canCancelGrant) && (
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                {canFreeze && (
-                  <CardActionButton
-                    icon="freeze"
-                    label={card?.status === "active" ? "Freeze" : "Defrost"}
-                    loading={!!isUpdatingStatus}
-                    style={{ flex: 1 }}
-                    onPress={() =>
-                      toggleCardFrozen(
-                        card as Card,
-                        setIsUpdatingStatus,
-                        onSuccessfulStatusChange,
-                        hcb,
-                      )
-                    }
-                  />
-                )}
-                {canCancelGrant && (
-                  <CardActionButton
-                    icon={!isCardholder ? "reply" : "support"}
-                    label={!isCardholder ? "Cancel Grant" : "Return Grant"}
-                    destructive
-                    loading={!!isReturningGrant}
-                    style={{ flex: 1 }}
-                    onPress={() =>
-                      returnGrant(
-                        card as Card,
-                        isCardholder,
-                        grantCard as GrantCardType,
-                        setIsReturningGrant,
-                        mutate,
-                        hcb,
-                        fullGrantId,
-                      )
-                    }
-                  />
-                )}
-              </View>
-            )}
-            {canManageGrant && (
-              <CardActionButton
-                icon="settings"
-                label="Manage Grant"
-                onPress={() =>
-                  router.push({
-                    pathname: managePathname,
-                    params: { id: fullGrantId },
-                  })
-                }
-              />
-            )}
-          </View>
-        )}
+        {card &&
+          card.status !== "canceled" &&
+          (canToggleDetails || canFreeze || canManageGrant) && (
+            <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
+              {canToggleDetails && (
+                <CardActionButton
+                  icon={detailsRevealed ? "private" : "view"}
+                  label={detailsRevealed ? "Hide details" : "Show details"}
+                  accessibilityLabel={
+                    detailsRevealed ? "Hide card details" : "Show card details"
+                  }
+                  loading={detailsLoading || cardDetailsLoading}
+                  onPress={() =>
+                    toggleCardDetails(
+                      detailsRevealed,
+                      setCardDetailsLoading,
+                      toggleDetailsRevealed,
+                    )
+                  }
+                />
+              )}
+              {canFreeze && (
+                <CardActionButton
+                  icon="freeze"
+                  label={card.status === "active" ? "Freeze" : "Defrost"}
+                  loading={isUpdatingStatus}
+                  onPress={() =>
+                    toggleCardFrozen(
+                      card,
+                      setIsUpdatingStatus,
+                      onSuccessfulStatusChange,
+                      hcb,
+                    )
+                  }
+                />
+              )}
+              {canManageGrant && (
+                <CardActionButton
+                  icon="settings"
+                  label="Manage"
+                  accessibilityLabel="Manage grant"
+                  onPress={() =>
+                    router.push({
+                      pathname: managePathname,
+                      params: { id: fullGrantId },
+                    })
+                  }
+                />
+              )}
+            </View>
+          )}
 
         {isVirtualCard && isCardholder && (
           <AddToWalletSection
@@ -519,33 +506,46 @@ export default function Page() {
           <CardDetails
             card={card}
             grantCard={grantCard}
-            isGrantCard={true}
             isCardholder={isCardholder}
-            cardName={cardName}
             details={details}
             detailsRevealed={detailsRevealed}
-            detailsLoading={detailsLoading}
-            cardDetailsLoading={cardDetailsLoading}
-            createSkeletonStyle={createSkeletonStyle}
+            detailsLoading={detailsLoading || cardDetailsLoading}
             user={user}
-            onToggleDetails={
-              canToggleDetails
-                ? () =>
-                    toggleCardDetails(
-                      detailsRevealed,
-                      setCardDetailsLoading,
-                      toggleDetailsRevealed,
-                    )
-                : undefined
-            }
           />
         )}
 
-        {!transactionError && !transactionsLoading && (
+        {/* Above the transactions: they load as you scroll, so nothing below
+            them stays put. */}
+        {canCancelGrant && (
+          <ListSection inset="icon" style={{ marginBottom: 28 }}>
+            <ListRow
+              icon="reply"
+              title={isCardholder ? "Return grant" : "Cancel grant"}
+              destructive
+              loading={isReturningGrant}
+              onPress={() =>
+                returnGrant(
+                  card as Card,
+                  isCardholder,
+                  grantCard as GrantCardType,
+                  setIsReturningGrant,
+                  mutate,
+                  hcb,
+                  fullGrantId,
+                )
+              }
+            />
+          </ListSection>
+        )}
+
+        {(card || transactions.length > 0) && (
           <CardTransactions
             transactions={transactions}
-            transactionsLoading={transactionsLoading}
-            transactionError={transactionError}
+            transactionsLoading={
+              transactions.length === 0 &&
+              (transactionsLoading || !!transactionsError)
+            }
+            transactionError={transactionsMessage}
             isLoadingMore={isLoadingMore || false}
             card={card as Card}
             _card={card as Card}

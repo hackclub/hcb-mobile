@@ -365,7 +365,7 @@ export default function WireTransferScreen({
         options={{ headerLargeTitle: true, title: "Wire transfer" }}
       />
 
-      <View style={{ gap: 24 }}>
+      <View style={{ gap: 28 }}>
         <FormSection title="Recipient details">
           <ReadOnlyField
             label="From"
@@ -402,7 +402,7 @@ export default function WireTransferScreen({
           <NoticeCallout
             title="Use ACH for domestic US transfers"
             color={palette.red}
-            icon="close-circle-outline"
+            icon="close-circle"
           >
             Domestic wires are not supported for transfers within the United
             States. Send an ACH transfer instead — it&apos;s the standard way to
@@ -570,7 +570,6 @@ export default function WireTransferScreen({
         <TransferSubmitButton
           loading={submitting}
           disabled={!!blockingReason}
-          icon="view-forward"
           onPress={openReview}
         >
           Review wire

@@ -81,11 +81,11 @@ export function reportStatusText(
     case "draft":
       return "Draft";
     case "submitted":
-      return "Review Requested";
+      return "Review requested";
     case "reimbursement_requested":
       return "Processing";
     case "reimbursement_approved":
-      return "In Transit";
+      return "In transit";
     case "reimbursed":
       return "Reimbursed";
     case "rejected":

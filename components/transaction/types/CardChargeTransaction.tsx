@@ -142,8 +142,8 @@ export default function CardChargeTransaction({
           style={{
             color: palette.muted,
             fontSize: 14,
-            marginTop: -8,
-            marginBottom: 20,
+            marginTop: -12,
+            marginBottom: 24,
             paddingHorizontal: 4,
           }}
         >

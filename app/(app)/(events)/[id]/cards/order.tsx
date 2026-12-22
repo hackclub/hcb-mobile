@@ -1,23 +1,34 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useFocusEffect, useTheme } from "expo-router/react-navigation";
-import { useCallback, useEffect, useState } from "react";
+import { ComponentProps, useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Linking,
   Platform,
+  Pressable,
   ScrollView,
-  TextInput,
-  TouchableOpacity,
+  StyleSheet,
+  useWindowDimensions,
   View,
+  ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useSWR, { useSWRConfig } from "swr";
 
+import Badge from "@/components/Badge";
 import Button from "@/components/Button";
-import CardIcon from "@/components/cards/CardIcon";
-import RepIcon from "@/components/cards/RepIcon";
 import { OrgSelectField } from "@/components/organizations/transfer/OrgSelectField";
+import {
+  FormField,
+  FormSection,
+  ReadOnlyField,
+} from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
+import { ListRow, ListSection } from "@/components/ui/List";
+import SectionTitle from "@/components/ui/SectionTitle";
 import { asArray } from "@/lib/asArray";
 import useClient from "@/lib/client";
 import { consumePendingOrg } from "@/lib/orgPickerStore";
@@ -26,17 +37,45 @@ import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import User from "@/lib/types/User";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useLargeText } from "@/lib/useLargeText";
 import useOfflineSWR from "@/lib/useOfflineSWR";
-import { palette, radii } from "@/styles/theme";
+import { cardBorderColor, palette, radii, screenPadding } from "@/styles/theme";
 import { handleCreateCard } from "@/utils/cardActions";
 
+type FormFieldProps = ComponentProps<typeof FormField>;
+
+const DESIGN_GAP = 12;
+
+type CardType = "virtual" | "plastic";
+
+const CARD_TYPES: {
+  key: CardType;
+  title: string;
+  subtitle: string;
+  icon: ComponentProps<typeof ListRow>["icon"];
+}[] = [
+  {
+    key: "virtual",
+    title: "Virtual",
+    subtitle: "Online only, ready right away",
+    icon: "web",
+  },
+  {
+    key: "plastic",
+    title: "Physical",
+    subtitle: "Mailed within the US in 10–12 business days",
+    icon: "card",
+  },
+];
+
 export default function Page() {
-  const { colors: themeColors } = useTheme();
-  const isDark = useIsDark();
+  const largeText = useLargeText();
+  const { bottom } = useSafeAreaInsets();
   const headerInset = useHeaderInset();
   const [isLoading, setIsLoading] = useState(false);
   const { data: user } = useOfflineSWR<User>(`user?expand=shipping_address`);
-  const [cardType, setCardType] = useState("virtual");
+  const [cardType, setCardType] = useState<CardType>("virtual");
+  const isPhysical = cardType === "plastic";
   const [cardDesign, setCardDesign] = useState<CardDesign | null>(null);
   const params = useLocalSearchParams();
   const [organizationId, setOrganizationId] = useState<string>(
@@ -161,416 +200,244 @@ export default function Page() {
     );
   };
 
+  const shippingField = (label: string, field: Partial<FormFieldProps>) => (
+    <View style={!largeText && { flex: 1 }}>
+      <FormField label={label} accessibilityLabel={label} {...field} />
+    </View>
+  );
+  const pairStyle: ViewStyle = largeText
+    ? { gap: 16 }
+    : { flexDirection: "row", gap: 12 };
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      <Stack.Screen
+        options={{ headerLargeTitle: true, title: "Order a card" }}
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: headerInset,
+          paddingHorizontal: screenPadding,
+          paddingTop: 12 + headerInset,
+          paddingBottom: bottom + 24,
+          gap: 28,
         }}
       >
-        <Stack.Screen
-          options={{ headerLargeTitle: true, title: "Order a Card" }}
-        />
         {!orgPreselected && (
-          <View style={{ marginBottom: 24 }}>
+          <FormSection>
             <OrgSelectField
-              label="Which organization?"
+              label="Organization"
+              description="The card spends from this organization's balance."
               selectedOrg={selectedOrganization}
               onPress={openOrgPicker}
             />
-          </View>
+          </FormSection>
         )}
-        <Text
-          style={{
-            color: themeColors.text,
-            fontSize: 16,
-            fontWeight: "500",
-            marginBottom: 12,
-          }}
-        >
-          What type of card?
-        </Text>
 
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginBottom: 24,
-          }}
-        >
-          <TouchableOpacity
-            accessibilityRole="radio"
-            accessibilityState={{ selected: cardType === "virtual" }}
-            style={{
-              backgroundColor: isDark ? "#2A424E" : "#E7F2F9",
-              borderRadius: 8,
-              padding: 20,
-              width: "48%",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              borderWidth: 2,
-              borderColor:
-                cardType === "virtual"
-                  ? isDark
-                    ? themeColors.text
-                    : "#338eda"
-                  : "transparent",
-            }}
-            onPress={() => setCardType("virtual")}
-          >
-            <RepIcon
-              color={isDark ? (themeColors.text as string) : "#338eda"}
-            />
-            <Text
-              style={{
-                color: isDark ? themeColors.text : "#338eda",
-                fontWeight: "600",
-                marginTop: 4,
-                marginBottom: 2,
-                fontSize: 16,
-              }}
-            >
-              Virtual
-            </Text>
-            <Text
-              style={{
-                color: isDark ? palette.smoke : "#338eda",
-                fontSize: 13,
-                textAlign: "center",
-              }}
-            >
-              Online-only, instant
-            </Text>
-          </TouchableOpacity>
+        <ListSection title="Card type" inset="icon">
+          {CARD_TYPES.map((type) => {
+            const selected = cardType === type.key;
+            return (
+              <ListRow
+                key={type.key}
+                icon={type.icon}
+                title={type.title}
+                subtitle={type.subtitle}
+                accessibilityRole="radio"
+                accessibilityState={{ selected, checked: selected }}
+                chevron={false}
+                trailing={<RadioMark selected={selected} />}
+                onPress={() => setCardType(type.key)}
+              />
+            );
+          })}
+        </ListSection>
 
-          <TouchableOpacity
-            accessibilityRole="radio"
-            accessibilityState={{ selected: cardType === "plastic" }}
-            style={{
-              backgroundColor: isDark ? "#2A424E" : "#E7F2F9",
-              borderRadius: 8,
-              padding: 20,
-              width: "48%",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              borderWidth: 2,
-              borderColor:
-                cardType === "plastic"
-                  ? isDark
-                    ? themeColors.text
-                    : "#338eda"
-                  : "transparent",
-            }}
-            onPress={() => setCardType("plastic")}
-          >
-            <CardIcon
-              color={isDark ? (themeColors.text as string) : "#338eda"}
-            />
-            <Text
-              style={{
-                color: isDark ? themeColors.text : "#338eda",
-                fontWeight: "600",
-                marginTop: 8,
-                marginBottom: 4,
-                fontSize: 16,
-              }}
-            >
-              Plastic
-            </Text>
-            <Text
-              style={{
-                color: isDark ? palette.smoke : "#338eda",
-                fontSize: 13,
-                textAlign: "center",
-              }}
-            >
-              Mailed, 10-12 biz. days
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {cardType === "plastic" && (
-          <>
-            <Text
-              style={{
-                color: isDark ? palette.smoke : themeColors.text,
-                fontSize: 16,
-                fontWeight: "500",
-                marginBottom: 12,
-              }}
-            >
-              Shipping info
-            </Text>
-            <TextInput
-              placeholder="Shipping name"
-              placeholderTextColor={palette.muted}
+        {isPhysical && (
+          <FormSection title="Ship to">
+            <FormField
+              label="Name"
+              accessibilityLabel="Shipping name"
+              autoComplete="name"
               value={shippingName}
               onChangeText={setShippingName}
-              style={{
-                backgroundColor: themeColors.card,
-                color: themeColors.text,
-                borderRadius: radii.lg,
-                padding: 12,
-                marginBottom: 16,
-                fontSize: 15,
-              }}
             />
-            <TextInput
-              placeholder="Address (line 1)"
-              placeholderTextColor={palette.muted}
+            <FormField
+              label="Address"
+              accessibilityLabel="Address line 1"
+              autoComplete="address-line1"
               value={addressLine1}
               onChangeText={setAddressLine1}
-              style={{
-                backgroundColor: themeColors.card,
-                color: themeColors.text,
-                borderRadius: radii.lg,
-                padding: 12,
-                marginBottom: 16,
-                fontSize: 15,
-              }}
             />
-            <TextInput
-              placeholder="Address (line 2)"
-              placeholderTextColor={palette.muted}
+            <FormField
+              label="Apartment, suite, etc."
+              accessibilityLabel="Address line 2"
+              autoComplete="address-line2"
+              optional
               value={addressLine2}
               onChangeText={setAddressLine2}
-              style={{
-                backgroundColor: themeColors.card,
-                color: themeColors.text,
-                borderRadius: radii.lg,
-                padding: 12,
-                marginBottom: 16,
-                fontSize: 15,
-              }}
             />
-
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                marginBottom: 16,
-              }}
-            >
-              <TextInput
-                placeholder="City"
-                placeholderTextColor={palette.muted}
-                value={city}
-                onChangeText={setCity}
-                style={{
-                  backgroundColor: themeColors.card,
-                  color: themeColors.text,
-                  borderRadius: radii.lg,
-                  padding: 12,
-                  width: "48%",
-                  fontSize: 15,
-                }}
-              />
-              <TextInput
-                placeholder="State / province"
-                placeholderTextColor={palette.muted}
-                value={stateProvince}
-                onChangeText={setStateProvince}
-                style={{
-                  backgroundColor: themeColors.card,
-                  color: themeColors.text,
-                  borderRadius: radii.lg,
-                  padding: 12,
-                  width: "48%",
-                  fontSize: 15,
-                }}
-              />
-            </View>
-
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                marginBottom: 24,
-              }}
-            >
-              <TextInput
-                placeholder="ZIP code"
-                placeholderTextColor={palette.muted}
-                value={zipCode}
-                onChangeText={setZipCode}
-                style={{
-                  backgroundColor: themeColors.card,
-                  color: themeColors.text,
-                  borderRadius: radii.lg,
-                  padding: 12,
-                  width: "48%",
-                  fontSize: 15,
-                }}
-              />
-              <TextInput
-                value={"United States"}
-                editable={false}
-                style={{
-                  backgroundColor: themeColors.card,
-                  color: themeColors.text,
-                  borderRadius: radii.lg,
-                  padding: 12,
-                  width: "48%",
-                  fontSize: 15,
-                }}
-              />
-            </View>
-            <Text
-              style={{
-                color: isDark ? palette.smoke : themeColors.text,
-                fontSize: 16,
-                fontWeight: "500",
-                marginBottom: 16,
-              }}
-            >
-              Card Designs
-            </Text>
-
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                justifyContent: "space-between",
-                marginBottom: 24,
-                gap: 12,
-              }}
-            >
-              {/* While loading, cardDesigns still holds the previous organization's. */}
-              {(designsLoading ? undefined : cardDesigns)?.map((design) => {
-                const isSelected = cardDesign?.id === design.id;
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: isSelected }}
-                    key={design.id}
-                    style={{
-                      backgroundColor: design.unlisted
-                        ? isDark
-                          ? "#322D21"
-                          : "#F7F4E3"
-                        : isDark
-                          ? "#2A424E"
-                          : "#E7F2F9",
-                      borderRadius: 8,
-                      width: "48%",
-                      marginBottom: isSelected ? -4 : 0,
-                      borderWidth: isSelected ? 2 : 0,
-                      borderColor: isSelected ? themeColors.text : "",
-                      overflow: "hidden",
-                    }}
-                    onPress={() => setCardDesign(design)}
-                  >
-                    <View
-                      style={{
-                        borderWidth: design.unlisted ? 1 : 0,
-                        borderColor: "#ff8c37",
-                        borderRadius: 8,
-                        borderStyle: "dashed",
-                        margin: isSelected ? -2 : 0,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          color: themeColors.text,
-                          fontSize: 15,
-                          fontWeight: "600",
-                          marginBottom: 12,
-                          textAlign: "center",
-                          marginTop: 16,
-                          marginHorizontal: 14,
-                        }}
-                      >
-                        {design.name}
-                      </Text>
-                      <View style={{ alignSelf: "flex-start", width: "100%" }}>
-                        <View
-                          style={{
-                            backgroundColor: design.color,
-                            borderTopRightRadius: 12,
-                            borderBottomLeftRadius: isSelected ? 0 : 12,
-                            aspectRatio: 1.586,
-                            justifyContent: "flex-start",
-                            alignItems: "flex-end",
-                            marginRight: 16,
-                            paddingRight: 16,
-                            paddingTop: 16,
-                          }}
-                        >
-                          <Image
-                            source={{ uri: design.logo_url }}
-                            style={{
-                              width: "50%",
-                              height: "50%",
-                            }}
-                            tintColor={
-                              design.color === "black" ? "white" : "black"
-                            }
-                            contentFit="contain"
-                          />
-                        </View>
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                );
+            <View style={pairStyle}>
+              {shippingField("City", { value: city, onChangeText: setCity })}
+              {shippingField("State", {
+                value: stateProvince,
+                onChangeText: setStateProvince,
               })}
             </View>
-          </>
+            <View style={pairStyle}>
+              {shippingField("ZIP code", {
+                value: zipCode,
+                onChangeText: setZipCode,
+                autoComplete: "postal-code",
+              })}
+              <View style={!largeText && { flex: 1 }}>
+                <ReadOnlyField label="Country" value="United States" />
+              </View>
+            </View>
+          </FormSection>
         )}
 
-        <Text
-          style={{
-            color: palette.muted,
-            fontSize: 13,
-            marginBottom: 12,
-          }}
-        >
-          Plastic cards can only be shipped within the US.
-        </Text>
+        {isPhysical && (
+          <View>
+            <SectionTitle>Card design</SectionTitle>
+            {designsLoading ? (
+              <ActivityIndicator style={{ padding: 24 }} />
+            ) : cardDesigns?.length ? (
+              <View
+                accessibilityRole="radiogroup"
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  gap: DESIGN_GAP,
+                }}
+              >
+                {cardDesigns.map((design) => (
+                  <DesignOption
+                    key={design.id}
+                    design={design}
+                    selected={cardDesign?.id === design.id}
+                    onPress={() => setCardDesign(design)}
+                  />
+                ))}
+              </View>
+            ) : (
+              <Text style={{ color: palette.muted, paddingHorizontal: 4 }}>
+                {cardDesigns
+                  ? "Your card will have HCB's standard design."
+                  : "We couldn't load the designs. If you order now, your card will have HCB's standard design."}
+              </Text>
+            )}
+          </View>
+        )}
 
-        <Text
-          style={{
-            color: palette.muted,
-            fontSize: 13,
-            marginBottom: 24,
-            lineHeight: 18,
-          }}
-        >
-          By submitting, you agree to Stripe's{" "}
-          <Text
-            style={{
-              textDecorationLine: "underline",
-              color: palette.muted,
-              fontSize: 13,
-              marginBottom: 24,
-              lineHeight: 18,
-            }}
-            onPress={() =>
-              Linking.openURL(
-                "https://stripe.com/legal/issuing/celtic-authorized-user-terms",
-              )
-            }
+        <View style={{ gap: 12 }}>
+          <Button
+            variant="green"
+            loading={isLoading}
+            disabled={!organizationId}
+            onPress={handleOrderCard}
           >
-            cardholder terms
+            {isPhysical ? "Order physical card" : "Create virtual card"}
+          </Button>
+          <Text style={styles.terms}>
+            By submitting, you agree to Stripe's{" "}
+            <Text
+              accessibilityRole="link"
+              style={[styles.terms, { textDecorationLine: "underline" }]}
+              onPress={() =>
+                Linking.openURL(
+                  "https://stripe.com/legal/issuing/celtic-authorized-user-terms",
+                )
+              }
+            >
+              cardholder terms
+            </Text>
+            . Your name, birthday, and contact information is shared with them
+            and their banking partners.
           </Text>
-          . Your name, birthday, and contact information is shared with them and
-          their banking partners.
-        </Text>
-
-        <Button
-          variant="blue"
-          loading={isLoading}
-          disabled={!organizationId}
-          onPress={handleOrderCard}
-          style={{ marginBottom: 20 }}
-        >
-          Issue my card
-        </Button>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+
+function RadioMark({ selected }: { selected: boolean }) {
+  return (
+    <Ionicons
+      name={selected ? "checkmark-circle" : "ellipse-outline"}
+      size={24}
+      color={selected ? palette.blue : palette.muted}
+    />
+  );
+}
+
+function DesignOption({
+  design,
+  selected,
+  onPress,
+}: {
+  design: CardDesign;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
+  const { width } = useWindowDimensions();
+
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={
+        design.unlisted ? `${design.name}, unlisted` : design.name
+      }
+      accessibilityState={{ selected, checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: (width - 2 * screenPadding - DESIGN_GAP) / 2,
+        padding: 10,
+        gap: 10,
+        backgroundColor: themeColors.card,
+        borderRadius: radii.lg,
+        borderCurve: "continuous",
+        borderWidth: 2,
+        borderColor: selected ? palette.blue : cardBorderColor(isDark),
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <View
+        style={{
+          aspectRatio: 1.586,
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: cardBorderColor(isDark),
+          backgroundColor: design.color,
+          alignItems: "flex-end",
+          padding: 10,
+        }}
+      >
+        <Image
+          source={{ uri: design.logo_url }}
+          style={{ width: "55%", height: "50%" }}
+          tintColor={design.color === "black" ? "white" : "black"}
+          contentFit="contain"
+          contentPosition="top right"
+        />
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Text style={{ flex: 1, fontSize: 14, fontWeight: "600" }}>
+          {design.name}
+        </Text>
+        <RadioMark selected={selected} />
+      </View>
+      {design.unlisted && <Badge color={palette.orange}>Unlisted</Badge>}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  terms: { color: palette.muted, fontSize: 13, lineHeight: 18 },
+});
