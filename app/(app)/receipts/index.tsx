@@ -23,22 +23,30 @@ import LoadFailed from "@/components/LoadFailed";
 import { useReceiptActionSheet } from "@/components/ReceiptActionSheet";
 import DeleteReceiptButton from "@/components/receipts/DeleteReceiptButton";
 import MissingReceiptTransaction from "@/components/receipts/MissingReceiptTransaction";
+import SuggestedMatch from "@/components/receipts/SuggestedMatch";
 import { Text } from "@/components/Text";
 import { ZoomAndFadeIn } from "@/components/transaction/ReceiptList";
 import { parseApiError, showAlert, showFailureAlert } from "@/lib/alertUtils";
+import { asArray } from "@/lib/asArray";
 import useClient from "@/lib/client";
 import { sortByReceiptDeadline } from "@/lib/receiptDeadlines";
-import { MISSING_RECEIPTS_KEY } from "@/lib/receipts";
+import {
+  MISSING_RECEIPTS_KEY,
+  RECEIPT_BIN_WITH_SUGGESTIONS_KEY,
+} from "@/lib/receipts";
 import { encodeJsonParam, SharedFile } from "@/lib/shareIntent";
 import { toast } from "@/lib/toast";
 import Organization from "@/lib/types/Organization";
-import Receipt from "@/lib/types/Receipt";
+import Receipt, { ReceiptWithSuggestion } from "@/lib/types/Receipt";
 import { TransactionCardCharge } from "@/lib/types/Transaction";
 import User from "@/lib/types/User";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import p from "@/styles/palette";
 import { palette } from "@/styles/theme";
+
+/** HCB reads a new receipt in the background before it can suggest a match. */
+const SUGGESTION_CHECK_DELAYS_MS = [5000, 15000];
 
 function OrganizationSection({
   organization,
@@ -120,7 +128,7 @@ export default function Page() {
     data: receipts,
     mutate: refreshReceipts,
     isLoading: receiptsLoading,
-  } = useOfflineSWR<Receipt[]>("receipts");
+  } = useOfflineSWR<Receipt[]>(RECEIPT_BIN_WITH_SUGGESTIONS_KEY);
   const [selectedReceipt, setSelectedReceipt] = useState<Receipt | null>(null);
   const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -130,6 +138,14 @@ export default function Page() {
   const headerInset = useHeaderInset();
   const hcb = useClient();
   const uploadButtonRef = useRef(null);
+
+  const suggestedMatches = asArray(
+    receipts,
+    RECEIPT_BIN_WITH_SUGGESTIONS_KEY,
+  ).filter(
+    (receipt): receipt is ReceiptWithSuggestion =>
+      !!receipt.suggested_transaction,
+  );
 
   const groupedTransactions = useMemo(() => {
     if (!data?.data) return [];
@@ -186,6 +202,9 @@ export default function Page() {
     transactionId: "",
     onUploadComplete: () => {
       refreshReceipts();
+      for (const delay of SUGGESTION_CHECK_DELAYS_MS) {
+        setTimeout(() => refreshReceipts(), delay);
+      }
     },
   });
 
@@ -320,12 +339,14 @@ export default function Page() {
   }
 
   const listData = [
+    { type: "suggestions", data: suggestedMatches },
     { type: "receipts", data: receipts },
     { type: "upload", data: null },
     { type: "transactions", data: groupedTransactions },
     { type: "empty-state", data: null },
     { type: "load-failed", data: null },
   ].filter((item) => {
+    if (item.type === "suggestions") return suggestedMatches.length > 0;
     if (item.type === "receipts") return receipts && receipts.length > 0;
     if (item.type === "transactions") return groupedTransactions.length > 0;
     if (item.type === "empty-state") return data?.data?.length === 0;
@@ -340,6 +361,32 @@ export default function Page() {
     index: number;
   }) => {
     switch (item.type) {
+      case "suggestions":
+        return (
+          <View style={{ marginBottom: 20 }}>
+            <Text
+              style={{
+                fontSize: 20,
+                fontWeight: "600",
+                color: themeColors.text,
+                marginBottom: 16,
+              }}
+            >
+              Suggested matches
+            </Text>
+            {suggestedMatches.map((receipt) => (
+              <SuggestedMatch
+                key={receipt.id}
+                receipt={receipt}
+                onPreview={() => {
+                  setSelectedReceipt(receipt);
+                  setIsImageViewerVisible(true);
+                }}
+              />
+            ))}
+          </View>
+        );
+
       case "receipts":
         return (
           <FlashList

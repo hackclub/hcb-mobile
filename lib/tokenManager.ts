@@ -8,6 +8,7 @@ import {
 import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
 
+import { unregisterPushDevice } from "./pushDevice";
 import { waitUntilForeground } from "./waitUntilForeground";
 
 const TOKEN_RESPONSE_KEY = "auth_token_response";
@@ -326,8 +327,11 @@ export class TokenManager {
 
   // User-initiated sign-out.
   async logout(): Promise<void> {
-    const refreshToken = this.tokenResponse?.refreshToken;
+    const { accessToken, refreshToken } = this.tokenResponse ?? {};
     await this.clear();
+
+    // Before revoking, while HCB still accepts the access token.
+    if (accessToken) await unregisterPushDevice(accessToken);
 
     if (refreshToken) {
       try {

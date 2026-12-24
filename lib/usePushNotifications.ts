@@ -4,7 +4,8 @@ import * as SecureStore from "expo-secure-store";
 import { useState, useEffect, useCallback } from "react";
 import { Platform } from "react-native";
 
-const EXPO_PUSH_TOKEN_KEY = "expo_push_token";
+import { EXPO_PUSH_TOKEN_KEY } from "@/lib/pushDevice";
+
 const NATIVE_PUSH_TOKEN_KEY = "native_push_token";
 
 export interface PushTokens {
