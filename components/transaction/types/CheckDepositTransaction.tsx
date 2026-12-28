@@ -1,6 +1,8 @@
 import { Image } from "expo-image";
 import { useTheme } from "expo-router/react-navigation";
-import { View } from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, View } from "react-native";
+import ImageView from "react-native-image-viewing";
 
 import { TransactionViewProps } from "./TransactionViewProps";
 
@@ -19,6 +21,13 @@ export default function CheckDepositTransaction(
   props: TransactionViewProps<TransactionCheckDeposit>,
 ) {
   const { colors: themeColors } = useTheme();
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+
+  const { front_url, back_url } = props.transaction.check_deposit;
+  const images = [
+    { side: "front", uri: front_url },
+    { side: "back", uri: back_url },
+  ].filter(({ uri }) => uri);
 
   return (
     <View>
@@ -34,28 +43,29 @@ export default function CheckDepositTransaction(
       </TransactionTitle>
 
       <View style={{ flex: 1 }}>
-        <Image
-          source={{ uri: props.transaction.check_deposit.front_url }}
-          style={{
-            width: "100%",
-            height: 150,
-            borderRadius: 8,
-            marginBottom: 30,
-            backgroundColor: themeColors.card,
-          }}
-          contentFit="cover"
-        />
-        <Image
-          source={{ uri: props.transaction.check_deposit.back_url }}
-          style={{
-            width: "100%",
-            height: 150,
-            borderRadius: 8,
-            marginBottom: 30,
-            backgroundColor: themeColors.card,
-          }}
-          contentFit="cover"
-        />
+        {images.map(({ uri, side }, index) => (
+          <Pressable
+            key={side}
+            onPress={() => setViewerIndex(index)}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${side} of check`}
+            style={({ pressed }) => ({
+              marginBottom: 30,
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <Image
+              source={{ uri }}
+              style={{
+                width: "100%",
+                height: 150,
+                borderRadius: 8,
+                backgroundColor: themeColors.card,
+              }}
+              contentFit="cover"
+            />
+          </Pressable>
+        ))}
       </View>
 
       <TransactionDetails
@@ -68,6 +78,16 @@ export default function CheckDepositTransaction(
             ),
           },
         ]}
+      />
+
+      <ImageView
+        images={images.map(({ uri }) => ({ uri }))}
+        imageIndex={viewerIndex ?? 0}
+        visible={viewerIndex !== null}
+        onRequestClose={() => setViewerIndex(null)}
+        presentationStyle={
+          Platform.OS === "android" ? "overFullScreen" : "fullScreen"
+        }
       />
     </View>
   );
