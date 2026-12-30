@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { registerToastHost, type ToastItem, type ToastType } from "@/lib/toast";
 import { useIsDark } from "@/lib/useColorScheme";
+import { useReduceMotion } from "@/lib/useReduceMotion";
 import { palette, radii } from "@/styles/theme";
 
 // Toasts live at the top: the bottom edge belongs to the tab bar, and a card
@@ -46,25 +47,6 @@ const ICON: Record<
   warning: "warning",
   info: "information-circle",
 };
-
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => {
-      if (alive) setReduce(v);
-    });
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduce,
-    );
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
-}
 
 function ToastCard({
   item,

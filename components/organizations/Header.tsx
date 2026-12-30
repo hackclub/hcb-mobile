@@ -1,18 +1,25 @@
 import { useTheme } from "expo-router/react-navigation";
-import { View } from "react-native";
+import { TextStyle, View } from "react-native";
 
 import BalanceChart from "./BalanceChart";
 
+import RollingMoney from "@/components/RollingMoney";
 import { Text } from "@/components/Text";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import { useIsDark } from "@/lib/useColorScheme";
 import { cardBorderColor, palette } from "@/styles/theme";
-import { renderMoney } from "@/utils/format";
 
 interface HeaderProps {
   organization: Organization | OrganizationExpanded;
   showChart?: boolean;
 }
+
+const balanceStyle: TextStyle = {
+  fontSize: 38,
+  fontWeight: "700",
+  letterSpacing: -1.5,
+  fontVariant: ["tabular-nums"],
+};
 
 export default function Header({
   organization,
@@ -21,9 +28,10 @@ export default function Header({
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
 
-  const balanceValue =
-    "balance_cents" in organization ? organization.balance_cents : 0;
-  const formattedBalance = renderMoney(balanceValue);
+  // Missing until the full organization loads: the list this screen opens from
+  // doesn't include balances.
+  const balanceCents =
+    "balance_cents" in organization ? organization.balance_cents : undefined;
 
   return (
     <View
@@ -57,21 +65,35 @@ export default function Header({
           >
             Account Balance
           </Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-            style={{
-              color: themeColors.text,
-              fontSize: 38,
-              fontWeight: "700",
-              letterSpacing: -1.5,
-              fontVariant: ["tabular-nums"],
-            }}
-            bold
-          >
-            {formattedBalance}
-          </Text>
+          {balanceCents !== undefined ? (
+            <RollingMoney
+              key={organization.id}
+              cents={balanceCents}
+              style={[balanceStyle, { color: themeColors.text }]}
+            />
+          ) : (
+            <View>
+              {/* Holds the line's height so nothing moves when it loads. */}
+              <Text
+                style={[balanceStyle, { color: "transparent" }]}
+                accessibilityLabel="Loading balance"
+              >
+                $
+              </Text>
+              <View
+                style={{
+                  position: "absolute",
+                  top: "15%",
+                  bottom: "15%",
+                  width: 180,
+                  borderRadius: 6,
+                  backgroundColor: isDark
+                    ? "rgba(255, 255, 255, 0.08)"
+                    : "rgba(0, 0, 0, 0.08)",
+                }}
+              />
+            </View>
+          )}
         </View>
       </View>
       {showChart && <BalanceChart organizationId={organization.id} />}
