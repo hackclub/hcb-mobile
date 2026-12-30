@@ -1,8 +1,8 @@
 import { View, Text } from "react-native";
 
+import RollingMoney from "@/components/RollingMoney";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
-import { renderMoney } from "@/utils/format";
 
 export default function EventBalance({
   balance_cents,
@@ -12,19 +12,15 @@ export default function EventBalance({
   const isDark = useIsDark();
 
   return balance_cents !== undefined ? (
-    <Text
-      numberOfLines={1}
-      adjustsFontSizeToFit
-      minimumFontScale={0.5}
+    <RollingMoney
+      cents={balance_cents}
       style={{
         color: isDark ? "#7a8494" : palette.slate,
         fontSize: 15,
         fontWeight: "500",
         fontVariant: ["tabular-nums"],
       }}
-    >
-      {renderMoney(balance_cents)}
-    </Text>
+    />
   ) : (
     <View
       style={{
