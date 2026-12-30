@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  LayoutChangeEvent,
-  StyleProp,
-  StyleSheet,
-  Text,
-  TextStyle,
-  View,
-} from "react-native";
+import { StyleProp, StyleSheet, Text, TextStyle, View } from "react-native";
 import Animated, {
   Easing,
   interpolate,
@@ -30,9 +23,12 @@ import { RollingCell, rollingCells, splitMoney } from "@/utils/rollingDigits";
 const ROLL_MS = 800;
 const TINT_IN_MS = 150;
 const TINT_OUT_MS = 500;
-const MIN_SCALE = 0.5;
-// Room for text that must not wrap or shrink to its parent's width.
-const UNBOUNDED = 4000;
+// Shared by every copy of the amount, so they all shrink to fit the same way.
+const fitProps = {
+  numberOfLines: 1,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: 0.5,
+} as const;
 
 interface Size {
   width: number;
@@ -80,9 +76,7 @@ export default function RollingMoney({
       {/* Stays in place during a roll to hold the space and to be what screen
           readers find. */}
       <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={MIN_SCALE}
+        {...fitProps}
         style={[style, isRolling && { color: "transparent" }]}
       >
         {renderMoney(cents)}
@@ -101,25 +95,72 @@ export default function RollingMoney({
   );
 }
 
-function Roll({
-  from,
-  to,
-  box,
-  style,
-  onDone,
-}: {
+interface RollProps {
   from: number;
   to: number;
   box: Size;
   style: StyleProp<TextStyle>;
   onDone: () => void;
-}) {
+}
+
+/** Measures both amounts, then rolls from one to the other. */
+function Roll(props: RollProps) {
+  const { from, to, style } = props;
+  const [fromWidth, setFromWidth] = useState<number | null>(null);
+  const [toWidth, setToWidth] = useState<number | null>(null);
+
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}
+    >
+      <View style={styles.measure}>
+        <Text
+          style={style}
+          onLayout={(e) => setFromWidth(e.nativeEvent.layout.width)}
+        >
+          {renderMoney(from)}
+        </Text>
+        <Text
+          style={style}
+          onLayout={(e) => setToWidth(e.nativeEvent.layout.width)}
+        >
+          {renderMoney(to)}
+        </Text>
+      </View>
+
+      {fromWidth !== null && toWidth !== null ? (
+        // Mounted only now, so its first frame already has the right widths.
+        <RollingLine {...props} fromWidth={fromWidth} toWidth={toWidth} />
+      ) : (
+        <Text {...fitProps} style={style}>
+          {renderMoney(from)}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+/**
+ * Every moving part is drawn as the whole amount with the other characters
+ * see-through, not as a separate piece of text. Phones round each piece of text
+ * up to a whole pixel, so separate digits end up wider apart than in the
+ * resting amount, and it snaps back together when the roll ends.
+ */
+function RollingLine({
+  from,
+  to,
+  box,
+  style,
+  onDone,
+  fromWidth,
+  toWidth,
+}: RollProps & { fromWidth: number; toWidth: number }) {
   const isDark = useIsDark();
   const progress = useSharedValue(0);
   const tint = useSharedValue(0);
-  const [fromSize, setFromSize] = useState<Size | null>(null);
-  const [toSize, setToSize] = useState<Size | null>(null);
-  const isMeasured = fromSize !== null && toSize !== null;
 
   const fromText = renderMoney(from);
   const toText = renderMoney(to);
@@ -133,9 +174,9 @@ function Roll({
       ...rollingCells(old.digits, next.digits, growing),
     };
   }, [fromText, toText, growing]);
+  const samePrefix = oldPrefix === newPrefix;
 
   useEffect(() => {
-    if (!isMeasured) return;
     // `useReduceMotion` already decided; Reanimated only reads the setting once.
     const reduceMotion = ReduceMotion.Never;
     progress.value = withTiming(1, {
@@ -156,7 +197,7 @@ function Roll({
     );
     // Runs once per roll: each one is a new component.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMeasured]);
+  }, []);
 
   const baseColor = (StyleSheet.flatten(style).color ??
     palette.muted) as string;
@@ -168,111 +209,94 @@ function Roll({
     color: interpolateColor(tint.value, [0, 1], [baseColor, tintColor]),
   }));
 
-  // The resting text shrinks to fit its box, so match it at both ends.
-  const fit = (size: Size | null) =>
-    size && size.width > box.width
-      ? Math.max(box.width / size.width, MIN_SCALE)
-      : 1;
-  const fromScale = fit(fromSize);
-  const toScale = fit(toSize);
-  const lineScale = useAnimatedStyle(() => ({
-    transform: [
-      { scale: interpolate(progress.value, [0, 1], [fromScale, toScale]) },
-    ],
-  }));
-
   // The digits line up on the right, so when the amount gets longer or shorter
   // they start where they were and slide over.
-  const shift = isMeasured ? fromSize.width - toSize.width : 0;
+  const shift = Math.min(fromWidth, box.width) - Math.min(toWidth, box.width);
   const digitsShift = useAnimatedStyle(() => ({
     transform: [{ translateX: shift * (1 - progress.value) }],
+  }));
+  const removedShift = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0, 0.5], [1, 0], "clamp"),
+    transform: [{ translateX: -shift * progress.value }],
   }));
   const fadeIn = useAnimatedStyle(() => ({ opacity: progress.value }));
   const fadeOut = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.5], [1, 0], "clamp"),
   }));
 
-  return (
-    <View
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[
-        StyleSheet.absoluteFill,
-        { overflow: "hidden", justifyContent: "center" },
-      ]}
-    >
-      <View style={styles.measure}>
-        <Text
-          style={style}
-          onLayout={(e: LayoutChangeEvent) => setFromSize(e.nativeEvent.layout)}
-        >
-          {fromText}
-        </Text>
-        <Text
-          style={style}
-          onLayout={(e: LayoutChangeEvent) => setToSize(e.nativeEvent.layout)}
-        >
-          {toText}
-        </Text>
-      </View>
+  const lineProps = { style, color };
 
-      {isMeasured ? (
-        <Animated.View
-          style={[styles.line, { height: toSize.height }, lineScale]}
-        >
-          <View>
-            {newPrefix === oldPrefix ? (
-              <Animated.Text style={[style, color]}>{newPrefix}</Animated.Text>
-            ) : (
-              <>
-                <Animated.Text style={[style, color, fadeIn]}>
-                  {newPrefix}
-                </Animated.Text>
-                <Animated.View style={[styles.overlay, fadeOut]}>
-                  <Animated.Text style={[style, color]}>
-                    {oldPrefix}
-                  </Animated.Text>
-                </Animated.View>
-              </>
-            )}
-          </View>
-          <Animated.View style={[styles.digits, digitsShift]}>
-            {removed !== "" && (
-              <Animated.View style={[styles.removed, fadeOut]}>
-                <Animated.Text style={[style, color]}>{removed}</Animated.Text>
-              </Animated.View>
-            )}
-            {cells.map((cell, i) => (
-              <Cell
-                key={i}
-                cell={cell}
-                growing={growing}
-                height={toSize.height}
-                progress={progress}
-                style={style}
-                color={color}
-              />
-            ))}
-          </Animated.View>
+  return (
+    <>
+      <Animated.View style={[styles.layer, !samePrefix && fadeIn]}>
+        <Line {...lineProps} text={toText} start={0} end={newPrefix.length} />
+      </Animated.View>
+      {!samePrefix && (
+        <Animated.View style={[styles.layer, fadeOut]}>
+          <Line
+            {...lineProps}
+            text={fromText}
+            start={0}
+            end={oldPrefix.length}
+          />
         </Animated.View>
-      ) : (
-        // The first frame, before there are sizes to start from.
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={MIN_SCALE}
-          style={style}
-        >
-          {fromText}
-        </Text>
       )}
-    </View>
+      {removed !== "" && (
+        <Animated.View style={[styles.layer, removedShift]}>
+          <Line
+            {...lineProps}
+            text={fromText}
+            start={oldPrefix.length}
+            end={oldPrefix.length + removed.length}
+          />
+        </Animated.View>
+      )}
+      <Animated.View style={[styles.layer, digitsShift]}>
+        {cells.map((cell, i) => (
+          <Cell
+            key={i}
+            {...lineProps}
+            cell={cell}
+            text={toText}
+            index={newPrefix.length + i}
+            growing={growing}
+            height={box.height}
+            progress={progress}
+          />
+        ))}
+      </Animated.View>
+    </>
   );
 }
 
+/** The whole amount, with only the characters from `start` to `end` showing. */
+function Line({
+  text,
+  start,
+  end,
+  style,
+  color,
+}: {
+  text: string;
+  start: number;
+  end: number;
+  style: StyleProp<TextStyle>;
+  color: AnimatedColor;
+}) {
+  return (
+    <Animated.Text {...fitProps} style={[style, color]}>
+      <Text style={styles.hidden}>{text.slice(0, start)}</Text>
+      {text.slice(start, end)}
+      <Text style={styles.hidden}>{text.slice(end)}</Text>
+    </Animated.Text>
+  );
+}
+
+/** One position in the amount, rolling through the characters it passes. */
 function Cell({
   cell,
+  text,
+  index,
   growing,
   height,
   progress,
@@ -280,6 +304,8 @@ function Cell({
   color,
 }: {
   cell: RollingCell;
+  text: string;
+  index: number;
   growing: boolean;
   height: number;
   progress: SharedValue<number>;
@@ -301,21 +327,22 @@ function Cell({
     ],
   }));
 
-  const last = steps[steps.length - 1];
   const strip = growing ? steps : [...steps].reverse();
 
   return (
-    <View>
-      {/* Gives the cell the width of the character it ends on. */}
-      <Text style={[style, { color: "transparent" }]}>{last}</Text>
-      <Animated.View style={[styles.overlay, roll]}>
-        {strip.map((char, i) => (
-          <Animated.Text key={i} style={[style, color, { height }]}>
-            {char}
-          </Animated.Text>
-        ))}
-      </Animated.View>
-    </View>
+    <Animated.View style={[styles.layer, roll]}>
+      {strip.map((char, i) => (
+        <View key={i} style={{ height }}>
+          <Line
+            text={text.slice(0, index) + char + text.slice(index + 1)}
+            start={index}
+            end={index + 1}
+            style={style}
+            color={color}
+          />
+        </View>
+      ))}
+    </Animated.View>
   );
 }
 
@@ -324,27 +351,11 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     left: 0,
-    width: UNBOUNDED,
+    // Wide enough that long amounts don't wrap.
+    width: 4000,
     alignItems: "flex-start",
     opacity: 0,
   },
-  line: {
-    flexDirection: "row",
-    width: UNBOUNDED,
-    transformOrigin: "left center",
-  },
-  overlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: UNBOUNDED,
-    alignItems: "flex-start",
-  },
-  digits: { flexDirection: "row" },
-  removed: {
-    position: "absolute",
-    top: 0,
-    right: "100%",
-    flexDirection: "row",
-  },
+  layer: { position: "absolute", top: 0, left: 0, right: 0 },
+  hidden: { color: "transparent" },
 });
