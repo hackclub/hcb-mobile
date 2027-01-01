@@ -116,7 +116,6 @@ export default function WireTransferScreen({
         options,
         cancelButtonIndex: options.length - 1,
         userInterfaceStyle: isDark ? "dark" : "light",
-        title: field.label,
       },
       (index) => {
         if (index !== undefined && index < labels.length && field.options) {
@@ -133,7 +132,6 @@ export default function WireTransferScreen({
         options: ["Take Photo", "Choose from Library", "Cancel"],
         cancelButtonIndex: 2,
         userInterfaceStyle: isDark ? "dark" : "light",
-        title: "Attach a receipt or invoice",
       },
       async (index) => {
         const result =
@@ -178,7 +176,6 @@ export default function WireTransferScreen({
         options,
         cancelButtonIndex: options.length - 1,
         userInterfaceStyle: isDark ? "dark" : "light",
-        title: "Select currency",
       },
       (index) => {
         if (index !== undefined && index < WIRE_CURRENCIES.length) {

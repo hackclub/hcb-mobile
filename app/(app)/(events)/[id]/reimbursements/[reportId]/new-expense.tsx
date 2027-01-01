@@ -125,7 +125,6 @@ export default function NewExpensePage() {
         options,
         cancelButtonIndex: options.length - 1,
         userInterfaceStyle: isDark ? "dark" : "light",
-        title: "Select Category",
       },
       (index) => {
         if (index !== undefined && index < EXPENSE_CATEGORIES.length) {

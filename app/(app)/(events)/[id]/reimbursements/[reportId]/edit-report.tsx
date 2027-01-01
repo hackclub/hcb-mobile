@@ -123,7 +123,6 @@ export default function EditReportPage() {
         cancelButtonIndex: options.length - 1,
         destructiveButtonIndex: options.length - 2,
         userInterfaceStyle: isDark ? "dark" : "light",
-        title: "Assigned reviewer",
       },
       (index) => {
         if (index === undefined) return;
@@ -150,7 +149,6 @@ export default function EditReportPage() {
         options,
         cancelButtonIndex: options.length - 1,
         userInterfaceStyle: isDark ? "dark" : "light",
-        title: "Move report to organization",
       },
       (index) => {
         if (index === undefined || index === options.length - 1) return;
