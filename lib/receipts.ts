@@ -1,3 +1,4 @@
+import type { KyInstance } from "ky";
 import type { ScopedMutator } from "swr/_internal";
 
 import { revalidateMatching } from "@/lib/revalidate";
@@ -9,6 +10,21 @@ import { revalidateMatching } from "@/lib/revalidate";
  */
 export const MISSING_RECEIPTS_KEY =
   "user/transactions/missing_receipt?limit=100";
+
+/** The signed-in user's receipt bin, with the charge each receipt looks like. */
+export const RECEIPT_BIN_WITH_SUGGESTIONS_KEY =
+  "receipts?expand=suggested_transaction,organization";
+
+/** Moves a receipt from the user's bin onto a transaction. */
+export async function attachReceipt(
+  hcb: KyInstance,
+  receiptId: string,
+  transactionId: string,
+): Promise<void> {
+  await hcb.patch(`receipts/${receiptId}`, {
+    json: { transaction_id: transactionId },
+  });
+}
 
 /** HCB unlocks cards in the background, some seconds after an upload. */
 const CARD_UNLOCK_CHECK_DELAYS_MS = [3000, 10000];

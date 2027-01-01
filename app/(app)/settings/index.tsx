@@ -3,7 +3,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Sentry from "@sentry/react-native";
 import { SendFeedbackParams } from "@sentry/react-native";
 import { supportsAlternateIcons } from "expo-alternate-app-icons";
-import { revokeAsync, type DiscoveryDocument } from "expo-auth-session";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -48,12 +47,6 @@ const PRIVACY_URL = "https://hack.club/hcb-privacy-policy";
 const THEME_KEY = "app_theme";
 const BIOMETRICS_KEY = "biometrics_required";
 
-const discovery: DiscoveryDocument = {
-  authorizationEndpoint: `${process.env.EXPO_PUBLIC_API_BASE}/oauth/authorize`,
-  tokenEndpoint: `${process.env.EXPO_PUBLIC_API_BASE}/oauth/token`,
-  revocationEndpoint: `${process.env.EXPO_PUBLIC_API_BASE}/oauth/revoke`,
-};
-
 const themeOptions = [
   {
     key: "light",
@@ -80,7 +73,7 @@ function isTapToPaySupported() {
 }
 
 export default function SettingsPage() {
-  const { tokenResponse, setTokenResponse } = useContext(AuthContext);
+  const { setTokenResponse } = useContext(AuthContext);
   const { mutate } = useSWRConfig();
   const { data: user } = useOfflineSWR<User>("user");
   const { colors } = useTheme();
@@ -222,20 +215,7 @@ export default function SettingsPage() {
         await AsyncStorage.setItem("last_logged_in_user_id", String(user.id));
       }
 
-      if (tokenResponse?.refreshToken) {
-        try {
-          await revokeAsync(
-            {
-              clientId: process.env.EXPO_PUBLIC_CLIENT_ID!,
-              token: tokenResponse.refreshToken,
-            },
-            discovery,
-          );
-        } catch {
-          // Token revocation is non-critical; continue sign-out regardless
-        }
-      }
-
+      // Also stops notifications to this device and revokes the tokens
       setTokenResponse(null);
     } catch (error) {
       console.error("Error during sign out", error, {
