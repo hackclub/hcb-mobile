@@ -29,6 +29,7 @@ const FEATURE_BY_SEGMENT: Record<string, Feature> = {
   settings: "settings",
   tags: "tags",
   transactions: "transactions",
+  payments: "transfers",
   transfer: "transfers",
   transfers: "transfers",
   "(events)": "organizations",

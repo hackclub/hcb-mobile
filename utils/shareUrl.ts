@@ -13,6 +13,19 @@ export const shareUrl = {
   invite: (slugOrId: string) => `${BASE}/invites/${slugOrId}`,
   donations: (orgSlug: string) => `${BASE}/donations/start/${orgSlug}`,
   donation: (id: string) => `${BASE}/donations/${id.slice(4)}`,
+  payment: (id: string) => `${BASE}/payments/${id.slice(4)}`,
+  newPayment: (
+    orgSlug: string,
+    prefill: { payeeId?: string; amountCents?: number; purpose?: string } = {},
+  ) => {
+    const query = [
+      prefill.payeeId && `payee_id=${prefill.payeeId.slice(4)}`,
+      prefill.amountCents && `amount_cents=${prefill.amountCents}`,
+      prefill.purpose && `purpose=${encodeURIComponent(prefill.purpose)}`,
+    ].filter(Boolean);
+    const url = `${BASE}/${orgSlug}/payments/new`;
+    return query.length ? `${url}?${query.join("&")}` : url;
+  },
   wiseTransfer: (orgSlug: string) => `${BASE}/${orgSlug}/wise_transfers/new`,
   reimbursement: (orgSlug: string, id: string) =>
     `${BASE}/${orgSlug}/reimbursement/reports/${id.slice(4)}`,

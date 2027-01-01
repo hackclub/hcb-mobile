@@ -32,6 +32,8 @@ export default interface Organization extends HcbApiObject<"org"> {
   playground_mode: boolean;
   playground_mode_meeting_requested: boolean;
   transparent: boolean;
+  /** Frozen organizations can't start payments, but can cancel them. */
+  financially_frozen?: boolean;
   fee_percentage: number;
   category?:
     | "hackathon"
@@ -46,6 +48,8 @@ export default interface Organization extends HcbApiObject<"org"> {
     | "grant_recipient"
     | "salary";
   plan?: Plan;
+  /** With `expand=payments_enabled`. Missing from servers without Payments. */
+  payments_enabled?: boolean;
 }
 
 export interface OrganizationExpanded extends Organization {

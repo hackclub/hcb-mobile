@@ -455,7 +455,7 @@ export function NoticeCallout({
       <View style={{ padding: 16, gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Ionicons name={icon} size={20} color={color} />
-          <Text style={{ color, fontSize: 17, fontWeight: "700" }}>
+          <Text style={{ flex: 1, color, fontSize: 17, fontWeight: "700" }}>
             {title}
           </Text>
         </View>
