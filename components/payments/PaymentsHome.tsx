@@ -217,6 +217,8 @@ export default function PaymentsHome({
             </Button>
           ) : null
         }
+        // Otherwise new rows at the top push the filters under the header.
+        maintainVisibleContentPosition={{ disabled: true }}
         onEndReached={loadMore}
         onEndReachedThreshold={0.3}
         refreshing={refreshing}

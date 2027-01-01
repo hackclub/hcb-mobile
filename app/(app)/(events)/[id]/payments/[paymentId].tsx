@@ -337,6 +337,8 @@ export default function PaymentPage() {
                 `${recipientName} won't be paid ${renderMoney(payment.amount_cents)}. This can't be undone.`,
                 "Cancel payment",
                 () => act("cancel"),
+                undefined,
+                "Keep payment",
               )
             }
           >

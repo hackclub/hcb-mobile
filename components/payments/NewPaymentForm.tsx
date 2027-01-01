@@ -314,7 +314,7 @@ export default function NewPaymentForm({
           ) : null}
         </FormSection>
       ) : payee ? (
-        <NoticeCallout title="The recipient chooses how they're paid">
+        <NoticeCallout title="They choose how they're paid">
           {`HCB will email ${payee.email} if it still needs their payout method or tax information.`}
         </NoticeCallout>
       ) : null}

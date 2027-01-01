@@ -174,7 +174,9 @@ export function payoutMethodError(
     POSTAL_CODE_FORMATS[country] &&
     !POSTAL_CODE_FORMATS[country].test(params.address_postal_code ?? "")
   )
-    return "The postal code doesn't match the format for this country.";
+    return params.address_postal_code
+      ? "The postal code doesn't match the format for this country."
+      : "Enter the recipient's postal code.";
 
   if (type === "wise_transfer") {
     if (!params.currency) return "Select the currency to pay out in.";

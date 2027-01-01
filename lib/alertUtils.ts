@@ -80,9 +80,10 @@ export const showDestructiveAlert = (
   destructiveText: string,
   onConfirm: () => void,
   onCancel?: () => void,
+  cancelText = "Cancel",
 ) => {
   showAlertUniversal(title, message, [
-    { text: "Cancel", style: "cancel", onPress: onCancel },
+    { text: cancelText, style: "cancel", onPress: onCancel },
     { text: destructiveText, style: "destructive", onPress: onConfirm },
   ]);
 };

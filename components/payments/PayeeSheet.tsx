@@ -350,12 +350,16 @@ function SheetForm({
 }) {
   const { colors: themeColors } = useTheme();
   return (
+    // KeyboardAvoidingView measures from the sheet's top, not the screen's, so
+    // on iOS it leaves the button covered. The scroll view gets that right.
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior="height"
+      enabled={Platform.OS !== "ios"}
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, gap: 16 }}
       >
@@ -491,11 +495,12 @@ function NewPayeeForm({
       {duplicates.length > 0 ? (
         <View style={{ gap: 10 }}>
           <NoticeCallout
-            title="You already have a recipient with this email"
+            title="Already a recipient"
             color={palette.warning}
             icon="alert-circle-outline"
           >
-            Only add a new one if this is a different person or business.
+            You have a recipient with this email. Only add a new one if this is
+            a different person or business.
           </NoticeCallout>
           {duplicates.map((payee) => (
             <Button

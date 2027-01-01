@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { usePreventRemove, useTheme } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -122,113 +122,120 @@ export default function ReviewPaymentPage() {
     values.flatMap(([label, value]) => (value ? [{ label, value }] : []));
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: themeColors.background }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{
-        paddingHorizontal: 20,
-        paddingTop: 24 + headerInset,
-        paddingBottom: bottom + 24,
-      }}
-    >
-      <TransactionTitle>
-        {renderMoney(payment.amountCents)} <Muted>payment to</Muted>
-        {"\n"}
-        {recipient.name}
-      </TransactionTitle>
+    <>
+      {/* usePreventRemove alone lets a swipe show the form before undoing it. */}
+      <Stack.Screen options={{ gestureEnabled: !submitting }} />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: themeColors.background }}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 24 + headerInset,
+          paddingBottom: bottom + 24,
+        }}
+      >
+        <TransactionTitle>
+          {renderMoney(payment.amountCents)} <Muted>payment to</Muted>
+          {"\n"}
+          {recipient.name}
+        </TransactionTitle>
 
-      <TransactionDetails
-        details={rows([
-          ["From", organizationName],
-          ["For", payment.purpose],
-          [
-            "Type",
-            PAYMENT_CLASSIFICATIONS.find(
-              ({ value }) => value === payment.classification,
-            )?.label,
-          ],
-          [
-            payment.files.length === 1 ? "Attachment" : "Attachments",
-            payment.files.length <= 3
-              ? payment.files.map(({ name }) => name).join("\n")
-              : `${payment.files.length} files`,
-          ],
-        ])}
-      />
+        <TransactionDetails
+          details={rows([
+            ["From", organizationName],
+            ["For", payment.purpose],
+            [
+              "Type",
+              PAYMENT_CLASSIFICATIONS.find(
+                ({ value }) => value === payment.classification,
+              )?.label,
+            ],
+            [
+              payment.files.length === 1 ? "Attachment" : "Attachments",
+              payment.files.length <= 3
+                ? payment.files.map(({ name }) => name).join("\n")
+                : `${payment.files.length} files`,
+            ],
+          ])}
+        />
 
-      <TransactionDetails
-        title="Recipient"
-        details={rows([
-          ["Name", recipient.name],
-          ["Email", recipient.email],
-        ])}
-      />
+        <TransactionDetails
+          title="Recipient"
+          details={rows([
+            ["Name", recipient.name],
+            ["Email", recipient.email],
+          ])}
+        />
 
-      <TransactionDetails
-        title="Payout"
-        details={rows([
-          [
-            "Method",
-            entered
-              ? PAYOUT_METHOD_LABELS[entered.type]
-              : saved
-                ? [PAYOUT_METHOD_LABELS[saved.type], saved.summary]
-                    .filter(Boolean)
-                    .join("\n")
-                : "Chosen by the recipient",
-          ],
-          ["Account holder", params?.account_holder ?? params?.recipient_name],
-          ["Bank", params?.bank_name],
-          [
-            "Account",
-            params?.account_number &&
-              `Ending in ${params.account_number.replace(/\s/g, "").slice(-4)}`,
-          ],
-          ["Routing number", params?.routing_number],
-          ["BIC / SWIFT code", params?.bic_code],
-          ["Paid out in", params?.currency],
-          [
-            entered?.type === "check" ? "Mailed to" : "Address",
-            params?.address_line1 &&
-              [
-                params.address_line1,
-                params.address_line2,
+        <TransactionDetails
+          title="Payout"
+          details={rows([
+            [
+              "Method",
+              entered
+                ? PAYOUT_METHOD_LABELS[entered.type]
+                : saved
+                  ? [PAYOUT_METHOD_LABELS[saved.type], saved.summary]
+                      .filter(Boolean)
+                      .join("\n")
+                  : "Chosen by the recipient",
+            ],
+            [
+              "Account holder",
+              params?.account_holder ?? params?.recipient_name,
+            ],
+            ["Bank", params?.bank_name],
+            [
+              "Account",
+              params?.account_number &&
+                `Ending in ${params.account_number.replace(/\s/g, "").slice(-4)}`,
+            ],
+            ["Routing number", params?.routing_number],
+            ["BIC / SWIFT code", params?.bic_code],
+            ["Paid out in", params?.currency],
+            [
+              entered?.type === "check" ? "Mailed to" : "Address",
+              params?.address_line1 &&
                 [
-                  params.address_city,
-                  params.address_state,
-                  params.address_postal_code,
+                  params.address_line1,
+                  params.address_line2,
+                  [
+                    params.address_city,
+                    params.address_state,
+                    params.address_postal_code,
+                  ]
+                    .filter(Boolean)
+                    .join(" "),
                 ]
                   .filter(Boolean)
-                  .join(" "),
-              ]
-                .filter(Boolean)
-                .join("\n"),
-          ],
-          [
-            "Country",
-            WIRE_COUNTRIES.find(
-              ({ code }) => code === params?.recipient_country,
-            )?.name,
-          ],
-        ])}
-      />
+                  .join("\n"),
+            ],
+            [
+              "Country",
+              WIRE_COUNTRIES.find(
+                ({ code }) => code === params?.recipient_country,
+              )?.name,
+            ],
+          ])}
+        />
 
-      <View style={{ gap: 12 }}>
-        {unconfirmed ? (
-          <Button onPress={checkPayments}>Check payments</Button>
-        ) : (
-          <Button onPress={send} loading={submitting}>
-            Send payment
-          </Button>
-        )}
-        <FooterNote>
-          {unconfirmed
-            ? "This payment may have gone through. Check before sending it again."
-            : recipient.managed
-              ? "HCB reviews payments before they're sent."
-              : "HCB will ask the recipient for anything it still needs, then review the payment before it's sent."}
-        </FooterNote>
-      </View>
-    </ScrollView>
+        <View style={{ gap: 12 }}>
+          {unconfirmed ? (
+            <Button onPress={checkPayments}>Check payments</Button>
+          ) : (
+            <Button onPress={send} loading={submitting}>
+              Send payment
+            </Button>
+          )}
+          <FooterNote>
+            {unconfirmed
+              ? "This payment may have gone through. Check before sending it again."
+              : recipient.managed
+                ? "HCB reviews payments before they're sent."
+                : "HCB will ask the recipient for anything it still needs, then review the payment before it's sent."}
+          </FooterNote>
+        </View>
+      </ScrollView>
+    </>
   );
 }

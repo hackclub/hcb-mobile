@@ -21,7 +21,7 @@ import {
 import { PAYOUT_METHOD_LABELS, PayoutMethodType } from "@/lib/types/Payment";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOptionPicker } from "@/lib/useOptionPicker";
-import { WIRE_COUNTRIES } from "@/lib/wireCountryFields";
+import { POSTAL_CODE_FORMATS, WIRE_COUNTRIES } from "@/lib/wireCountryFields";
 import {
   WISE_CURRENCIES,
   WiseCurrencyField,
@@ -284,7 +284,9 @@ export default function PayoutMethodFields({
             <View style={{ flex: 1 }}>
               {text("address_postal_code", {
                 label: type === "check" ? "ZIP code" : "Postal code",
-                optional: type === "international_wire",
+                optional:
+                  type === "international_wire" &&
+                  !POSTAL_CODE_FORMATS[values.recipient_country ?? ""],
                 placeholder: type === "check" ? "94107" : "EC1A 1BB",
                 autoCapitalize: "characters",
                 keyboardType:
