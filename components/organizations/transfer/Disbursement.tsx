@@ -6,11 +6,10 @@ import useSWR from "swr";
 
 import { OrgSelectField } from "./OrgSelectField";
 import {
-  FooterNote,
   FormField,
   FormSection,
+  FormSubmit,
   ReadOnlyField,
-  TransferSubmitButton,
 } from "./TransferFormUI";
 import TransferReview, {
   reviewAmount,
@@ -85,8 +84,6 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
     if (!reason.trim()) return "Describe what this transfer is for.";
     return null;
   })();
-
-  const hasInput = Boolean(chosenOrg || amount || reason);
 
   const handleTransfer = withOfflineCheck(async () => {
     if (blockingReason) {
@@ -214,20 +211,13 @@ const DisbursementScreen = ({ organization }: DisbursementScreenProps) => {
           />
         </FormSection>
 
-        <TransferSubmitButton
+        <FormSubmit
+          label="Review transfer"
+          problem={blockingReason}
+          note="Transfers between HCB organizations are instant."
           loading={isLoading}
-          disabled={!!blockingReason}
-          onPress={openReview}
-          icon="view-forward"
-        >
-          Review transfer
-        </TransferSubmitButton>
-
-        <FooterNote>
-          {blockingReason && hasInput
-            ? blockingReason
-            : "Transfers between HCB organizations are instant."}
-        </FooterNote>
+          onSubmit={openReview}
+        />
       </View>
 
       <TransferReview

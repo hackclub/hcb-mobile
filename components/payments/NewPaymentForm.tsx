@@ -16,13 +16,12 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import {
   AttachField,
-  FooterNote,
   FormField,
   FormSection,
+  FormSubmit,
   NoticeCallout,
   ReadOnlyField,
   SelectField,
-  TransferSubmitButton,
 } from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
 import { useOrganizationPlan } from "@/lib/organization/useOrganizationPlan";
@@ -103,15 +102,19 @@ export default function NewPaymentForm({
   const payoutValues =
     (payoutDraft.type && payoutDraft.values[payoutDraft.type]) || {};
 
-  const blockingReason = ((): string | null => {
-    if (organization.financially_frozen)
-      return "This organization is frozen, so it can't send payments.";
-    if (!payee) return "Choose who you're paying.";
-    if (amount.trim() && amountCents === null) return AMOUNT_FORMAT_HINT;
-    if (amountCents === null || amountCents <= 0)
-      return "Enter an amount greater than 0.";
+  const amountError = ((): string | null => {
+    if (!amount.trim()) return null;
+    if (amountCents === null) return AMOUNT_FORMAT_HINT;
+    if (amountCents <= 0) return "Enter an amount greater than $0.";
     if (amountCents > organization.balance_cents)
       return `This exceeds your available balance of ${renderMoney(organization.balance_cents)}.`;
+    return null;
+  })();
+
+  const problem = ((): string | null => {
+    if (!payee) return "Choose who you're paying.";
+    if (!amount.trim()) return "Enter an amount.";
+    if (amountError) return amountError;
     if (overLimit)
       return `Payments over ${renderMoney(PAYMENT_API_LIMIT_CENTS)} have to be sent on the website.`;
     if (!purpose.trim()) return "Describe what this payment is for.";
@@ -124,7 +127,7 @@ export default function NewPaymentForm({
   })();
 
   const openReview = withOfflineCheck(() => {
-    if (blockingReason || !payee || amountCents === null) return;
+    if (problem || !payee || amountCents === null) return;
     setPaymentReview({
       payment: {
         organizationId: organization.id,
@@ -229,6 +232,7 @@ export default function NewPaymentForm({
           value={amount}
           onChangeText={setAmount}
           placeholder="0.00"
+          error={amountError}
           keyboardType="decimal-pad"
         />
         <FormField
@@ -256,7 +260,7 @@ export default function NewPaymentForm({
         />
       </FormSection>
 
-      {overLimit ? (
+      {overLimit && !amountError ? (
         <View style={{ gap: 10 }}>
           <NoticeCallout
             title="Send this one on the website"
@@ -357,21 +361,19 @@ export default function NewPaymentForm({
         ))}
       </FormSection>
 
-      <TransferSubmitButton
-        disabled={!!blockingReason || unconfirmed}
-        icon="view-forward"
-        onPress={openReview}
-      >
-        Review payment
-      </TransferSubmitButton>
-
-      <FooterNote>
-        {unconfirmed
-          ? "Check your payments before sending this again."
-          : payee || amount || purpose
-            ? (blockingReason ?? "You'll check everything before it's sent.")
-            : "You'll check everything before it's sent."}
-      </FooterNote>
+      <FormSubmit
+        label="Review payment"
+        problem={problem}
+        unavailable={
+          unconfirmed
+            ? "Check your payments before sending this again."
+            : organization.financially_frozen
+              ? "This organization is frozen, so it can't send payments."
+              : null
+        }
+        note="You'll check everything before it's sent."
+        onSubmit={openReview}
+      />
     </View>
   );
 }

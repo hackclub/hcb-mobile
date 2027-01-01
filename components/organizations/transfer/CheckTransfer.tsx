@@ -3,12 +3,11 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 
 import {
-  FooterNote,
   FormField,
   FormSection,
+  FormSubmit,
   InfoCallout,
   ReadOnlyField,
-  TransferSubmitButton,
 } from "./TransferFormUI";
 import TransferReview, {
   reviewAmount,
@@ -75,10 +74,6 @@ export default function CheckTransferScreen({
     paymentFor,
     organization.balance_cents,
   ]);
-
-  const hasInput = Boolean(
-    recipientName || addressLine1 || city || state || zip || amount || memo,
-  );
 
   const handleSubmit = withOfflineCheck(async () => {
     if (blockingReason || amountCents === null) {
@@ -278,20 +273,13 @@ export default function CheckTransferScreen({
           ]}
         />
 
-        <TransferSubmitButton
+        <FormSubmit
+          label="Review check"
+          problem={blockingReason}
+          note="Your check will be reviewed on the next business day."
           loading={submitting}
-          disabled={!!blockingReason}
-          icon="view-forward"
-          onPress={openReview}
-        >
-          Review check
-        </TransferSubmitButton>
-
-        <FooterNote>
-          {blockingReason && hasInput
-            ? blockingReason
-            : "Your check will be reviewed on the next business day."}
-        </FooterNote>
+          onSubmit={openReview}
+        />
       </View>
 
       <TransferReview

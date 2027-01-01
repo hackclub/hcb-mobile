@@ -91,9 +91,13 @@ export default function Button(
       case "secondary":
         return {
           ...variantBaseStyle,
-          backgroundColor: theme.colors.card,
+          // Lighter than whatever it sits on. In dark mode the card color and
+          // the theme's border both disappear into a card.
+          backgroundColor: isDark
+            ? "rgba(255,255,255,0.12)"
+            : theme.colors.card,
           borderWidth: 1,
-          borderColor: theme.colors.border,
+          borderColor: isDark ? "rgba(255,255,255,0.3)" : theme.colors.border,
         };
       case "outline":
         return {

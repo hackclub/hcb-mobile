@@ -5,12 +5,11 @@ import { View } from "react-native";
 import { useSWRConfig } from "swr";
 
 import {
-  FooterNote,
   FormField,
   FormSection,
+  FormSubmit,
   ReadOnlyField,
   ToggleField,
-  TransferSubmitButton,
 } from "./TransferFormUI";
 import TransferReview, {
   reviewAmount,
@@ -73,8 +72,6 @@ export default function CardGrantScreen({
     // parseExpiresOn is derived from expiresOn, which is already a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email, amount, amountCents, expiresOn, organization.balance_cents]);
-
-  const hasInput = Boolean(email || amount || expiresOn);
 
   const handleSubmit = withOfflineCheck(async () => {
     if (blockingReason || amountCents === null) {
@@ -216,20 +213,13 @@ export default function CardGrantScreen({
           />
         </FormSection>
 
-        <TransferSubmitButton
+        <FormSubmit
+          label="Review grant"
+          problem={blockingReason}
+          note="The recipient will be emailed once the grant is sent."
           loading={submitting}
-          disabled={!!blockingReason}
-          icon="view-forward"
-          onPress={openReview}
-        >
-          Review grant
-        </TransferSubmitButton>
-
-        <FooterNote>
-          {blockingReason && hasInput
-            ? blockingReason
-            : "The recipient will be emailed once the grant is sent."}
-        </FooterNote>
+          onSubmit={openReview}
+        />
       </View>
 
       <TransferReview
