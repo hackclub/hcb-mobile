@@ -191,7 +191,7 @@ export default function NewPaymentForm({
             />
             <OtherWayToSend
               icon="bank-account"
-              question="Paying another HCB organization?"
+              question="Paying an HCB org?"
               action="HCB transfer"
               onPress={() =>
                 router.push({
@@ -203,7 +203,7 @@ export default function NewPaymentForm({
             {hasFeature("card_grants") ? (
               <OtherWayToSend
                 icon="card"
-                question="Giving someone a card to spend from?"
+                question="Giving out a card?"
                 action="Card grant"
                 onPress={() =>
                   router.push({
@@ -398,7 +398,7 @@ function OtherWayToSend({
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
+        gap: 6,
         // Reach the edges of the card, past its padding.
         marginHorizontal: -16,
         paddingHorizontal: 16,
@@ -408,7 +408,7 @@ function OtherWayToSend({
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Icon glyph={icon} size={20} color={palette.muted} />
+      <Icon glyph={icon} size={18} color={palette.muted} />
       <Text style={{ flex: 1, color: palette.muted, fontSize: 13 }}>
         {question}
       </Text>
