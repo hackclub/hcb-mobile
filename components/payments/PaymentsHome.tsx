@@ -13,7 +13,6 @@ import LoadFailed from "@/components/LoadFailed";
 import { LoadingSkeleton } from "@/components/organizations/LoadingSkeleton";
 import { NoticeCallout } from "@/components/organizations/transfer/TransferFormUI";
 import { Text } from "@/components/Text";
-import { useOrganizationPlan } from "@/lib/organization/useOrganizationPlan";
 import usePaginatedList from "@/lib/organization/usePaginatedList";
 import { OrgPolicy } from "@/lib/policies/OrgPolicy";
 import { OrganizationExpanded } from "@/lib/types/Organization";
@@ -48,8 +47,9 @@ export default function PaymentsHome({
   const headerInset = useHeaderInset();
   const { isOnline } = useOffline();
   const { data: user } = useOfflineSWR<User>("user");
-  const { hasFeature } = useOrganizationPlan(organization.id);
-  const canSend = new OrgPolicy(user ?? null, organization).createTransfer();
+  const canSend =
+    !organization.financially_frozen &&
+    new OrgPolicy(user ?? null, organization).createTransfer();
 
   const [filter, setFilter] = useState(FILTERS[0]);
   const {
@@ -101,49 +101,6 @@ export default function PaymentsHome({
           New payments can&apos;t be sent right now. Contact HCB if you have
           questions.
         </NoticeCallout>
-      ) : canSend ? (
-        <View style={{ gap: 10 }}>
-          <Button
-            icon="send"
-            iconSize={24}
-            onPress={() =>
-              router.push({
-                pathname: "/(events)/[id]/payments/new",
-                params: { id: organization.id },
-              })
-            }
-          >
-            Send a payment
-          </Button>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <Button
-              variant="secondary"
-              style={{ flex: 1 }}
-              onPress={() =>
-                router.push({
-                  pathname: "/(events)/[id]/transfers/hcb",
-                  params: { id: organization.id },
-                })
-              }
-            >
-              HCB transfer
-            </Button>
-            {hasFeature("card_grants") ? (
-              <Button
-                variant="secondary"
-                style={{ flex: 1 }}
-                onPress={() =>
-                  router.push({
-                    pathname: "/(events)/[id]/card-grants/new",
-                    params: { id: organization.id },
-                  })
-                }
-              >
-                Card grant
-              </Button>
-            ) : null}
-          </View>
-        </View>
       ) : null}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -206,7 +163,31 @@ export default function PaymentsHome({
 
   return (
     <>
-      <Stack.Screen options={{ title: "Payments" }} />
+      <Stack.Screen
+        options={{
+          title: "Payments",
+          headerRight: canSend
+            ? () => (
+                <Pressable
+                  onPress={() =>
+                    router.push({
+                      pathname: "/(events)/[id]/payments/new",
+                      params: { id: organization.id },
+                    })
+                  }
+                  style={({ pressed }) => ({
+                    padding: 8,
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                  accessibilityLabel="Send money"
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="add" size={26} color={themeColors.text} />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
       <FlashList
         data={payments}
         keyExtractor={(payment) => payment.id}
