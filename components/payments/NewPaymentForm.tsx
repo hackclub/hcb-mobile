@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import Icon from "@thedev132/hackclub-icons-rn";
 import { router } from "expo-router";
 import { useFocusEffect, useTheme } from "expo-router/react-navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { useSWRConfig } from "swr";
 
 import PayeeAvatar from "./PayeeAvatar";
 import PayoutMethodFields, {
@@ -24,22 +24,11 @@ import {
   SelectField,
   TransferSubmitButton,
 } from "@/components/organizations/transfer/TransferFormUI";
-import TransferReview, {
-  reviewAmount,
-  TransferReviewDetails,
-} from "@/components/organizations/transfer/TransferReview";
 import { Text } from "@/components/Text";
-import { parseApiError, showAlert } from "@/lib/alertUtils";
-import useClient from "@/lib/client";
+import { useOrganizationPlan } from "@/lib/organization/useOrganizationPlan";
 import { consumePendingPayee } from "@/lib/payeePickerStore";
-import {
-  invalidatePayments,
-  paymentKey,
-  PaymentUnconfirmedError,
-  submitPayment,
-} from "@/lib/payments";
-import { payoutMethodError, payoutMethodParams } from "@/lib/payoutMethods";
-import { toast } from "@/lib/toast";
+import { getPaymentReview, setPaymentReview } from "@/lib/paymentReviewStore";
+import { payoutMethodError } from "@/lib/payoutMethods";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import {
   Payee,
@@ -51,7 +40,6 @@ import {
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
 import { useOptionPicker } from "@/lib/useOptionPicker";
-import { WIRE_COUNTRIES } from "@/lib/wireCountryFields";
 import { cardBorderColor, palette, radii } from "@/styles/theme";
 import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
@@ -65,10 +53,9 @@ export default function NewPaymentForm({
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
-  const hcb = useClient();
-  const { mutate } = useSWRConfig();
   const { withOfflineCheck } = useOffline();
   const pickOption = useOptionPicker();
+  const { hasFeature } = useOrganizationPlan(organization.id);
 
   const [payee, setPayee] = useState<Payee | null>(null);
   const [amount, setAmount] = useState("");
@@ -79,13 +66,12 @@ export default function NewPaymentForm({
     useState<PayoutMethodDraft>(EMPTY_PAYOUT_METHOD);
   const [changingPayout, setChangingPayout] = useState(false);
   const { files, pick: pickFiles, remove: removeFile } = usePaymentFiles();
-  const [submitting, setSubmitting] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
-  const [review, setReview] = useState<TransferReviewDetails | null>(null);
 
   const payeeId = useRef<string | undefined>(undefined);
   useFocusEffect(
     useCallback(() => {
+      setUnconfirmed(!!getPaymentReview()?.unconfirmed);
       const pending = consumePendingPayee();
       if (pending === undefined) return;
       // One person's bank account must never follow on to the next.
@@ -97,6 +83,8 @@ export default function NewPaymentForm({
       setPayee(pending);
     }, []),
   );
+
+  useEffect(() => () => setPaymentReview(null), []);
 
   const openPayees = () =>
     router.push({
@@ -135,11 +123,10 @@ export default function NewPaymentForm({
     return null;
   })();
 
-  const submit = withOfflineCheck(async () => {
+  const openReview = withOfflineCheck(() => {
     if (blockingReason || !payee || amountCents === null) return;
-    setSubmitting(true);
-    try {
-      const payment = await submitPayment(hcb, {
+    setPaymentReview({
+      payment: {
         organizationId: organization.id,
         payeeId: payee.id,
         amountCents,
@@ -150,322 +137,284 @@ export default function NewPaymentForm({
           enteringPayout && payoutDraft.type
             ? { type: payoutDraft.type, values: payoutValues }
             : undefined,
-      });
-      void mutate(paymentKey(payment.id), payment, { revalidate: false });
-      void invalidatePayments(mutate, organization.id);
-      toast.show({ type: "success", title: "Payment submitted" });
-      router.replace({
-        pathname: "/(events)/[id]/payments/[paymentId]",
-        params: { id: organization.id, paymentId: payment.id },
-      });
-    } catch (error) {
-      console.error("Payment failed", error, {
-        context: { organizationId: organization.id, action: "payment" },
-      });
-      if (error instanceof PaymentUnconfirmedError) {
-        setUnconfirmed(true);
-        void invalidatePayments(mutate, organization.id);
-        showAlert(
-          "We couldn't confirm your payment",
-          "It may have gone through. Check your payments before sending it again, so you don't pay twice.",
-          [
-            {
-              text: "Check payments",
-              onPress: () => router.back(),
-            },
-          ],
-        );
-      } else {
-        showAlert("Payment not sent", await parseApiError(error));
-      }
-      setSubmitting(false);
-    }
-  });
-
-  const openReview = withOfflineCheck(() => {
-    if (blockingReason || !payee || amountCents === null) return;
-    const params =
-      enteringPayout && payoutDraft.type
-        ? payoutMethodParams(payoutDraft.type, payoutValues)
-        : null;
-    setReview({
-      title: "Review payment",
-      amount: reviewAmount(amountCents),
-      recipient: payee.name,
-      accountNumber: params?.account_number,
-      rows: [
-        { label: "Recipient email", value: payee.email },
-        {
-          label: "Payout method",
-          value:
-            payoutDraft.type && params
-              ? PAYOUT_METHOD_LABELS[payoutDraft.type]
-              : savedPayout
-                ? [PAYOUT_METHOD_LABELS[savedPayout.type], savedPayout.summary]
-                    .filter(Boolean)
-                    .join(", ")
-                : "Chosen by the recipient",
-        },
-        {
-          label: "Account holder",
-          value: params?.account_holder ?? params?.recipient_name,
-        },
-        {
-          label: "Country",
-          value: WIRE_COUNTRIES.find(
-            ({ code }) => code === params?.recipient_country,
-          )?.name,
-        },
-        { label: "Routing number", value: params?.routing_number },
-        { label: "BIC / SWIFT code", value: params?.bic_code },
-        { label: "Paid out in", value: params?.currency },
-        {
-          label: "Mailed to",
-          value:
-            params?.type === "check"
-              ? [
-                  params.address_line1,
-                  params.address_line2,
-                  params.address_city,
-                  `${params.address_state} ${params.address_postal_code}`,
-                ]
-                  .filter(Boolean)
-                  .join(", ")
-              : undefined,
-        },
-        { label: "From", value: organization.name },
-        { label: "For", value: purpose.trim() },
-        {
-          label: "Attached",
-          value: `${files.length} ${files.length === 1 ? "file" : "files"}`,
-        },
-      ],
-      note: payee.managed
-        ? "HCB reviews payments before they're sent."
-        : "HCB will ask the recipient for anything it still needs, then review the payment before it's sent.",
-      confirmLabel: "Send payment",
+      },
+      recipient: payee,
+      organizationName: organization.name,
+    });
+    router.push({
+      pathname: "/(events)/[id]/payments/review",
+      params: { id: organization.id },
     });
   });
 
   return (
-    <>
-      <View style={{ gap: 24 }}>
-        <FormSection title="Recipient">
-          {payee ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint="Changes who you're paying"
-              onPress={openPayees}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <PayeeAvatar payee={payee} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text
-                  numberOfLines={1}
-                  style={{ fontSize: 16, fontWeight: "600" }}
-                >
-                  {payee.name}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={{ color: palette.muted, fontSize: 13 }}
-                >
-                  {payee.email}
-                </Text>
-              </View>
-              {payee.managed ? (
-                <Badge style={{ alignSelf: "center" }}>Managed</Badge>
-              ) : null}
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={palette.muted}
-              />
-            </Pressable>
-          ) : (
+    <View style={{ gap: 24 }}>
+      <FormSection title="Recipient">
+        {payee ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Changes who you're paying"
+            onPress={openPayees}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <PayeeAvatar payee={payee} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: 16, fontWeight: "600" }}
+              >
+                {payee.name}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{ color: palette.muted, fontSize: 13 }}
+              >
+                {payee.email}
+              </Text>
+            </View>
+            {payee.managed ? (
+              <Badge style={{ alignSelf: "center" }}>Managed</Badge>
+            ) : null}
+            <Ionicons name="chevron-forward" size={16} color={palette.muted} />
+          </Pressable>
+        ) : (
+          <>
             <SelectField
               label="Who are you paying?"
               placeholder="Choose a recipient"
               onPress={openPayees}
             />
-          )}
-        </FormSection>
+            <OtherWayToSend
+              icon="bank-account"
+              question="Paying another HCB organization?"
+              action="HCB transfer"
+              onPress={() =>
+                router.push({
+                  pathname: "/(events)/[id]/transfers/hcb",
+                  params: { id: organization.id },
+                })
+              }
+            />
+            {hasFeature("card_grants") ? (
+              <OtherWayToSend
+                icon="card"
+                question="Giving someone a card to spend from?"
+                action="Card grant"
+                onPress={() =>
+                  router.push({
+                    pathname: "/(events)/[id]/card-grants/new",
+                    params: { id: organization.id },
+                  })
+                }
+              />
+            ) : null}
+          </>
+        )}
+      </FormSection>
 
-        <FormSection title="Payment details">
-          <ReadOnlyField
-            label="From"
-            value={organization.name}
-            secondary={renderMoney(organization.balance_cents)}
-          />
-          <FormField
-            label="Amount"
-            prefix="$"
-            value={amount}
-            onChangeText={setAmount}
-            placeholder="0.00"
-            keyboardType="decimal-pad"
-          />
-          <FormField
-            label="What's this payment for?"
-            description="The recipient sees this."
-            value={purpose}
-            onChangeText={setPurpose}
-            placeholder="Shipment of potions"
-          />
-          <SelectField
-            label="Type of payment"
-            description="Decides which tax information the recipient needs to give."
-            value={
-              PAYMENT_CLASSIFICATIONS.find(
-                ({ value }) => value === classification,
-              )?.label
-            }
+      <FormSection title="Payment details">
+        <ReadOnlyField
+          label="From"
+          value={organization.name}
+          secondary={renderMoney(organization.balance_cents)}
+        />
+        <FormField
+          label="Amount"
+          prefix="$"
+          value={amount}
+          onChangeText={setAmount}
+          placeholder="0.00"
+          keyboardType="decimal-pad"
+        />
+        <FormField
+          label="What's this payment for?"
+          description="The recipient sees this."
+          value={purpose}
+          onChangeText={setPurpose}
+          placeholder="Shipment of potions"
+        />
+        <SelectField
+          label="Type of payment"
+          description="Decides which tax information the recipient needs to give."
+          value={
+            PAYMENT_CLASSIFICATIONS.find(
+              ({ value }) => value === classification,
+            )?.label
+          }
+          onPress={() =>
+            pickOption(
+              PAYMENT_CLASSIFICATIONS.map(({ label }) => label),
+              (index) =>
+                setClassification(PAYMENT_CLASSIFICATIONS[index].value),
+            )
+          }
+        />
+      </FormSection>
+
+      {overLimit ? (
+        <View style={{ gap: 10 }}>
+          <NoticeCallout
+            title="Send this one on the website"
+            color={palette.warning}
+            icon="alert-circle-outline"
+          >
+            {`The app can send up to ${renderMoney(PAYMENT_API_LIMIT_CENTS)} at a time. HCB asks you to confirm it's you for anything larger.`}
+          </NoticeCallout>
+          <Button
+            variant="secondary"
             onPress={() =>
-              pickOption(
-                PAYMENT_CLASSIFICATIONS.map(({ label }) => label),
-                (index) =>
-                  setClassification(PAYMENT_CLASSIFICATIONS[index].value),
+              openOnWebsite(
+                shareUrl.newPayment(organization.slug, {
+                  payeeId: payee?.id,
+                  amountCents: amountCents ?? undefined,
+                  purpose: purpose.trim(),
+                }),
               )
             }
-          />
-        </FormSection>
+          >
+            Continue on the website
+          </Button>
+        </View>
+      ) : null}
 
-        {overLimit ? (
-          <View style={{ gap: 10 }}>
-            <NoticeCallout
-              title="Send this one on the website"
-              color={palette.warning}
-              icon="alert-circle-outline"
-            >
-              {`The app can send up to ${renderMoney(PAYMENT_API_LIMIT_CENTS)} at a time. HCB asks you to confirm it's you for anything larger.`}
-            </NoticeCallout>
+      {payee?.managed ? (
+        <FormSection title="Payout method">
+          {savedPayout ? (
+            <ReadOnlyField
+              label="Saved details"
+              value={PAYOUT_METHOD_LABELS[savedPayout.type]}
+              secondary={savedPayout.summary ?? undefined}
+            />
+          ) : null}
+          {enteringPayout ? (
+            <PayoutMethodFields
+              organizationId={organization.id}
+              draft={payoutDraft}
+              onChange={setPayoutDraft}
+            />
+          ) : null}
+          {savedPayout ? (
             <Button
               variant="secondary"
-              onPress={() =>
-                openOnWebsite(
-                  shareUrl.newPayment(organization.slug, {
-                    payeeId: payee?.id,
-                    amountCents: amountCents ?? undefined,
-                    purpose: purpose.trim(),
-                  }),
-                )
-              }
+              onPress={() => setChangingPayout((value) => !value)}
             >
-              Continue on the website
+              {changingPayout ? "Keep the saved details" : "Change"}
             </Button>
-          </View>
-        ) : null}
-
-        {payee?.managed ? (
-          <FormSection title="Payout method">
-            {savedPayout ? (
-              <ReadOnlyField
-                label="Saved details"
-                value={PAYOUT_METHOD_LABELS[savedPayout.type]}
-                secondary={savedPayout.summary ?? undefined}
-              />
-            ) : null}
-            {enteringPayout ? (
-              <PayoutMethodFields
-                organizationId={organization.id}
-                draft={payoutDraft}
-                onChange={setPayoutDraft}
-              />
-            ) : null}
-            {savedPayout ? (
-              <Button
-                variant="secondary"
-                onPress={() => setChangingPayout((value) => !value)}
-              >
-                {changingPayout ? "Keep the saved details" : "Change"}
-              </Button>
-            ) : null}
-            {savedPayout && changingPayout ? (
-              <Text style={{ color: palette.muted, fontSize: 13 }}>
-                New details replace the saved ones, and are used for other
-                payments waiting to go to this recipient.
-              </Text>
-            ) : null}
-          </FormSection>
-        ) : payee ? (
-          <NoticeCallout title="The recipient chooses how they're paid">
-            {`HCB will email ${payee.email} if it still needs their payout method or tax information.`}
-          </NoticeCallout>
-        ) : null}
-
-        <FormSection>
-          <AttachField
-            label="Receipts or invoices"
-            description="At least one is required."
-            onPress={pickFiles}
-            onClear={() => {}}
-          />
-          {files.map((file) => (
-            <View
-              key={file.uri}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                backgroundColor: themeColors.background,
-                borderRadius: radii.md,
-                borderWidth: 1,
-                borderColor: cardBorderColor(isDark),
-                paddingHorizontal: 14,
-                paddingVertical: 10,
-              }}
-            >
-              <Ionicons
-                name="document-outline"
-                size={18}
-                color={palette.muted}
-              />
-              <Text numberOfLines={1} style={{ fontSize: 14, flex: 1 }}>
-                {file.name}
-              </Text>
-              <Pressable
-                onPress={() => removeFile(file.uri)}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${file.name}`}
-              >
-                <Ionicons name="close-circle" size={20} color={palette.muted} />
-              </Pressable>
-            </View>
-          ))}
+          ) : null}
+          {savedPayout && changingPayout ? (
+            <Text style={{ color: palette.muted, fontSize: 13 }}>
+              New details replace the saved ones, and are used for other
+              payments waiting to go to this recipient.
+            </Text>
+          ) : null}
         </FormSection>
+      ) : payee ? (
+        <NoticeCallout title="The recipient chooses how they're paid">
+          {`HCB will email ${payee.email} if it still needs their payout method or tax information.`}
+        </NoticeCallout>
+      ) : null}
 
-        <TransferSubmitButton
-          loading={submitting}
-          disabled={!!blockingReason || unconfirmed}
-          icon="view-forward"
-          onPress={openReview}
-        >
-          Review payment
-        </TransferSubmitButton>
+      <FormSection>
+        <AttachField
+          label="Receipts or invoices"
+          description="At least one is required."
+          onPress={pickFiles}
+          onClear={() => {}}
+        />
+        {files.map((file) => (
+          <View
+            key={file.uri}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              backgroundColor: themeColors.background,
+              borderRadius: radii.md,
+              borderWidth: 1,
+              borderColor: cardBorderColor(isDark),
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+            }}
+          >
+            <Ionicons name="document-outline" size={18} color={palette.muted} />
+            <Text numberOfLines={1} style={{ fontSize: 14, flex: 1 }}>
+              {file.name}
+            </Text>
+            <Pressable
+              onPress={() => removeFile(file.uri)}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${file.name}`}
+            >
+              <Ionicons name="close-circle" size={20} color={palette.muted} />
+            </Pressable>
+          </View>
+        ))}
+      </FormSection>
 
-        <FooterNote>
-          {unconfirmed
-            ? "Check your payments before sending this again."
-            : payee || amount || purpose
-              ? (blockingReason ?? "You'll check everything before it's sent.")
-              : "You'll check everything before it's sent."}
-        </FooterNote>
-      </View>
+      <TransferSubmitButton
+        disabled={!!blockingReason || unconfirmed}
+        icon="view-forward"
+        onPress={openReview}
+      >
+        Review payment
+      </TransferSubmitButton>
 
-      <TransferReview
-        review={review}
-        onCancel={() => setReview(null)}
-        onConfirm={() => {
-          setReview(null);
-          submit();
-        }}
-      />
-    </>
+      <FooterNote>
+        {unconfirmed
+          ? "Check your payments before sending this again."
+          : payee || amount || purpose
+            ? (blockingReason ?? "You'll check everything before it's sent.")
+            : "You'll check everything before it's sent."}
+      </FooterNote>
+    </View>
+  );
+}
+
+/** A way to send money that isn't a payment, for people who started one. */
+function OtherWayToSend({
+  icon,
+  question,
+  action,
+  onPress,
+}: {
+  icon: "bank-account" | "card";
+  question: string;
+  action: string;
+  onPress: () => void;
+}) {
+  const isDark = useIsDark();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${question} ${action}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        // Reach the edges of the card, past its padding.
+        marginHorizontal: -16,
+        paddingHorizontal: 16,
+        paddingTop: 16,
+        borderTopWidth: 1,
+        borderTopColor: cardBorderColor(isDark),
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Icon glyph={icon} size={20} color={palette.muted} />
+      <Text style={{ flex: 1, color: palette.muted, fontSize: 13 }}>
+        {question}
+      </Text>
+      <Text style={{ color: palette.info, fontSize: 13, fontWeight: "600" }}>
+        {action} →
+      </Text>
+    </Pressable>
   );
 }

@@ -112,6 +112,10 @@ export default function Layout() {
           options={{ title: "New payment", headerLargeTitle: true }}
         />
         <Stack.Screen
+          name="[id]/payments/review"
+          options={{ title: "Review payment" }}
+        />
+        <Stack.Screen
           name="[id]/payments/[paymentId]"
           options={{ title: "Payment" }}
         />
