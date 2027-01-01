@@ -8,13 +8,12 @@ import { View } from "react-native";
 
 import {
   AttachField,
-  FooterNote,
   FormField,
   FormSection,
+  FormSubmit,
   NoticeCallout,
   ReadOnlyField,
   SelectField,
-  TransferSubmitButton,
 } from "./TransferFormUI";
 import TransferReview, {
   reviewAmount,
@@ -240,17 +239,6 @@ export default function WireTransferScreen({
     paymentFor,
     organization.balance_cents,
   ]);
-
-  const hasInput = Boolean(
-    recipientName ||
-      recipientEmail ||
-      accountNumber ||
-      bicCode ||
-      addressLine1 ||
-      city ||
-      amount ||
-      memo,
-  );
 
   const handleSubmit = withOfflineCheck(async () => {
     if (blockingReason || amountCents === null) {
@@ -567,20 +555,13 @@ export default function WireTransferScreen({
           (after conversion to USD).
         </NoticeCallout>
 
-        <TransferSubmitButton
+        <FormSubmit
+          label="Review wire"
+          problem={blockingReason}
+          note="Your wire will be reviewed on the next business day."
           loading={submitting}
-          disabled={!!blockingReason}
-          icon="view-forward"
-          onPress={openReview}
-        >
-          Review wire
-        </TransferSubmitButton>
-
-        <FooterNote>
-          {blockingReason && hasInput
-            ? blockingReason
-            : "Your wire will be reviewed on the next business day."}
-        </FooterNote>
+          onSubmit={openReview}
+        />
       </View>
 
       <TransferReview

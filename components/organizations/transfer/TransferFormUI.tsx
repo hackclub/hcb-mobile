@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "expo-router/react-navigation";
 import { ReactNode, useState } from "react";
 import {
+  AccessibilityInfo,
   Pressable,
   StyleSheet,
   Switch,
@@ -19,6 +20,7 @@ import {
   palette,
   placeholderColor,
   radii,
+  readableTextColor,
 } from "@/styles/theme";
 
 /* -------------------------------------------------------------------------- */
@@ -65,6 +67,8 @@ type FormFieldProps = TextInputProps & {
   description?: string;
   optional?: boolean;
   prefix?: string;
+  /** What's wrong with what they typed. Shown once they leave the field. */
+  error?: string | null;
 };
 
 export function FormField({
@@ -72,6 +76,7 @@ export function FormField({
   description,
   optional,
   prefix,
+  error,
   style,
   ...inputProps
 }: FormFieldProps) {
@@ -125,6 +130,17 @@ export function FormField({
           ]}
         />
       </View>
+      {error && !focused ? (
+        <Text
+          style={{
+            color: readableTextColor(palette.red, isDark),
+            fontSize: 13,
+            lineHeight: 18,
+          }}
+        >
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -520,14 +536,75 @@ export function TransferSubmitButton({
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Submit section — the submit button and the note under it.                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The button stays tappable while something is missing. Tapping it then says
+ * what, and that stays up to date until it's fixed. Nothing is called an error
+ * before that.
+ */
+export function FormSubmit({
+  label,
+  problem,
+  unavailable,
+  note,
+  loading,
+  onSubmit,
+}: {
+  label: string;
+  /** What's missing or wrong in the form, if anything. */
+  problem: string | null;
+  /** Why it can't be submitted no matter what they fill in. Shown right away. */
+  unavailable?: string | null;
+  note: string;
+  loading?: boolean;
+  onSubmit: () => void;
+}) {
+  const isDark = useIsDark();
+  const [attempted, setAttempted] = useState(false);
+  const shownProblem = !unavailable && attempted ? problem : null;
+
+  return (
+    <View style={{ gap: 24 }}>
+      <TransferSubmitButton
+        loading={loading}
+        disabled={!!unavailable}
+        icon="view-forward"
+        onPress={() => {
+          setAttempted(!!problem);
+          if (problem) AccessibilityInfo.announceForAccessibility(problem);
+          else onSubmit();
+        }}
+      >
+        {label}
+      </TransferSubmitButton>
+      {shownProblem ? (
+        <FooterNote color={readableTextColor(palette.red, isDark)}>
+          {shownProblem}
+        </FooterNote>
+      ) : (
+        <FooterNote>{unavailable ?? note}</FooterNote>
+      )}
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Footer reassurance note under the submit button.                          */
 /* -------------------------------------------------------------------------- */
 
-export function FooterNote({ children }: { children: ReactNode }) {
+export function FooterNote({
+  children,
+  color = palette.muted,
+}: {
+  children: ReactNode;
+  color?: string;
+}) {
   return (
     <Text
       style={{
-        color: palette.muted,
+        color,
         fontSize: 13,
         textAlign: "center",
         marginBottom: 24,

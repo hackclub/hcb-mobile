@@ -3,12 +3,11 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 
 import {
-  FooterNote,
   FormField,
   FormSection,
+  FormSubmit,
   InfoCallout,
   ReadOnlyField,
-  TransferSubmitButton,
 } from "./TransferFormUI";
 import TransferReview, {
   reviewAmount,
@@ -69,17 +68,6 @@ export default function AchTransferScreen({
     paymentFor,
     organization.balance_cents,
   ]);
-
-  // Don't scold an untouched form — the reason only appears once they've begun.
-  const hasInput = Boolean(
-    recipientName ||
-      routingNumber ||
-      accountNumber ||
-      amount ||
-      paymentFor ||
-      bankName ||
-      recipientEmail,
-  );
 
   const handleSubmit = withOfflineCheck(async () => {
     if (blockingReason || amountCents === null) {
@@ -241,20 +229,13 @@ export default function AchTransferScreen({
           ]}
         />
 
-        <TransferSubmitButton
+        <FormSubmit
+          label="Review transfer"
+          problem={blockingReason}
+          note="HCB reviews transfers on the next business day, but can't catch every mistake."
           loading={submitting}
-          disabled={!!blockingReason}
-          icon="view-forward"
-          onPress={openReview}
-        >
-          Review transfer
-        </TransferSubmitButton>
-
-        <FooterNote>
-          {blockingReason && hasInput
-            ? blockingReason
-            : "HCB reviews transfers on the next business day, but can't catch every mistake."}
-        </FooterNote>
+          onSubmit={openReview}
+        />
       </View>
 
       <TransferReview
