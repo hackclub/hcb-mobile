@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "expo-router/react-navigation";
 import { ReactNode, useState } from "react";
 import {
+  GestureResponderEvent,
   Pressable,
   StyleSheet,
   Switch,
@@ -144,7 +145,7 @@ export function SelectField({
   description?: string;
   value?: string;
   placeholder?: string;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
 }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
@@ -236,7 +237,7 @@ export function AttachField({
   label: string;
   description?: string;
   fileName?: string;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   onClear: () => void;
 }) {
   const { colors: themeColors } = useTheme();

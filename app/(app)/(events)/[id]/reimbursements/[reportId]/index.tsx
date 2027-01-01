@@ -1,4 +1,3 @@
-import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
@@ -9,6 +8,7 @@ import { ComponentRef, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  GestureResponderEvent,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -31,6 +31,7 @@ import {
   reportStatusColor,
   reportStatusText,
 } from "@/lib/types/Reimbursement";
+import { useAnchoredActionSheet } from "@/lib/useAnchoredActionSheet";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
@@ -123,7 +124,7 @@ function ExpenseReceiptsSection({
 }) {
   const hcb = useClient();
   const isDark = useIsDark();
-  const { showActionSheetWithOptions } = useActionSheet();
+  const showActionSheet = useAnchoredActionSheet();
   const [uploading, setUploading] = useState(false);
 
   const { data: receipts, mutate: mutateReceipts } = useOfflineSWR<Receipt[]>(
@@ -156,8 +157,9 @@ function ExpenseReceiptsSection({
     }
   };
 
-  const handleAddReceipt = () => {
-    showActionSheetWithOptions(
+  const handleAddReceipt = (event: GestureResponderEvent) => {
+    showActionSheet(
+      event.currentTarget,
       {
         options: ["Take Photo", "Choose from Library", "Cancel"],
         cancelButtonIndex: 2,

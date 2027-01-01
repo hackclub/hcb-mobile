@@ -1,4 +1,3 @@
-import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
@@ -6,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  GestureResponderEvent,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -23,6 +23,7 @@ import { roleAtLeast } from "@/lib/policies";
 import Organization, { OrganizationExpanded } from "@/lib/types/Organization";
 import { ReimbursementReport } from "@/lib/types/Reimbursement";
 import User from "@/lib/types/User";
+import { useAnchoredActionSheet } from "@/lib/useAnchoredActionSheet";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, subTextColor } from "@/styles/theme";
@@ -36,7 +37,7 @@ export default function EditReportPage() {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
-  const { showActionSheetWithOptions } = useActionSheet();
+  const showActionSheet = useAnchoredActionSheet();
 
   const { data: report, mutate: mutateReport } =
     useOfflineSWR<ReimbursementReport>(`reimbursement_reports/${reportId}`);
@@ -109,13 +110,14 @@ export default function EditReportPage() {
   const orgMembers =
     org && "users" in org ? (org as OrganizationExpanded).users : [];
 
-  const handlePickReviewer = () => {
+  const handlePickReviewer = (event: GestureResponderEvent) => {
     const options = [
       ...orgMembers.map((u) => u.name),
       "Remove reviewer",
       "Cancel",
     ];
-    showActionSheetWithOptions(
+    showActionSheet(
+      event.currentTarget,
       {
         options,
         cancelButtonIndex: options.length - 1,
@@ -139,10 +141,11 @@ export default function EditReportPage() {
     );
   };
 
-  const handlePickOrg = () => {
+  const handlePickOrg = (event: GestureResponderEvent) => {
     if (!userOrgs?.length) return;
     const options = [...userOrgs.map((o) => o.name), "Cancel"];
-    showActionSheetWithOptions(
+    showActionSheet(
+      event.currentTarget,
       {
         options,
         cancelButtonIndex: options.length - 1,

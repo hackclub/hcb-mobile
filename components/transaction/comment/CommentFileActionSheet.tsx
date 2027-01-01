@@ -1,7 +1,10 @@
-import { useActionSheet } from "@expo/react-native-action-sheet";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 
+import {
+  ActionSheetAnchor,
+  useAnchoredActionSheet,
+} from "@/lib/useAnchoredActionSheet";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
 
@@ -12,17 +15,18 @@ export type SelectedFile = {
 };
 
 export function useCommentFileActionSheet() {
-  const { showActionSheetWithOptions } = useActionSheet();
+  const showActionSheet = useAnchoredActionSheet();
   const { withOfflineCheck } = useOffline();
   const isDark = useIsDark();
 
   const handleActionSheet = withOfflineCheck(
-    (): Promise<SelectedFile | null> => {
+    (anchor: ActionSheetAnchor): Promise<SelectedFile | null> => {
       return new Promise((resolve) => {
         const options = ["Camera", "Photo Library", "Document", "Cancel"];
         const cancelButtonIndex = 3;
 
-        showActionSheetWithOptions(
+        showActionSheet(
+          anchor,
           {
             options,
             cancelButtonIndex,

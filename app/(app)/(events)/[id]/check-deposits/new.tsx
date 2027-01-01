@@ -1,4 +1,3 @@
-import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
@@ -7,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
 import {
+  GestureResponderEvent,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19,6 +19,7 @@ import Button from "@/components/Button";
 import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
+import { useAnchoredActionSheet } from "@/lib/useAnchoredActionSheet";
 import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
 
@@ -31,7 +32,7 @@ function ImagePickerZone({
 }: {
   label: string;
   image: CheckImage;
-  onPick: () => void;
+  onPick: (event: GestureResponderEvent) => void;
 }) {
   const isDark = useIsDark();
   const borderColor = isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.2)";
@@ -112,15 +113,19 @@ export default function NewCheckDepositPage() {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
-  const { showActionSheetWithOptions } = useActionSheet();
+  const showActionSheet = useAnchoredActionSheet();
 
   const [front, setFront] = useState<CheckImage>(null);
   const [back, setBack] = useState<CheckImage>(null);
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const pickImage = (onSelect: (img: CheckImage) => void) => {
-    showActionSheetWithOptions(
+  const pickImage = (
+    event: GestureResponderEvent,
+    onSelect: (img: CheckImage) => void,
+  ) => {
+    showActionSheet(
+      event.currentTarget,
       {
         options: ["Take Photo", "Choose from Library", "Cancel"],
         cancelButtonIndex: 2,
@@ -245,13 +250,13 @@ export default function NewCheckDepositPage() {
         <ImagePickerZone
           label="Front of check"
           image={front}
-          onPick={() => pickImage(setFront)}
+          onPick={(event) => pickImage(event, setFront)}
         />
 
         <ImagePickerZone
           label="Back of check"
           image={back}
-          onPick={() => pickImage(setBack)}
+          onPick={(event) => pickImage(event, setBack)}
         />
 
         <View style={{ gap: 8 }}>

@@ -1,10 +1,9 @@
-import { useActionSheet } from "@expo/react-native-action-sheet";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack } from "expo-router";
 import { useFocusEffect } from "expo-router/react-navigation";
 import { useCallback, useMemo, useState } from "react";
-import { View } from "react-native";
+import { GestureResponderEvent, View } from "react-native";
 
 import {
   AttachField,
@@ -22,6 +21,7 @@ import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { consumePendingCountry } from "@/lib/countryPickerStore";
 import { OrganizationExpanded } from "@/lib/types/Organization";
+import { useAnchoredActionSheet } from "@/lib/useAnchoredActionSheet";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
 import {
@@ -47,7 +47,7 @@ export default function WireTransferScreen({
   organization,
 }: WireTransferScreenProps) {
   const { withOfflineCheck } = useOffline();
-  const { showActionSheetWithOptions } = useActionSheet();
+  const showActionSheet = useAnchoredActionSheet();
   const isDark = useIsDark();
   const hcb = useClient();
 
@@ -103,11 +103,15 @@ export default function WireTransferScreen({
     setRecipientInformation((prev) => ({ ...prev, [key]: value }));
   };
 
-  const pickCountryFieldOption = (field: WireCountryField) => {
+  const pickCountryFieldOption = (
+    event: GestureResponderEvent,
+    field: WireCountryField,
+  ) => {
     if (!field.options) return;
     const labels = Object.keys(field.options);
     const options = [...labels, "Cancel"];
-    showActionSheetWithOptions(
+    showActionSheet(
+      event.currentTarget,
       {
         options,
         cancelButtonIndex: options.length - 1,
@@ -122,8 +126,9 @@ export default function WireTransferScreen({
     );
   };
 
-  const pickFile = () => {
-    showActionSheetWithOptions(
+  const pickFile = (event: GestureResponderEvent) => {
+    showActionSheet(
+      event.currentTarget,
       {
         options: ["Take Photo", "Choose from Library", "Cancel"],
         cancelButtonIndex: 2,
@@ -165,9 +170,10 @@ export default function WireTransferScreen({
     );
   };
 
-  const pickCurrency = () => {
+  const pickCurrency = (event: GestureResponderEvent) => {
     const options = [...WIRE_CURRENCIES, "Cancel"];
-    showActionSheetWithOptions(
+    showActionSheet(
+      event.currentTarget,
       {
         options,
         cancelButtonIndex: options.length - 1,
@@ -482,7 +488,7 @@ export default function WireTransferScreen({
                     )
                   }
                   placeholder="Please select..."
-                  onPress={() => pickCountryFieldOption(field)}
+                  onPress={(event) => pickCountryFieldOption(event, field)}
                 />
               ) : (
                 <FormField

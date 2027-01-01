@@ -1,15 +1,15 @@
-import { useActionSheet } from "@expo/react-native-action-sheet";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React from "react";
-import { findNodeHandle } from "react-native";
+import { HostInstance } from "react-native";
 import { useSWRConfig } from "swr";
 
 import { parseApiError, showFailureAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { invalidateReceiptCaches } from "@/lib/receipts";
 import { toast } from "@/lib/toast";
+import { useAnchoredActionSheet } from "@/lib/useAnchoredActionSheet";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useOffline } from "@/lib/useOffline";
 import { maybeRequestReview } from "@/utils/storeReview";
@@ -29,7 +29,7 @@ export function useReceiptActionSheet({
   enableBinSelection = false,
   onUploadComplete,
 }: ReceiptActionSheetProps) {
-  const { showActionSheetWithOptions } = useActionSheet();
+  const showActionSheet = useAnchoredActionSheet();
   const { isOnline, withOfflineCheck } = useOffline();
   const hcb = useClient();
   const isDark = useIsDark();
@@ -159,7 +159,7 @@ export function useReceiptActionSheet({
     );
 
   const handleActionSheet = withOfflineCheck(
-    (buttonRef?: React.RefObject<unknown>) => {
+    (buttonRef?: React.RefObject<HostInstance | null>) => {
       const options = enableBinSelection
         ? [
             "Camera",
@@ -171,7 +171,8 @@ export function useReceiptActionSheet({
         : ["Camera", "Photo Library", "Document", "Cancel"];
       const cancelButtonIndex = options.length - 1;
 
-      showActionSheetWithOptions(
+      showActionSheet(
+        buttonRef?.current,
         {
           options,
           cancelButtonIndex,
@@ -182,10 +183,6 @@ export function useReceiptActionSheet({
           textStyle: {
             color: isDark ? "white" : "black",
           },
-          anchor: buttonRef?.current
-            ? (findNodeHandle(buttonRef.current as React.Component) ??
-              undefined)
-            : undefined,
         },
         async (buttonIndex) => {
           if (buttonIndex === 0) {

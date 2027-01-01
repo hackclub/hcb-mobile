@@ -424,6 +424,7 @@ export default function Page() {
             }}
           >
             <Button
+              ref={uploadButtonRef}
               onPress={handleReceiptUpload}
               style={{ marginBottom: 12 }}
               icon="upload"

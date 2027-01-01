@@ -24,6 +24,7 @@ build-*.aab
 
 ios/
 android/
+!modules/*/ios/
 .env.local
 .env
 

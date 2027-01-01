@@ -1,6 +1,6 @@
 import Icon from "@thedev132/hackclub-icons-rn";
 import { useTheme } from "expo-router/react-navigation";
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, Ref } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -15,6 +15,7 @@ import { palette } from "@/styles/theme";
 import * as Haptics from "@/utils/haptics";
 
 export interface ButtonProps {
+  ref?: Ref<View>;
   onPress?: () => void;
   color?: string;
   iconColor?: string;
@@ -179,6 +180,7 @@ export default function Button(
 
   return (
     <Pressable
+      ref={props.ref}
       style={({ pressed }) => ({
         ...getVariantStyles(),
         ...(props.style as object),

@@ -1,4 +1,3 @@
-import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
@@ -8,6 +7,7 @@ import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
 import {
   Alert,
+  GestureResponderEvent,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -22,6 +22,7 @@ import { Text } from "@/components/Text";
 import { parseApiError, showAlert } from "@/lib/alertUtils";
 import useClient from "@/lib/client";
 import { EXPENSE_CATEGORIES, ExpenseCategory } from "@/lib/types/Reimbursement";
+import { useAnchoredActionSheet } from "@/lib/useAnchoredActionSheet";
 import { useIsDark } from "@/lib/useColorScheme";
 import { cardBorderColor, palette, subTextColor } from "@/styles/theme";
 
@@ -39,7 +40,7 @@ export default function NewExpensePage() {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const hcb = useClient();
-  const { showActionSheetWithOptions } = useActionSheet();
+  const showActionSheet = useAnchoredActionSheet();
 
   const [memo, setMemo] = useState("");
   const [amount, setAmount] = useState("");
@@ -68,8 +69,9 @@ export default function NewExpensePage() {
     marginLeft: 2,
   };
 
-  const pickReceipt = () => {
-    showActionSheetWithOptions(
+  const pickReceipt = (event: GestureResponderEvent) => {
+    showActionSheet(
+      event.currentTarget,
       {
         options: ["Take Photo", "Choose from Library", "Cancel"],
         cancelButtonIndex: 2,
@@ -115,9 +117,10 @@ export default function NewExpensePage() {
     );
   };
 
-  const pickCategory = () => {
+  const pickCategory = (event: GestureResponderEvent) => {
     const options = [...EXPENSE_CATEGORIES, "Cancel"];
-    showActionSheetWithOptions(
+    showActionSheet(
+      event.currentTarget,
       {
         options,
         cancelButtonIndex: options.length - 1,

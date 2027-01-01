@@ -1,7 +1,13 @@
 import Icon from "@thedev132/hackclub-icons-rn";
 import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
-import { View, TextInput, Alert, Pressable } from "react-native";
+import {
+  Alert,
+  GestureResponderEvent,
+  Pressable,
+  TextInput,
+  View,
+} from "react-native";
 import useSWR, { useSWRConfig } from "swr";
 
 import {
@@ -38,9 +44,9 @@ export default function CommentField({
   const { handleActionSheet } = useCommentFileActionSheet();
   const { mutate: globalMutate } = useSWRConfig();
 
-  const pickFile = async () => {
+  const pickFile = async (event: GestureResponderEvent) => {
     try {
-      const result = await handleActionSheet();
+      const result = await handleActionSheet(event.currentTarget);
       if (result) {
         setSelectedFile(result);
       }
