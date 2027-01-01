@@ -23,6 +23,8 @@ const COLLECTIONS = new Set([
   "expenses",
   "invoices",
   "organizations",
+  "payees",
+  "payments",
   "receipts",
   "reports",
   "sponsors",
