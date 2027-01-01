@@ -32,6 +32,10 @@ import TeamAvatars from "@/components/organizations/TeamAvatars";
 import TransactionWrapper from "@/components/organizations/TransactionWrapper";
 import { ShareHeaderButton } from "@/components/ShareHeaderButton";
 import { organizationPlanKey } from "@/lib/organization/useOrganizationPlan";
+import {
+  paymentsEnabledKey,
+  usePaymentsEnabled,
+} from "@/lib/organization/usePaymentsEnabled";
 import { OrgPolicy } from "@/lib/policies";
 import { preloadData } from "@/lib/preloadData";
 import { PaginatedResponse } from "@/lib/types/HcbApiObject";
@@ -71,6 +75,7 @@ export default function Page() {
     },
   );
 
+  const { paymentsEnabled } = usePaymentsEnabled(params.id);
   const { data: user } = useOfflineSWR<User>("user");
   const [showTapToPayBanner, setShowTapToPayBanner] = useState(false);
   const { supportsTapToPay } = useStripeTerminalInit({
@@ -170,6 +175,7 @@ export default function Page() {
   useEffect(() => {
     if (!params.id || !fetcher) return;
     preloadData(organizationPlanKey(params.id), fetcher);
+    preloadData(paymentsEnabledKey(params.id), fetcher);
   }, [params.id, fetcher]);
 
   const onRefresh = useCallback(async () => {
@@ -356,7 +362,7 @@ export default function Page() {
           <View style={{ flexDirection: "row", gap: 10 }}>
             <ActionTile
               icon="payment-transfer"
-              label="Transfers"
+              label={paymentsEnabled ? "Payments" : "Transfers"}
               onPress={() => navTo("/(events)/[id]/transfers")}
             />
             <ActionTile

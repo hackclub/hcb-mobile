@@ -1,15 +1,19 @@
 import Icon from "@thedev132/hackclub-icons-rn";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
-import { Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import WiseIcon from "@/components/icons/WiseIcon";
+import LoadFailed from "@/components/LoadFailed";
+import PaymentsHome from "@/components/payments/PaymentsHome";
 import { Text } from "@/components/Text";
 import { showAlert } from "@/lib/alertUtils";
 import { useOrganizationPlan } from "@/lib/organization/useOrganizationPlan";
+import { usePaymentsEnabled } from "@/lib/organization/usePaymentsEnabled";
 import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useIsDark } from "@/lib/useColorScheme";
 import { useHeaderInset } from "@/lib/useHeaderInset";
+import { useOffline } from "@/lib/useOffline";
 import { useOfflineSWR } from "@/lib/useOfflineSWR";
 import { cardBorderColor, palette, radii } from "@/styles/theme";
 import { openOnWebsite } from "@/utils/handoff";
@@ -25,8 +29,39 @@ interface TransferOption {
   onPress: (id: string) => void;
 }
 
+/**
+ * Payments for the organizations that have it, and the older transfer forms for
+ * the ones HCB hasn't moved over yet.
+ */
 export default function TransfersPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors: themeColors } = useTheme();
+  const { isOnline } = useOffline();
+  const { organization, paymentsEnabled, error, mutate } =
+    usePaymentsEnabled(id);
+
+  if (organization && paymentsEnabled)
+    return <PaymentsHome organization={organization} />;
+  if (organization) return <TransferChooser id={id} />;
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        justifyContent: "center",
+        backgroundColor: themeColors.background,
+      }}
+    >
+      {error || !isOnline ? (
+        <LoadFailed what="your organization" onRetry={() => mutate()} />
+      ) : (
+        <ActivityIndicator />
+      )}
+    </View>
+  );
+}
+
+function TransferChooser({ id }: { id: string }) {
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const headerInset = useHeaderInset();

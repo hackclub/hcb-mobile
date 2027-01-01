@@ -106,6 +106,29 @@ export default function Layout() {
             headerRight: () => <HeaderCloseButton />,
           }}
         />
+        {/* PaymentsHome sits at transfers/index and sets its own title. */}
+        <Stack.Screen
+          name="[id]/payments/new"
+          options={{ title: "New payment", headerLargeTitle: true }}
+        />
+        <Stack.Screen
+          name="[id]/payments/[paymentId]"
+          options={{ title: "Payment" }}
+        />
+        <Stack.Screen
+          name="[id]/payments/select-payee"
+          options={{
+            presentation: "formSheet",
+            title: "Recipient",
+            headerShown: true,
+            headerTransparent: false,
+            headerBlurEffect: "systemMaterial",
+            sheetAllowedDetents: [0.75, 1.0],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 20,
+            headerRight: () => <HeaderCloseButton />,
+          }}
+        />
         <Stack.Screen
           name="[id]/cards/index"
           options={{ title: "Cards", headerLargeTitle: true }}
