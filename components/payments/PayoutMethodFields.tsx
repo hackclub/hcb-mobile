@@ -6,6 +6,7 @@ import { Pressable, View } from "react-native";
 import PayoutMethodIcon from "./PayoutMethodIcon";
 
 import {
+  DateSelectField,
   FormField,
   NoticeCallout,
   SelectField,
@@ -13,7 +14,8 @@ import {
 import { Text } from "@/components/Text";
 import { consumePendingCountry } from "@/lib/countryPickerStore";
 import {
-  formatBirthdayInput,
+  birthdayFromDateParam,
+  birthdayToDateParam,
   PayoutValues,
   wireExtraFields,
   wiseExtraFields,
@@ -353,14 +355,17 @@ export default function PayoutMethodFields({
             placeholder: "Fiona Hackworth",
             autoCapitalize: "words",
           })}
-          {text("recipient_birthday", {
-            label: "Recipient's date of birth",
-            placeholder: "MM/DD/YYYY",
-            keyboardType: "number-pad",
-            maxLength: 10,
-            onChangeText: (value) =>
-              update({ recipient_birthday: formatBirthdayInput(value) }),
-          })}
+          <DateSelectField
+            label="Recipient's date of birth"
+            value={birthdayToDateParam(values.recipient_birthday)}
+            onChange={(date) =>
+              update({ recipient_birthday: birthdayFromDateParam(date) })
+            }
+            display="wheels"
+            initialDate={new Date(2000, 0, 1)}
+            minimumDate={new Date(1900, 0, 1)}
+            maximumDate={new Date()}
+          />
           {text("bank_name", {
             label: "Name of financial institution",
             placeholder: "Silicon Valley Bank",

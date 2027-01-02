@@ -1,10 +1,11 @@
-import { format, isValid, parse } from "date-fns";
+import { addDays, addYears, subDays } from "date-fns";
 import { Stack, router } from "expo-router";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useSWRConfig } from "swr";
 
 import {
+  DateSelectField,
   FormField,
   FormSection,
   FormSubmit,
@@ -22,6 +23,7 @@ import { OrganizationExpanded } from "@/lib/types/Organization";
 import { useOffline } from "@/lib/useOffline";
 import { AMOUNT_FORMAT_HINT, parseAmountCents } from "@/utils/amount";
 import { renderMoney } from "@/utils/format";
+import { formatDateParam } from "@/utils/transactionFilters";
 
 type CardGrantScreenProps = {
   organization: OrganizationExpanded;
@@ -38,7 +40,7 @@ export default function CardGrantScreen({
 
   const [email, setEmail] = useState("");
   const [amount, setAmount] = useState("");
-  const [expiresOn, setExpiresOn] = useState("");
+  const [expiresOn, setExpiresOn] = useState<string>();
   const [purpose, setPurpose] = useState("");
   const [inviteMessage, setInviteMessage] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -46,15 +48,6 @@ export default function CardGrantScreen({
   const [submitting, setSubmitting] = useState(false);
   const [review, setReview] = useState<TransferReviewDetails | null>(null);
   const amountCents = parseAmountCents(amount);
-
-  // The recipient-facing expiration date is entered as MM/DD/YYYY and sent to
-  // the API as an ISO date (YYYY-MM-DD). Returns null when the input is empty
-  // or not a valid future date.
-  const parseExpiresOn = (): Date | null => {
-    if (!expiresOn.trim()) return null;
-    const parsed = parse(expiresOn.trim(), "MM/dd/yyyy", new Date());
-    return isValid(parsed) ? parsed : null;
-  };
 
   // Single source of truth for "is this sendable" — drives both the button's
   // enabled state and the reason shown under it, so they can't disagree.
@@ -66,12 +59,8 @@ export default function CardGrantScreen({
       return "The amount must be at least $1.";
     if (amountCents > organization.balance_cents)
       return `This exceeds your available balance of ${renderMoney(organization.balance_cents)}.`;
-    if (expiresOn.trim() && !parseExpiresOn())
-      return "Enter the expiration date as MM/DD/YYYY (e.g. 07/15/2027).";
     return null;
-    // parseExpiresOn is derived from expiresOn, which is already a dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [email, amount, amountCents, expiresOn, organization.balance_cents]);
+  }, [email, amount, amountCents, organization.balance_cents]);
 
   const handleSubmit = withOfflineCheck(async () => {
     if (blockingReason || amountCents === null) {
@@ -80,14 +69,12 @@ export default function CardGrantScreen({
     }
     setSubmitting(true);
     try {
-      const expiresDate = parseExpiresOn();
       await hcb.post(`organizations/${organization.id}/card_grants`, {
         json: {
           email: email.trim(),
           amount_cents: amountCents,
-          expires_on: expiresDate
-            ? format(expiresDate, "yyyy-MM-dd")
-            : undefined,
+          // HCB returns this as `expires_on` but only accepts this name.
+          expiration_at: expiresOn,
           purpose: purpose.trim() || undefined,
           invite_message: inviteMessage.trim() || undefined,
           instructions: instructions.trim() || undefined,
@@ -112,7 +99,6 @@ export default function CardGrantScreen({
 
   const openReview = withOfflineCheck(() => {
     if (blockingReason || amountCents === null) return;
-    const expiresDate = parseExpiresOn();
     setReview({
       title: "Review card grant",
       amount: reviewAmount(amountCents),
@@ -120,7 +106,7 @@ export default function CardGrantScreen({
       rows: [
         {
           label: "Expires on",
-          value: expiresDate ? format(expiresDate, "MMMM d, yyyy") : undefined,
+          value: expiresOn ? formatDateParam(expiresOn) : undefined,
         },
         { label: "One-time use", value: oneTimeUse ? "Yes" : undefined },
         { label: "Purpose", value: purpose.trim() },
@@ -162,15 +148,15 @@ export default function CardGrantScreen({
             placeholder="0.00"
             keyboardType="decimal-pad"
           />
-          <FormField
+          <DateSelectField
             label="Expires on"
             optional
-            description="When the card stops working. Defaults to no expiration."
+            description="When the card stops working, up to 2 years from now. If you don't pick a date, your organization's default is used, usually 1 year."
             value={expiresOn}
-            onChangeText={setExpiresOn}
-            placeholder="MM/DD/YYYY"
-            keyboardType="numbers-and-punctuation"
-            autoCorrect={false}
+            onChange={setExpiresOn}
+            minimumDate={addDays(new Date(), 1)}
+            // A day short of HCB's limit, which is counted in its time zone.
+            maximumDate={subDays(addYears(new Date(), 2), 1)}
           />
         </FormSection>
 

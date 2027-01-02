@@ -1,80 +1,47 @@
-import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "expo-router/react-navigation";
-import { Platform, Pressable, View } from "react-native";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
 
+import DatePickerSheet from "@/components/DatePickerSheet";
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
-import { palette, subTextColor } from "@/styles/theme";
-import {
-  formatDateParam,
-  fromDateParam,
-  toDateParam,
-} from "@/utils/transactionFilters";
-
-// Android's Material picker works in UTC days, while iOS's works in local ones.
-// Without converting, the picked day is off by one in most time zones.
-function toPickerDate(date: Date): Date {
-  if (Platform.OS !== "android") return date;
-  return new Date(
-    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()),
-  );
-}
-
-function fromPickerDate(date: Date): Date {
-  if (Platform.OS !== "android") return date;
-  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-}
+import { subTextColor } from "@/styles/theme";
+import { formatDateParam } from "@/utils/transactionFilters";
 
 interface DateFieldProps {
   label: string;
   /** YYYY-MM-DD, or undefined when no date is set. */
   value: string | undefined;
   onChange: (value: string | undefined) => void;
+  /** The day the picker starts on when no date is set. */
+  initialDate?: Date;
   minimumDate?: Date;
   maximumDate?: Date;
-  /** Whether the picker is showing. */
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
 }
 
-/**
- * An optional date. Tapping the row shows a calendar: expanded under the row on
- * iOS, and in a dialog on Android.
- */
+/** An optional date, as a row that opens a calendar. */
 export default function DateField({
   label,
   value,
   onChange,
+  initialDate,
   minimumDate,
   maximumDate,
-  open,
-  onOpenChange,
 }: DateFieldProps) {
+  const [open, setOpen] = useState(false);
   const { colors: themeColors } = useTheme();
   const isDark = useIsDark();
   const subColor = subTextColor(isDark);
-
-  const selected = value ? fromDateParam(value) : (maximumDate ?? new Date());
-
-  const handlePress = () => {
-    // The iOS calendar always has a day selected and doesn't report a tap on
-    // it, so fill that day in up front to match what the calendar shows.
-    if (!open && !value && Platform.OS === "ios") {
-      onChange(toDateParam(selected));
-    }
-    onOpenChange(!open);
-  };
 
   return (
     <View>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Pressable
-          onPress={handlePress}
+          onPress={() => setOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={`${label} date`}
           accessibilityValue={{ text: value ? formatDateParam(value) : "Any" }}
-          accessibilityState={{ expanded: open }}
           style={({ pressed }) => ({
             flex: 1,
             flexDirection: "row",
@@ -87,11 +54,7 @@ export default function DateField({
           <Text style={{ color: themeColors.text, fontSize: 15 }}>{label}</Text>
           <Text
             style={{
-              color: open
-                ? palette.primary
-                : value
-                  ? themeColors.text
-                  : subColor,
+              color: value ? themeColors.text : subColor,
               fontSize: 15,
             }}
           >
@@ -100,10 +63,7 @@ export default function DateField({
         </Pressable>
         {value && (
           <Pressable
-            onPress={() => {
-              onChange(undefined);
-              onOpenChange(false);
-            }}
+            onPress={() => onChange(undefined)}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={`Clear ${label.toLowerCase()} date`}
@@ -116,28 +76,16 @@ export default function DateField({
           </Pressable>
         )}
       </View>
-      {open && (
-        <DateTimePicker
-          value={toPickerDate(selected)}
-          mode="date"
-          display="inline"
-          presentation="dialog"
-          minimumDate={minimumDate}
-          maximumDate={maximumDate}
-          accentColor={palette.primary}
-          themeVariant={isDark ? "dark" : "light"}
-          onValueChange={(_event, date) => {
-            onChange(toDateParam(fromPickerDate(date)));
-            if (Platform.OS === "android") onOpenChange(false);
-          }}
-          onDismiss={() => onOpenChange(false)}
-          style={
-            Platform.OS === "ios"
-              ? { marginHorizontal: 8, marginBottom: 8 }
-              : undefined
-          }
-        />
-      )}
+      <DatePickerSheet
+        open={open}
+        title={label}
+        value={value}
+        initialDate={initialDate}
+        minimumDate={minimumDate}
+        maximumDate={maximumDate}
+        onSelect={onChange}
+        onClose={() => setOpen(false)}
+      />
     </View>
   );
 }

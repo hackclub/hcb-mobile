@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import Button from "@/components/Button";
+import DatePickerSheet from "@/components/DatePickerSheet";
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
 import {
@@ -22,6 +23,7 @@ import {
   radii,
   readableTextColor,
 } from "@/styles/theme";
+import { formatDateParam } from "@/utils/transactionFilters";
 
 /* -------------------------------------------------------------------------- */
 /*  Section — a plain bold title above a card that groups its fields.          */
@@ -197,6 +199,108 @@ export function SelectField({
         </Text>
         <Ionicons name="chevron-down" size={18} color={palette.muted} />
       </Pressable>
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Date select field — looks like SelectField but opens a date picker.        */
+/* -------------------------------------------------------------------------- */
+
+export function DateSelectField({
+  label,
+  description,
+  optional,
+  value,
+  onChange,
+  ...picker
+}: {
+  label: string;
+  description?: string;
+  /** Lets the date be cleared again. */
+  optional?: boolean;
+  /** YYYY-MM-DD, or undefined when no date is set. */
+  value: string | undefined;
+  onChange: (value: string | undefined) => void;
+} & Pick<
+  React.ComponentProps<typeof DatePickerSheet>,
+  "initialDate" | "minimumDate" | "maximumDate" | "display"
+>) {
+  const { colors: themeColors } = useTheme();
+  const isDark = useIsDark();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Text style={[styles.label, { color: themeColors.text }]}>{label}</Text>
+        {optional ? <Text style={styles.optional}>Optional</Text> : null}
+      </View>
+      {description ? (
+        <Text style={styles.description}>{description}</Text>
+      ) : null}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          backgroundColor: themeColors.background,
+          borderRadius: radii.md,
+          borderWidth: 1,
+          borderColor: cardBorderColor(isDark),
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityValue={{
+            text: value ? formatDateParam(value) : "No date selected",
+          }}
+          onPress={() => setOpen(true)}
+          style={({ pressed }) => ({
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <Text
+            style={{
+              color: value ? themeColors.text : palette.muted,
+              fontSize: 16,
+            }}
+          >
+            {value ? formatDateParam(value) : "Select a date"}
+          </Text>
+          {optional && value ? null : (
+            <Ionicons name="calendar-outline" size={18} color={palette.muted} />
+          )}
+        </Pressable>
+        {optional && value ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Clear ${label.toLowerCase()}`}
+            hitSlop={12}
+            onPress={() => onChange(undefined)}
+            style={({ pressed }) => ({
+              paddingRight: 14,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Ionicons name="close-circle" size={20} color={palette.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+      <DatePickerSheet
+        {...picker}
+        open={open}
+        title={label}
+        value={value}
+        onSelect={onChange}
+        onClose={() => setOpen(false)}
+      />
     </View>
   );
 }
