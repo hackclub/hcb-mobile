@@ -13,7 +13,7 @@ import {
 } from "react-native";
 
 import Button from "@/components/Button";
-import DatePickerDialog from "@/components/DatePickerDialog";
+import DatePickerSheet from "@/components/DatePickerSheet";
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
 import {
@@ -223,7 +223,7 @@ export function DateSelectField({
   value: string | undefined;
   onChange: (value: string | undefined) => void;
 } & Pick<
-  React.ComponentProps<typeof DatePickerDialog>,
+  React.ComponentProps<typeof DatePickerSheet>,
   "initialDate" | "minimumDate" | "maximumDate" | "display"
 >) {
   const { colors: themeColors } = useTheme();
@@ -293,7 +293,7 @@ export function DateSelectField({
           </Pressable>
         ) : null}
       </View>
-      <DatePickerDialog
+      <DatePickerSheet
         {...picker}
         open={open}
         title={label}

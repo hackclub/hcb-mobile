@@ -3,7 +3,7 @@ import { useTheme } from "expo-router/react-navigation";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import DatePickerDialog from "@/components/DatePickerDialog";
+import DatePickerSheet from "@/components/DatePickerSheet";
 import { Text } from "@/components/Text";
 import { useIsDark } from "@/lib/useColorScheme";
 import { subTextColor } from "@/styles/theme";
@@ -76,7 +76,7 @@ export default function DateField({
           </Pressable>
         )}
       </View>
-      <DatePickerDialog
+      <DatePickerSheet
         open={open}
         title={label}
         value={value}
