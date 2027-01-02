@@ -35,8 +35,6 @@ export default function TransactionFilterScreen() {
     : {};
   const [draft, setDraft] = useState<TransactionFilters>(initialFilters);
 
-  const [openDate, setOpenDate] = useState<"start" | "end" | null>(null);
-
   const { data: tags } = useOfflineSWR<Tag[]>(
     `tags?organization_id=${params.id}`,
   );
@@ -146,12 +144,19 @@ export default function TransactionFilterScreen() {
           <DateField
             label="From"
             value={draft.startDate}
-            onChange={(startDate) => set({ startDate })}
-            maximumDate={
-              draft.endDate ? fromDateParam(draft.endDate) : new Date()
+            onChange={(startDate) =>
+              set({
+                startDate,
+                // Every day can be picked, so drop an end the new start passed.
+                ...(startDate &&
+                  draft.endDate &&
+                  startDate > draft.endDate && { endDate: undefined }),
+              })
             }
-            open={openDate === "start"}
-            onOpenChange={(open) => setOpenDate(open ? "start" : null)}
+            initialDate={
+              draft.endDate ? fromDateParam(draft.endDate) : undefined
+            }
+            maximumDate={new Date()}
           />
           <View
             style={{
@@ -163,13 +168,15 @@ export default function TransactionFilterScreen() {
           <DateField
             label="To"
             value={draft.endDate}
-            onChange={(endDate) => set({ endDate })}
-            minimumDate={
-              draft.startDate ? fromDateParam(draft.startDate) : undefined
+            onChange={(endDate) =>
+              set({
+                endDate,
+                ...(endDate &&
+                  draft.startDate &&
+                  endDate < draft.startDate && { startDate: undefined }),
+              })
             }
             maximumDate={new Date()}
-            open={openDate === "end"}
-            onOpenChange={(open) => setOpenDate(open ? "end" : null)}
           />
         </View>
       </View>

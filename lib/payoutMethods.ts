@@ -114,12 +114,19 @@ export function isValidBirthday(text: string, now = new Date()): boolean {
   );
 }
 
-/** Adds the slashes to a date of birth as it's typed. */
-export function formatBirthdayInput(text: string): string {
-  const digits = text.replace(/\D/g, "").slice(0, 8);
-  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
-    .filter(Boolean)
-    .join("/");
+/** HCB takes a date of birth as MM/DD/YYYY, while date pickers use YYYY-MM-DD. */
+export function birthdayFromDateParam(date: string | undefined): string {
+  if (!date) return "";
+  const [year, month, day] = date.split("-");
+  return `${month}/${day}/${year}`;
+}
+
+export function birthdayToDateParam(
+  birthday: string | undefined,
+): string | undefined {
+  if (!birthday) return undefined;
+  const [month, day, year] = birthday.split("/");
+  return `${year}-${month}-${day}`;
 }
 
 /**
@@ -182,7 +189,7 @@ export function payoutMethodError(
     if (!params.currency) return "Select the currency to pay out in.";
     if (!params.account_holder) return "Enter the account holder's full name.";
     if (!isValidBirthday(params.recipient_birthday ?? ""))
-      return "Enter the recipient's date of birth as MM/DD/YYYY.";
+      return "Select the recipient's date of birth.";
     if (!params.bank_name) return "Enter the name of the recipient's bank.";
     const missing = firstMissing(
       wiseExtraFields(params.currency, params.account_type),

@@ -1,5 +1,4 @@
 import Icon from "@thedev132/hackclub-icons-rn";
-import { format } from "date-fns";
 import { useLocalSearchParams } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import { ComponentProps, useState } from "react";
@@ -34,6 +33,7 @@ import {
 } from "@/utils/cardActions";
 import { renderMoney } from "@/utils/format";
 import { formatCategoryNames, formatMerchantNames } from "@/utils/org";
+import { formatDateParam } from "@/utils/transactionFilters";
 
 function AmountStat({ label, value }: { label: string; value: number }) {
   const { colors: themeColors } = useTheme();
@@ -425,7 +425,7 @@ export default function ManageGrantPage() {
           {grantCard.expires_on && (
             <InfoRow
               label="Expires on"
-              value={format(new Date(grantCard.expires_on), "MMM d, yyyy")}
+              value={formatDateParam(grantCard.expires_on)}
             />
           )}
           <InfoRow

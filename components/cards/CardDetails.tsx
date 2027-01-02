@@ -1,5 +1,4 @@
 import Icon from "@thedev132/hackclub-icons-rn";
-import { format } from "date-fns";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
 import { useTheme } from "expo-router/react-navigation";
@@ -27,6 +26,7 @@ import {
   renderMoney,
 } from "@/utils/format";
 import { formatCategoryNames, formatMerchantNames } from "@/utils/org";
+import { formatDateParam } from "@/utils/transactionFilters";
 
 const CARD_NUMBER_MIN_GAP = 16;
 
@@ -500,7 +500,7 @@ export default function CardDetails({
           {grantCard?.expires_on && (
             <InfoRow
               label="Spend By"
-              value={format(new Date(grantCard.expires_on), "MMM d, yyyy")}
+              value={formatDateParam(grantCard.expires_on)}
             />
           )}
         </>
