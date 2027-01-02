@@ -15,12 +15,14 @@ import {
   datePickerStyle,
   font,
   padding,
+  presentationBackground,
   presentationDragIndicator,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { useEffect, useState } from "react";
 import { Keyboard } from "react-native";
 
+import { useIsDark } from "@/lib/useColorScheme";
 import { palette } from "@/styles/theme";
 import { DatePickerSheetProps, openingState } from "@/utils/datePicker";
 import { toDateParam } from "@/utils/transactionFilters";
@@ -32,12 +34,25 @@ import { toDateParam } from "@/utils/transactionFilters";
 export default function DatePickerSheet(props: DatePickerSheetProps) {
   const { open } = props;
   // Stays until the sheet has finished sliding away.
-  const [mounted, setMounted] = useState(open);
-  if (open && !mounted) setMounted(true);
+  const [mounted, setMounted] = useState(false);
 
+  // A keyboard that's still closing when the sheet opens comes back once the
+  // sheet is gone, so wait for it. The timeout is in case its event never comes.
   useEffect(() => {
-    if (open) Keyboard.dismiss();
-  }, [open]);
+    if (!open || mounted) return;
+    const show = () => setMounted(true);
+    if (!Keyboard.isVisible()) {
+      show();
+      return;
+    }
+    const hidden = Keyboard.addListener("keyboardDidHide", show);
+    const timeout = setTimeout(show, 600);
+    Keyboard.dismiss();
+    return () => {
+      hidden.remove();
+      clearTimeout(timeout);
+    };
+  }, [open, mounted]);
 
   return mounted ? (
     <Sheet {...props} onDismissed={() => setMounted(false)} />
@@ -49,6 +64,7 @@ function Sheet({
   ...props
 }: DatePickerSheetProps & { onDismissed: () => void }) {
   const { open, title, display, onSelect, onClose } = props;
+  const isDark = useIsDark();
   const [{ date: openingDate, minimumDate, maximumDate }] = useState(() =>
     openingState(props),
   );
@@ -69,6 +85,8 @@ function Sheet({
         <Group
           modifiers={[
             presentationDragIndicator("visible"),
+            // Solid, or the colors of the screen behind show through.
+            presentationBackground(isDark ? palette.darkless : "#ffffff"),
             tint(palette.primary),
           ]}
         >
